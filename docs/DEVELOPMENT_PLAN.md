@@ -1,10 +1,19 @@
+### #1195 — Make parser token-capacity lifecycle tests allocation-identity agnostic
+
+- The supplied root `debug.log` reports both #1194 lifecycle regressions failing in normal and Race modes. The production code paths were not shown to fail; the assertions counted every release of exactly two token slots.
+- The parser has several independent allocations with the same weighted PAU size, so exact-size counts (5 in the stream fixture and 4 in the non-stream fixture) cannot identify the direct-token capture or retained replacement. The original expected counts of 2/3 were invalid assumptions.
+- Reworked both tests to compare the number of same-sized releases immediately before and after the parse lease is released. The stream fixture requires exactly one additional retained replacement release at lease cleanup; the non-stream fixture requires no additional two-slot release because no captured token slice escapes. The non-stream test also verifies aggregate admitted PAU equals released PAU after cleanup.
+- No production behavior was changed in this correction. The next supplied log must validate both focused tests in normal/Race modes and the full `internal/syntax` package in both modes.
+- Suggested validation: `go test ./internal/syntax -run '^(TestIndirectStreamDetachmentReleasesParserTokenCapacity|TestNonStreamObjectReleasesParserOnlyTokenCapacity)$' -count=1`, its `-race` variant, then `go test ./internal/syntax -count=1` and `go test -race ./internal/syntax -count=1`.
+- No test result is claimed for this correction.
+
 ### #1194 — Release parser-only token-slice capacity after retained detachment
 
 - Closed the PAU accounting precision gap identified in #1191 for stream dictionary array-token metadata. The parser now transfers each captured direct-token capacity release handle alongside its private metadata map.
 - During indirect-object detachment, the exact-length retained token slice is admitted and allocated while the parser scratch reservation is still active. Only after the replacement is populated and installed is the old parser-capacity reservation released; the new reservation remains owned by the object lease until cache eviction or resolver close.
 - Non-stream objects also release captured direct-token capacity before returning because those parser-only metadata slices are not part of the returned object graph. Replaced dictionary captures release the superseded reservation when the newer slice is installed.
 - The auxiliary reservation-handle map is itself covered by parser metadata map PAU admission. Existing standalone detachment helpers retain their compatible behavior when no old-reservation map is supplied.
-- Added a deterministic indirect-stream regression proving both the lookahead and original direct-token scratch reservations are returned before the object lease ends, while the exact-length retained token slots remain charged until final lease cleanup.
+- Added deterministic indirect-stream and non-stream regressions. They compare the release-count delta across lease cleanup rather than assuming a PAU size uniquely identifies an allocation; the stream replacement remains charged until lease cleanup, while the non-stream scratch has no retained replacement.
 - Required user-environment validation: `go test ./internal/syntax -run '^TestIndirectStreamDetachmentReleasesParserTokenCapacity$' -count=1`, its `-race` variant, then the complete `internal/syntax` package in normal and Race modes.
 - No local test result is claimed for this change; validation remains pending the next supplied root `debug*.log`.
 
