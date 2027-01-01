@@ -1388,3 +1388,24 @@ count, injects a panic at the final post-decode checkpoint, and checks that
 decoded-byte usage and active task slots both return to zero. Runtime
 validation remains pending the next user-provided root `debug*.log`; no local
 Go test or vet command was executed in this session.
+
+
+## 2027-01-01 — Release unfiltered content-decoder lease on Context panic
+
+Follow-up review of `DecodeWithBudgetLeaseContext` found that the no-filter
+fast path differed from the filtered path's deferred cleanup. It reserved the
+final decoded buffer and then called the caller's `Context.Err` during
+chunked copying, but a panic at that point bypassed the explicit cancellation
+release and leaked the decoded-byte reservation.
+
+Added a deferred release guard for the unfiltered branch and transfer the
+lease only after copying completes successfully. Added a deterministic
+regression that injects a panic at the first post-reservation copy checkpoint
+and asserts the reservation returns to zero. The existing filtered path
+already has a deferred `currentRelease` cleanup guard.
+
+The latest supplied `debug.log` validates through `003de966`, including
+the preceding page-content lease panic regression, the full seven-package
+suite, and vet. This new content-decoder change is not covered by that log;
+focused content tests, the root package tests, and vet remain pending a fresh
+user-provided log. No local Go test or vet command was run in this session.
