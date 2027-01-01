@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 )
 
 type TokenKind uint8
@@ -135,7 +136,7 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 			if err := ctx.Err(); err != nil {
 				return Token{}, err
 			}
-			n, parseErr := strconv.ParseFloat(string(raw), 64)
+			n, parseErr := parseFloatContext(ctx, raw)
 			if err := ctx.Err(); err != nil {
 				return Token{}, err
 			}
@@ -165,6 +166,42 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenKeyword,start,nil,0),nil
 	}
+}
+
+
+// parseFloatContext makes the byte-to-string copy interruptible. ParseFloat
+// itself remains an indivisible standard-library operation, so cancellation
+// is checked immediately before and after it.
+func parseFloatContext(ctx context.Context, raw []byte) (float64, error) {
+	if ctx == nil {
+		return 0, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	var value strings.Builder
+	value.Grow(len(raw))
+	for offset := 0; offset < len(raw); {
+		if offset > 0 {
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
+		}
+		end := offset + 16<<10
+		if end > len(raw) {
+			end = len(raw)
+		}
+		_, _ = value.Write(raw[offset:end])
+		offset = end
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	n, err := strconv.ParseFloat(value.String(), 64)
+	if contextErr := ctx.Err(); contextErr != nil {
+		return 0, contextErr
+	}
+	return n, err
 }
 
 func (l *Lexer) token(k TokenKind,start int,b []byte,n float64) Token {
