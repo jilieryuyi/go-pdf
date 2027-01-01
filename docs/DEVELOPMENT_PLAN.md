@@ -47819,3 +47819,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added table-driven regressions for a type-2 record that references reserved object zero, a container equal to /Size, and a member index wider than uint32. These lock down the exact rejection boundaries and prevent malformed metadata from reaching resolver-side object-stream work.
 - The implementation already enforced these conditions; this change adds missing direct parser coverage rather than changing production behavior.
 - Fresh focused tests, the uncached syntax suite, and go vet ./... remain pending the next user-provided root debug*.log.
+
+### #1155 — Cover short Flate-decoded XRef record payloads
+
+- Audited the XRef stream decode pipeline from bounded indirect-stream parsing through /Index preflight, bounded Flate output, checksum/trailing-byte validation, and exact decoded-record sizing.
+- Existing code already caps encoded stream input, rejects invalid /W and /Index metadata before decompression, bounds decoded bytes to the exact record count, and checks the final decoded length. Existing tests cover oversized output, corrupt checksums, trailing encoded bytes, and successful Flate decoding.
+- Added a direct regression for a valid zlib member whose decoded payload is one byte shorter than the seven bytes required by /W [1 4 2] and /Index [0 1]. It must fail with the XRef data-length mismatch rather than accepting an incomplete record.
+- No production defect was found in this pass. The focused regression and syntax suite await the next user-provided root debug*.log.
