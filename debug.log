@@ -6,18 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e23abc62..c4415ed0  main       -> origin/main
-Updating e23abc62..c4415ed0
+   5c3336b4..cc75ce5e  main       -> origin/main
+Updating 5c3336b4..cc75ce5e
 Fast-forward
- docs/ARCHITECTURE.md           | 2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md | 5 +++++
- internal/syntax/resolver.go    | 6 +++---
- 3 files changed, 9 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 14 ++++++++
+ internal/syntax/resolver_test.go | 71 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 85 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.719s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.240s
 
 ===== exit 0 =====
 
@@ -32,6 +31,11 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.493s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
 
 ===== exit 0 =====
