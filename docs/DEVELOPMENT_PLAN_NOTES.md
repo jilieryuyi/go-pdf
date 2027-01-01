@@ -1091,3 +1091,18 @@ go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesObjec
 ```
 
 Then run the uncached syntax package, full repository suite, and go vet ./.... Runtime validation is pending a fresh user-provided root debug*.log run against the resulting main commit.
+
+
+## #1108 — Preserve cancellation at nested container error boundaries
+
+The reference-walk audit found that Array and Dictionary branches wrapped child traversal errors immediately. Cancellation becoming observable after a child returned a structural/lookup error but before the parent returned its contextualized error could therefore be masked by the child diagnostic. Recheck ctx.Err() at each Array-element and Dictionary-value error boundary before wrapping; preserve the existing contextual error when the context remains active.
+
+Add deterministic coverage for nil nested PDF objects in both container types, injecting cancellation exactly at the parent error boundary and asserting no partial object is returned.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesNestedObjectErrors$' -count=1 -timeout=30s
+```
+
+Runtime validation is pending a fresh user-provided root debug*.log run against the resulting main commit.
