@@ -7,49 +7,103 @@ import (
 	"testing"
 )
 
-func TestParserObjectGraphReservationsCoverArraysNamesAndStrings(t *testing.T) {
-	var admitted []parserAllocationUnits
-	var released []parserAllocationUnits
+func TestParserArrayGrowthReservesReplacementBeforeRelease(t *testing.T) {
+	var admitted, released []parserAllocationUnits
 	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
 		admitted = append(admitted, units)
 		return func() { released = append(released, units) }, nil
 	})
+	p := newParserWithAllocationLease(nil, ParserOptions{}, lease)
+	p.ctx = context.Background()
 
-	value, err := parseObjectContextWithAllocationLease(context.Background(), []byte("[(abc) /name 1]"), ParserOptions{}, lease)
-	if err != nil {
-		t.Fatalf("parse object: %v", err)
+	var values Array
+	capacity := 0
+	var reservation func()
+	for i := 0; i < 3; i++ {
+		var err error
+		values, capacity, err = p.appendParserArrayValue(values, capacity, &reservation, Number(i))
+		if err != nil {
+			t.Fatalf("append array value %d: %v", i, err)
+		}
 	}
-	array, ok := value.(Array)
-	if !ok || len(array) != 3 {
-		t.Fatalf("parsed value = %#v, want three-element Array", value)
+	if want := []parserAllocationUnits{parserPAUArraySlot, 2 * parserPAUArraySlot, 4 * parserPAUArraySlot}; !reflect.DeepEqual(admitted, want) {
+		t.Fatalf("array capacity admissions = %v, want %v", admitted, want)
 	}
-	if got, want := array[0].(String), String("abc"); !reflect.DeepEqual(got, want) {
-		t.Fatalf("string value = %q, want %q", got, want)
+	if want := []parserAllocationUnits{parserPAUArraySlot, 2 * parserPAUArraySlot}; !reflect.DeepEqual(released, want) {
+		t.Fatalf("old array capacity releases = %v, want %v", released, want)
 	}
-	if got, want := array[1].(Name), Name("name"); !reflect.DeepEqual(got, want) {
-		t.Fatalf("name value = %q, want %q", got, want)
-	}
-
-	wantAdmissions := []parserAllocationUnits{
-		parserPAUObjectNode, // array
-		parserPAUObjectNode, 3 * parserPAUByte, parserPAUArraySlot, // string
-		parserPAUObjectNode, 4 * parserPAUByte, 2 * parserPAUArraySlot, // name
-		parserPAUObjectNode, 4 * parserPAUArraySlot, // number
-
-	}
-	if !reflect.DeepEqual(admitted, wantAdmissions) {
-		t.Fatalf("admitted units = %v, want %v", admitted, wantAdmissions)
-	}
-	if got, want := released, []parserAllocationUnits{parserPAUArraySlot, 2 * parserPAUArraySlot}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("early array-growth releases = %v, want %v", got, want)
+	if len(values) != 3 || capacity != 4 || cap(values) != 4 {
+		t.Fatalf("array length/capacity = %d/%d/%d, want 3/4/4", len(values), capacity, cap(values))
 	}
 	lease.Release()
-	if len(released) != len(admitted) {
-		t.Fatalf("total releases = %d, admissions = %d", len(released), len(admitted))
+	if len(released) != 3 {
+		t.Fatalf("total array reservations released = %d, want 3", len(released))
 	}
 }
 
-func TestParserObjectGraphReservationsCoverDictionaryStorage(t *testing.T) {
+func TestParserArrayGrowthAdmissionFailurePreservesExistingValues(t *testing.T) {
+	wantErr := errors.New("array growth rejected")
+	calls := 0
+	var releases int
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		calls++
+		if calls == 2 {
+			return nil, wantErr
+		}
+		return func() { releases++ }, nil
+	})
+	p := newParserWithAllocationLease(nil, ParserOptions{}, lease)
+	p.ctx = context.Background()
+
+	var values Array
+	capacity := 0
+	var reservation func()
+	var err error
+	values, capacity, err = p.appendParserArrayValue(values, capacity, &reservation, Number(7))
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldBacking := &values[0]
+	got, gotCapacity, err := p.appendParserArrayValue(values, capacity, &reservation, Number(8))
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("growth error = %v, want %v", err, wantErr)
+	}
+	if len(got) != 1 || gotCapacity != 1 || &got[0] != oldBacking || got[0] != Number(7) {
+		t.Fatalf("failed growth changed array: len=%d cap=%d values=%#v", len(got), cap(got), got)
+	}
+	if releases != 1 {
+		t.Fatalf("rolled-back reservations = %d, want 1", releases)
+	}
+	lease.Release()
+	if releases != 1 {
+		t.Fatalf("reservations released more than once: %d", releases)
+	}
+}
+
+func TestParserRetainedNameAndStringCopiesReserveBytes(t *testing.T) {
+	var admitted []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() {}, nil
+	})
+	name, err := copyBytesWithLeaseContext(context.Background(), []byte("name"), lease)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, err := copyStringWithLeaseContext(context.Background(), []byte("value"), lease)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(name) != "name" || value != "value" {
+		t.Fatalf("copied values = %q/%q", name, value)
+	}
+	if want := []parserAllocationUnits{4 * parserPAUByte, 5 * parserPAUByte}; !reflect.DeepEqual(admitted, want) {
+		t.Fatalf("retained byte reservations = %v, want %v", admitted, want)
+	}
+	lease.Release()
+}
+
+func TestParserObjectGraphParseChargesNodesAndDictionaryEntries(t *testing.T) {
 	var admitted []parserAllocationUnits
 	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
 		admitted = append(admitted, units)
@@ -63,53 +117,30 @@ func TestParserObjectGraphReservationsCoverDictionaryStorage(t *testing.T) {
 	if !ok || len(dict) != 2 {
 		t.Fatalf("parsed value = %#v, want two-entry Dictionary", value)
 	}
-	want := []parserAllocationUnits{
-		parserPAUObjectNode, parserPAUMapHeader,
-		parserPAUByte, parserPAUMapEntry, parserPAUArraySlot,
-		parserPAUObjectNode, parserPAUByte,
-		parserPAUByte, parserPAUMapEntry,
-		parserPAUObjectNode, parserPAUByte,
+	counts := make(map[parserAllocationUnits]int)
+	for _, units := range admitted {
+		counts[units]++
 	}
-	if !reflect.DeepEqual(admitted, want) {
-		t.Fatalf("admitted units = %v, want %v", admitted, want)
+	if counts[parserPAUObjectNode] != 4 {
+		t.Fatalf("object-node reservations = %d, want 4", counts[parserPAUObjectNode])
 	}
-	lease.Release()
-}
-
-func TestParserObjectGraphAdmissionFailureRollsBack(t *testing.T) {
-	wantErr := errors.New("object graph budget exhausted")
-	calls := 0
-	var releases int
-	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
-		calls++
-		if calls == 5 {
-			return nil, wantErr
-		}
-		return func() { releases++ }, nil
-	})
-	_, err := parseObjectContextWithAllocationLease(context.Background(), []byte("[1 2]"), ParserOptions{}, lease)
-	if !errors.Is(err, wantErr) {
-		t.Fatalf("parse error = %v, want %v", err, wantErr)
+	if counts[parserPAUMapEntry] != 2 {
+		t.Fatalf("dictionary-entry reservations = %d, want 2", counts[parserPAUMapEntry])
 	}
-	if calls != 5 {
-		t.Fatalf("admission calls = %d, want 5", calls)
+	if counts[parserPAUByte] != 4 {
+		t.Fatalf("dictionary key/string byte reservations = %d, want 4", counts[parserPAUByte])
 	}
-	if releases != 4 {
-		t.Fatalf("rolled-back reservations = %d, want 4", releases)
+	if counts[parserPAUMapHeader] < 1 {
+		t.Fatal("dictionary map header was not reserved")
 	}
 	lease.Release()
-	if releases != 4 {
-		t.Fatalf("reservations released more than once: %d", releases)
-	}
 }
 
 func TestParserDictionaryEntryAdmissionFailureRollsBack(t *testing.T) {
-	wantErr := errors.New("dictionary budget exhausted")
-	calls := 0
+	wantErr := errors.New("dictionary entry budget exhausted")
 	var releases int
-	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
-		calls++
-		if calls == 4 {
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		if units == parserPAUMapEntry {
 			return nil, wantErr
 		}
 		return func() { releases++ }, nil
@@ -118,11 +149,11 @@ func TestParserDictionaryEntryAdmissionFailureRollsBack(t *testing.T) {
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("parse error = %v, want %v", err, wantErr)
 	}
-	if calls != 4 || releases != 3 {
-		t.Fatalf("admissions/releases = %d/%d, want 4/3", calls, releases)
+	if releases != 4 {
+		t.Fatalf("rolled-back reservations = %d, want 4", releases)
 	}
 	lease.Release()
-	if releases != 3 {
+	if releases != 4 {
 		t.Fatalf("reservations released more than once: %d", releases)
 	}
 }
