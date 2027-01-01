@@ -202,3 +202,17 @@ go test ./internal/syntax -run '^(TestDecodedObjectStreamProducerCancellationOve
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+## 1055 — Decoded-stream cancellation rechecked under publication lock
+
+A follow-up review found that the decoded-stream producer's second, mutex-protected cancellation checkpoint only replaced a nil result. If cancellation arrived after the pre-lock check while the producer was waiting to acquire `r.mu`, an earlier structural decode error could still be published. The lock-protected checkpoint now unconditionally replaces the result with the observed context error and marks the producer canceled, matching the pre-lock behavior.
+
+Extended `TestDecodedObjectStreamProducerCancellationOverridesDecodeError` to exercise both the pre-lock checkpoint and the publication-lock checkpoint. Both cases assert cancellation, no returned payload/call, and fully released decoded-stream budget/call state.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestDecodedObjectStreamProducerCancellationOverridesDecodeError$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
