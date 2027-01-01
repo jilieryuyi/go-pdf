@@ -40,3 +40,40 @@ func TestIntegerTokenClassificationObservesCancellation(t *testing.T) {
 		t.Fatalf("decimal integer spelling classification = (%t, %v), want (false, nil)", integer, err)
 	}
 }
+
+func TestParserTokenPayloadCopiesObserveCancellation(t *testing.T) {
+	payload := bytes.Repeat([]byte("payload"), 1<<13)
+	for _, tokenKind := range []TokenKind{TokenName, TokenLiteralString, TokenHexString} {
+		t.Run(map[TokenKind]string{TokenName: "name", TokenLiteralString: "literal-string", TokenHexString: "hex-string"}[tokenKind], func(t *testing.T) {
+			ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 4}
+			p := NewParser(nil, ParserOptions{})
+			p.ctx = ctx
+			p.buf = []Token{{Kind: tokenKind, Bytes: payload}}
+			if object, err := p.parse(0); !errors.Is(err, context.Canceled) || object != nil {
+				t.Fatalf("parse() = (%#v, %v), want (nil, context.Canceled)", object, err)
+			}
+			if ctx.checks != 4 {
+				t.Fatalf("context checks = %d, want cancellation during payload copy", ctx.checks)
+			}
+
+			p = NewParser(nil, ParserOptions{})
+			p.buf = []Token{{Kind: tokenKind, Bytes: payload}}
+			object, err := p.parse(0)
+			if err != nil {
+				t.Fatalf("parse() retry = (%#v, %v)", object, err)
+			}
+			var decoded []byte
+			switch value := object.(type) {
+			case Name:
+				decoded = []byte(value)
+			case String:
+				decoded = []byte(value)
+			default:
+				t.Fatalf("parse() returned %T, want Name or String", object)
+			}
+			if !bytes.Equal(decoded, payload) {
+				t.Fatal("parsed token payload differs from source bytes")
+			}
+		})
+	}
+}
