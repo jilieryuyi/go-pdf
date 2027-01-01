@@ -259,3 +259,34 @@ func TestParserTokenDetachmentAdmissionFailureRollsBack(t *testing.T) {
 		t.Fatalf("rolled-back reservations = %v, want [3]", released)
 	}
 }
+
+
+func TestIndirectObjectTokenDetachmentRejectsBeforeCopyAndRollsBack(t *testing.T) {
+	wantErr := errors.New("value token copy rejected")
+	var admitted, released []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		if units == 4 {
+			return nil, wantErr
+		}
+		return func() { released = append(released, units) }, nil
+	})
+	_, err := parseIndirectObjectWithAllocationLeaseContext(
+		context.Background(),
+		[]byte("7 0 obj null endobj"),
+		ParserOptions{},
+		true,
+		nil,
+		lease,
+	)
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("indirect object parse error = %v, want %v", err, wantErr)
+	}
+	lease.Release()
+	if len(admitted) == 0 || admitted[len(admitted)-1] != 4 {
+		t.Fatalf("last admission = %v, want value-token copy reservation 4", admitted)
+	}
+	if len(released) != len(admitted)-1 {
+		t.Fatalf("released prior reservations = %d, admissions = %v releases = %v", len(released), admitted, released)
+	}
+}
