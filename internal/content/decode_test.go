@@ -435,6 +435,35 @@ func TestDecodeTIFFPredictorObservesCancellationDuringBufferCopy(t *testing.T) {
 	}
 }
 
+func TestPredictorsObserveCancellationBeforeOutputAllocation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	input := make([]byte, 1<<20)
+	tests := []struct {
+		name   string
+		filter Filter
+	}{
+		{name: "PNG", filter: Filter{Predictor: 11, Colors: 1, Columns: len(input), BitsPerComponent: 8}},
+		{name: "TIFF", filter: Filter{Predictor: 2, Colors: 1, Columns: len(input), BitsPerComponent: 8}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			allocations := testing.AllocsPerRun(5, func() {
+				decoded, err := applyPredictorContext(ctx, input, test.filter)
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("applyPredictorContext() error = %v, want context.Canceled", err)
+				}
+				if decoded != nil {
+					t.Fatalf("applyPredictorContext() returned %d bytes after cancellation", len(decoded))
+				}
+			})
+			if allocations != 0 {
+				t.Fatalf("allocations before observing cancellation = %v, want 0", allocations)
+			}
+		})
+	}
+}
+
 func TestDecodePredictors(t *testing.T) {
 	tests := []struct {
 		name string
