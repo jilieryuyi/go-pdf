@@ -457,3 +457,18 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingAdmiss
 ```
 
 Runtime validation is pending the next user-provided root `debug*.log` results.
+
+
+## 1071 — Disambiguate the nonblocking-admission test context helper
+
+The supplied root `debug.log` showed that the syntax package could not compile: a later read-budget regression redeclared the existing `observedErrContext` test helper with a different field layout. The duplicate type and method declarations also caused follow-on undefined-field diagnostics.
+
+Renamed only the later, call-counting helper to `countedErrContext` and updated its single test instantiation. The earlier `observedErrContext` helper and its existing tests remain unchanged. This is a test-compilation repair; it does not alter production resolver behavior.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock|TestObjectResolverReadAtWindowNonblockingAdmissionPreservesQueuedWaiter)$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log` run against the repaired `main`.
