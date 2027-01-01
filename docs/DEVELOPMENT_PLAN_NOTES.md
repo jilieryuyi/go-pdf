@@ -1132,3 +1132,18 @@ go test ./internal/syntax -run '^(TestReferenceResolverCancellationOverrides(Obj
 ```
 
 Runtime validation of #1107, #1108 checkpoint corrections, and #1109 is pending a fresh user-provided root `debug*.log`.
+
+
+## #1110 — Preserve cancellation at the nil PDF object error boundary
+
+The latest user-provided root `debug.log` validates the #1107 lookup-error boundary, #1108 Array/Dictionary nested-error boundaries, and #1109 Stream dictionary propagation boundary: the focused regressions, uncached syntax package, uncached seven-package repository suite, and `go vet ./...` all pass against `04da3a51`.
+
+A subsequent audit of the remaining structural exits in `ReferenceResolver.walkContext` found that a nil object returned its diagnostic immediately after the walk-entry context check. Cancellation becoming observable between those operations could therefore be masked. Recheck `ctx.Err()` in the nil-object branch and add a deterministic regression that cancels at this exact error boundary, asserting `context.Canceled`, no partial object, and the exact check count. The unsupported-type branch is not externally constructible because the PDF Object interface has an unexported marker method; do not add an artificial test-only object type for it.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesNilObjectError$' -count=1 -timeout=30s
+```
+
+Runtime validation of #1110 is pending a fresh user-provided root `debug*.log`.
