@@ -1090,7 +1090,7 @@ func TestObjectResolverReadCompressedObjectChecksCancellationBeforePublication(t
 
 	baselineResolver, entry := newResolver(t)
 	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
-	object, err := baselineResolver.readCompressedObject(baselineCtx, Reference{ObjectNumber: 5}, entry)
+	object, _, err := baselineResolver.readCompressedObject(baselineCtx, Reference{ObjectNumber: 5}, entry)
 	if err != nil {
 		t.Fatalf("baseline readCompressedObject: %v", err)
 	}
@@ -1106,7 +1106,7 @@ func TestObjectResolverReadCompressedObjectChecksCancellationBeforePublication(t
 
 	canceledResolver, canceledEntry := newResolver(t)
 	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
-	object, err = canceledResolver.readCompressedObject(canceledCtx, Reference{ObjectNumber: 5}, canceledEntry)
+	object, _, err = canceledResolver.readCompressedObject(canceledCtx, Reference{ObjectNumber: 5}, canceledEntry)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("readCompressedObject error = %v, want context.Canceled at final publication check", err)
 	}
