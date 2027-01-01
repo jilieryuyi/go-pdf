@@ -47729,3 +47729,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - The first user-provided validation run exposed a compile regression: `xref.go` still referenced the removed context-free `isIntegerToken` and `containsByte` helpers. The syntax suite, full suite, vet, content suite, and the focused new test all failed to build for these undefined identifiers.
 - Fixed the compatibility call sites in `xref.go` by adding a locally scoped classic-xref integer predicate and using `bytes.IndexByte` for decimal-point checks. Classic xref parsing currently has no Context-taking API; parser paths that do accept Context continue to use `isIntegerTokenContext`.
 - The subsequent user-provided root `debug.log` confirms the corrected tree was pulled and the focused regression plus classic-xref tests, complete `internal/syntax` suite, full `go test ./...` suite, and `go vet ./...` all exited 0.
+
+
+### #1145 — Bound parser diagnostics for untrusted token payloads
+
+- Parser error paths formatted complete attacker-controlled keyword, dictionary-key, and trailing `endobj` token byte slices with `%q`. A malformed token up to the configured token ceiling could therefore turn a small syntax error into a multi-megabyte allocation and diagnostic.
+- Limit those diagnostic previews to 32 bytes and append an ellipsis when truncated. Preserve complete previews for short tokens and keep byte offsets and token kinds in the error.
+- Add 1 MiB keyword and duplicate-dictionary-key regressions that assert the resulting error text remains bounded.
+- Runtime validation is pending the next user-provided root `debug*.log`.
