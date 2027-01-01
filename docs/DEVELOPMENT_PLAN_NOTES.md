@@ -160,3 +160,17 @@ go test ./internal/syntax -run '^TestObjectResolverCompressedContainerTypePrefer
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+## 1052 — Prefer cancellation over early compressed-object xref diagnostics
+
+The compressed-object resolver has several structural checks before resolving the object-stream container: self-reference, missing/non-in-use container entries, and nonzero container generation. These branches previously returned their validation errors without observing cancellation that arrived after the caller entered compressed-object resolution. Each branch now checks `ctx.Err()` immediately before returning its structural diagnostic.
+
+A table-driven regression covers all four cases (self-reference, missing container, free/non-in-use container, and nonzero container generation). Each case measures the baseline checkpoint and cancels exactly at that validation boundary, asserting `context.Canceled` and a zero returned object.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverCompressedXRefValidationPrefersCancellation$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
