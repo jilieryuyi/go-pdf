@@ -823,12 +823,14 @@ func readXRefStreamBoundedContext(ctx context.Context, reader io.Reader, maxByte
 	const chunkSize = 32 << 10
 	buffer := make([]byte, chunkSize)
 	decoded := make([]byte, 0, min(int64(chunkSize), maxBytes))
+	emptyReads := 0
 	for {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		n, err := reader.Read(buffer)
 		if n > 0 {
+			emptyReads = 0
 			if int64(len(decoded))+int64(n) > maxBytes {
 				return nil, fmt.Errorf("%w: xref stream exceeds decoded data budget %d", ErrResourceLimit, maxBytes)
 			}
@@ -844,7 +846,10 @@ func readXRefStreamBoundedContext(ctx context.Context, reader io.Reader, maxByte
 			return nil, err
 		}
 		if n == 0 {
-			return nil, io.ErrNoProgress
+			emptyReads++
+			if emptyReads >= 100 {
+				return nil, io.ErrNoProgress
+			}
 		}
 	}
 }
