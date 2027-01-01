@@ -198,6 +198,39 @@ func TestReferenceResolverPreflightsContainerNodeBudget(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverCancellationOverridesContainerNodeBudgetError(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxNodes: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		value Object
+	}{
+		{name: "array", value: Array{Null{}, Null{}}},
+		{name: "dictionary", value: Dictionary{"A": Null{}, "B": Null{}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := &cancelAfterErrChecksContext{
+				Context:     context.Background(),
+				cancelAfter: 2,
+			}
+			resolved, err := resolver.ResolveObjectContext(ctx, tc.value)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("ResolveObjectContext() error = %v, want context.Canceled", err)
+			}
+			if resolved != nil {
+				t.Fatalf("ResolveObjectContext() returned partial object %#v after cancellation", resolved)
+			}
+			if ctx.checks != 3 {
+				t.Fatalf("context Err() checks = %d, want cancellation check after node-budget failure (3)", ctx.checks)
+			}
+		})
+	}
+}
+
 func TestReferenceResolverChecksCancellationDuringTokenMetadataEntryCount(t *testing.T) {
 	tokens := make([]Token, 128)
 	integerTokens := make(map[string]Token, len(tokens))
