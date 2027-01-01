@@ -6,14 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6c16dfd7..6d7076db  main       -> origin/main
-Updating 6c16dfd7..6d7076db
+   1ba7714f..2d7581aa  main       -> origin/main
+Updating 1ba7714f..2d7581aa
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |  2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md   | 21 ++++++++++++++
- internal/syntax/resolver.go      |  8 ++++--
- internal/syntax/resolver_test.go | 62 ++++++++++++++++++++++++++++++++++++++++
- 4 files changed, 90 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 15 ++++++++++++++
+ internal/syntax/resolver.go      | 42 ++++++++++++++++++++++++++--------------
+ internal/syntax/resolver_test.go | 32 ++++++++++++++++++++++++++++++
+ 4 files changed, 75 insertions(+), 16 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,11 +22,16 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.971s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.491s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCancellationPreventsPublication$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.063s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquireContextPanicDoesNotLeakMutex$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.062s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowContextPanicAfterReaderAtReleasesLease$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
 
 ===== exit 0 =====
