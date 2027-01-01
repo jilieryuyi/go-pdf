@@ -47507,3 +47507,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Scope predictor-buffer ownership with a deferred guard and transfer it to the filter-chain state only after prediction succeeds and passes the output-budget check.
 - Add a deterministic regression that panics at the first predictor context checkpoint after the predictor reservation and verifies both filter-stage and predictor reservations return to zero.
 - Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet result is claimed.
+
+
+### #1120 — Guard RunLength and streaming decoder leases against Context panics
+
+- The RunLength decoder and bounded streaming reader acquired decoded-buffer leases but relied on explicit cleanup at cancellation/error return sites. A panic from a custom `Context.Err` after reservation bypassed those paths and leaked the active buffer lease.
+- Add deferred cleanup guards to both helpers and transfer ownership only when the complete decoded result is successfully returned. Existing explicit cleanup remains idempotent through the bounded reader's nilled release slot.
+- Add deterministic RunLength and Flate regressions that inject a panic at the first context checkpoint after reservation and assert decoded-byte usage returns to zero.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet result is claimed.
