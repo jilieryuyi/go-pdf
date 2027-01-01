@@ -6,29 +6,57 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dfc5af42..9a85d077  main       -> origin/main
-Updating dfc5af42..9a85d077
+   d076a1ac..8aa27e9b  main       -> origin/main
+Updating d076a1ac..8aa27e9b
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 15 ++++++++++++++
- internal/syntax/resolver_test.go | 43 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 58 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |   5 +
+ docs/DEVELOPMENT_PLAN_NOTES.md   |  30 ++++++
+ internal/syntax/resolver_test.go | 197 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 232 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.245s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:21346:6: observedErrContext redeclared in this block
+	internal\syntax\resolver_test.go:19102:6: other declaration of observedErrContext
+internal\syntax\resolver_test.go:21356:30: method observedErrContext.Err already declared at internal\syntax\resolver_test.go:19136:30
+internal\syntax\resolver_test.go:21357:4: c.mu undefined (type *observedErrContext has no field or method mu)
+internal\syntax\resolver_test.go:21358:4: c.count undefined (type *observedErrContext has no field or method count)
+internal\syntax\resolver_test.go:21359:12: c.count undefined (type *observedErrContext has no field or method count)
+internal\syntax\resolver_test.go:21360:4: c.mu undefined (type *observedErrContext has no field or method mu)
+internal\syntax\resolver_test.go:21362:9: c.calls undefined (type *observedErrContext has no field or method calls)
+internal\syntax\resolver_test.go:21365:15: c.blockAt undefined (type *observedErrContext has no field or method blockAt)
+internal\syntax\resolver_test.go:21366:11: c.entered undefined (type *observedErrContext has no field or method entered)
+internal\syntax\resolver_test.go:21367:7: c.release undefined (type *observedErrContext has no field or method release)
+internal\syntax\resolver_test.go:21367:7: too many errors
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver_test.go:21346:6: observedErrContext redeclared in this block
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingAdmissionPreservesQueuedWaiter$' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:21346:6: observedErrContext redeclared in this block
+	internal\syntax\resolver_test.go:19102:6: other declaration of observedErrContext
+internal\syntax\resolver_test.go:21356:30: method observedErrContext.Err already declared at internal\syntax\resolver_test.go:19136:30
+internal\syntax\resolver_test.go:21357:4: c.mu undefined (type *observedErrContext has no field or method mu)
+internal\syntax\resolver_test.go:21358:4: c.count undefined (type *observedErrContext has no field or method count)
+internal\syntax\resolver_test.go:21359:12: c.count undefined (type *observedErrContext has no field or method count)
+internal\syntax\resolver_test.go:21360:4: c.mu undefined (type *observedErrContext has no field or method mu)
+internal\syntax\resolver_test.go:21362:9: c.calls undefined (type *observedErrContext has no field or method calls)
+internal\syntax\resolver_test.go:21365:15: c.blockAt undefined (type *observedErrContext has no field or method blockAt)
+internal\syntax\resolver_test.go:21366:11: c.entered undefined (type *observedErrContext has no field or method entered)
+internal\syntax\resolver_test.go:21367:7: c.release undefined (type *observedErrContext has no field or method release)
+internal\syntax\resolver_test.go:21367:7: too many errors
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
