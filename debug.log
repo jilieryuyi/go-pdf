@@ -6,53 +6,51 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d08922bd..04da3a51  main       -> origin/main
-Updating d08922bd..04da3a51
+   cd7df141..cf7562e8  main       -> origin/main
+Updating cd7df141..cf7562e8
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md             | 26 +++++++++++++++++++++++
+ docs/DEVELOPMENT_PLAN_NOTES.md             | 15 +++++++++++++++
  internal/syntax/reference_resolver.go      |  3 +++
- internal/syntax/reference_resolver_test.go | 34 +++++++++++++++++++++++++-----
- 3 files changed, 58 insertions(+), 5 deletions(-)
+ internal/syntax/reference_resolver_test.go | 23 +++++++++++++++++++++++
+ 3 files changed, 41 insertions(+)
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+--- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors (0.00s)
+    --- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors/array_element (0.00s)
+        reference_resolver_test.go:988: context Err() checks = 5, want cancellation check at container error boundary (4)
+    --- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors/dictionary_value (0.00s)
+        reference_resolver_test.go:988: context Err() checks = 5, want cancellation check at container error boundary (4)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.920s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	10.490s
+ok  	github.com/jilieryuyi/go-pdf/display	0.162s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.126s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.316s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.150s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.132s
+--- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors (0.00s)
+    --- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors/array_element (0.00s)
+        reference_resolver_test.go:988: context Err() checks = 5, want cancellation check at container error boundary (4)
+    --- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors/dictionary_value (0.00s)
+        reference_resolver_test.go:988: context Err() checks = 5, want cancellation check at container error boundary (4)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.978s
+FAIL
+
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.573s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.494s
-ok  	github.com/jilieryuyi/go-pdf/display	0.075s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.230s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.068s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.054s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.609s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestReferenceResolverCancellationOverrides(ObjectLookupError|NestedObjectErrors|StreamDictionaryError))$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.445s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.661s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	8.413s
-ok  	github.com/jilieryuyi/go-pdf/display	0.165s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.134s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.315s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.151s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.134s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.684s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesNilObjectError$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.270s
 
 ===== exit 0 =====
