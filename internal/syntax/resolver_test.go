@@ -21995,3 +21995,46 @@ func TestObjectResolverReadAtWindowNonblockingSlotRejectionPrefersCancellation(t
 	}
 	<-resolver.readSlots
 }
+
+
+// TestObjectResolverReadAtWindowBudgetRejectionPrefersLateCancellation
+// verifies cancellation racing with a returned budget error wins at the
+// read-window boundary and the already-acquired slot is returned.
+func TestObjectResolverReadAtWindowBudgetRejectionPrefersLateCancellation(t *testing.T) {
+	budget := newSourceReadBudget(4)
+	if err := budget.acquire(context.Background(), 4); err != nil {
+		t.Fatal(err)
+	}
+	resolver := &ObjectResolver{
+		source: callbackReaderAt(func([]byte, int64) (int, error) {
+			t.Fatal("ReaderAt called after aggregate budget rejection")
+			return 0, nil
+		}),
+		readSlots:  make(chan struct{}, 1),
+		readBudget: budget,
+	}
+	ctx := &cancelAfterErrContext{
+		Context: context.Background(),
+		cancelAt: 5, // read entry, tryAcquire precheck, locked check, budget-error check, then boundary recheck.
+		done:     make(chan struct{}),
+	}
+
+	data, n, readErr, release := resolver.readAtWindowContext(ctx, 1, 0, false)
+	release()
+	if !errors.Is(readErr, context.Canceled) {
+		t.Fatalf("readAtWindowContext error = %v, want context.Canceled", readErr)
+	}
+	if data != nil || n != 0 {
+		t.Fatalf("read result = (%v, %d), want (nil, 0)", data, n)
+	}
+	if slots := len(resolver.readSlots); slots != 0 {
+		t.Fatalf("retained read slots after budget rejection = %d, want 0", slots)
+	}
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 4 || waiters != 0 {
+		t.Fatalf("budget after rejected request = (%d bytes, %d waiters), want (4, 0)", used, waiters)
+	}
+	budget.release(4)
+}
