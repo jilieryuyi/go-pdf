@@ -356,3 +356,18 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCanceledContextDo
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1064 — Precheck cancellation before read-slot selection
+
+The #1063 regression confirms canceled admission does not leak a slot, but the admission path could still enter a select with both a free slot and an already-closed cancellation channel. Go may select the slot branch transiently before the subsequent budget check rejects the canceled context.
+
+`readAtWindowContext` now checks `ctx.Err()` after validating the requested window and before selecting a read slot. This avoids unnecessary slot acquisition for already-canceled calls. Cancellation racing after this precheck remains handled by the existing budget admission checks, which release any slot selected concurrently with cancellation.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
