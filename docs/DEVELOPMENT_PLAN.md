@@ -1,3 +1,10 @@
+### #1181 — Fix leased Name decoder callback scope
+
+- The user-provided debug.log for #1180 exposed a compile failure in decodeNameWithLeaseContext: two decoded-byte append calls accidentally referenced the Lexer receiver name even though this helper receives the lease directly.
+- Corrected both calls to use the supplied lease, preserving the nil-lease behavior of the public decodeNameContext wrapper.
+- The failure was found in both focused normal and race test invocations before any tests ran. Do not treat #1180 as validated until the corrected code passes both commands.
+- Validation requested: go test ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers)' -count=1 and go test -race ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers)' -count=1.
+
 ### #1180 — Reserve Lexer decoded-token backing buffers through PAU
 
 - Added an internal leased Lexer constructor and connected the internal leased Parser constructor to it. Public Lexer/Parser constructors and signatures remain unchanged.
