@@ -6,23 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   410c593c..a45f479d  main       -> origin/main
-Updating 410c593c..a45f479d
+   931f1278..77dba27e  main       -> origin/main
+Updating 931f1278..77dba27e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md        | 11 ++++++++++-
- internal/content/parser.go      | 26 ++++++++++++++++++++++++--
- internal/content/parser_test.go | 39 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 73 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md        |  9 +++++++-
+ internal/content/parser.go      | 49 +++++++++++++++++++++++++----------------
+ internal/content/parser_test.go | 40 +++++++++++++++++++++++++++++++++
+ 3 files changed, 78 insertions(+), 20 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestContentDictionaryKeyContextChecksCancellation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	4.571s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	13.615s
+ok  	github.com/jilieryuyi/go-pdf	13.127s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.964s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.847s
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.680s
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
@@ -31,7 +36,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestContentDictionaryKeyContextChecksCancellation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.088s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestContentTokenStringContextChecksCancellation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.859s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.859s
 
 ===== exit 0 =====
