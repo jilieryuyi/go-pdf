@@ -1173,3 +1173,17 @@ func TestReserveDecodedBufferReleasesLeaseReturnedWithError(t *testing.T) {
 		if used != 0 { t.Fatalf("reserved bytes after partial predictor acquisition failure = %d, want 0", used) }
 	})
 }
+
+
+func TestDecodeTIFFPredictorRejectsOverflowingDimensions(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	if _, err := decodeTIFFPredictorContext(context.Background(), nil, maxInt, 2, 16); err == nil {
+		t.Fatal("expected oversized TIFF predictor dimensions to be rejected")
+	}
+	if _, err := decodeTIFFPredictorContext(context.Background(), nil, 1, 1, 3); err == nil {
+		t.Fatal("expected unsupported TIFF predictor bit depth to be rejected")
+	}
+	if _, err := decodeTIFFPredictorContext(context.Background(), nil, 0, 1, 8); err == nil {
+		t.Fatal("expected non-positive TIFF predictor colors to be rejected")
+	}
+}

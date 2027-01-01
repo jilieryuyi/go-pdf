@@ -669,10 +669,28 @@ func absInt(value int) int { if value < 0 { return -value }; return value }
 func decodeTIFFPredictor(data []byte, colors, columns, bits int) ([]byte, error) { return decodeTIFFPredictorContext(context.Background(), data, colors, columns, bits) }
 
 func decodeTIFFPredictorContext(ctx context.Context, data []byte, colors, columns, bits int) ([]byte, error) {
-	rowBits := int64(colors)*int64(columns)*int64(bits)
-	rowBytes64 := rowBits/8
+	if colors <= 0 || columns <= 0 {
+		return nil, fmt.Errorf("TIFF predictor Colors and Columns must be positive")
+	}
+	if bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16 {
+		return nil, fmt.Errorf("unsupported TIFF predictor BitsPerComponent %d", bits)
+	}
+	maxInt64 := int64(^uint64(0) >> 1)
+	maxInt := int64(int(^uint(0) >> 1))
+	if int64(colors) > maxInt64/int64(columns) {
+		return nil, fmt.Errorf("TIFF predictor row dimensions overflow")
+	}
+	samples := int64(colors) * int64(columns)
+	if samples > maxInt64/int64(bits) {
+		return nil, fmt.Errorf("TIFF predictor row dimensions overflow")
+	}
+	rowBits := samples * int64(bits)
+	rowBytes64 := rowBits / 8
 	if rowBits%8 != 0 { rowBytes64++ }
-	if rowBytes64 <= 0 || rowBytes64 > int64(len(data)) { return nil, fmt.Errorf("invalid TIFF predictor row size") }
+	if rowBytes64 <= 0 || rowBytes64 > maxInt {
+		return nil, fmt.Errorf("TIFF predictor row size exceeds platform limits")
+	}
+	if rowBytes64 > int64(len(data)) { return nil, fmt.Errorf("invalid TIFF predictor row size") }
 	rowBytes := int(rowBytes64)
 	if len(data)%rowBytes != 0 { return nil, fmt.Errorf("TIFF predictor data length is not a whole number of rows") }
 	out := make([]byte, len(data))
@@ -680,10 +698,11 @@ func decodeTIFFPredictorContext(ctx context.Context, data []byte, colors, column
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		end := offset + 16*1024
-		if end > len(data) {
-			end = len(data)
+		chunkSize := len(data) - offset
+		if chunkSize > 16*1024 {
+			chunkSize = 16*1024
 		}
+		end := offset + chunkSize
 		copy(out[offset:end], data[offset:end])
 		offset = end
 	}

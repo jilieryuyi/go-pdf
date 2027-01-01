@@ -1610,3 +1610,25 @@ the TIFF predictor cancellation fix. It does not include this new partial
 reservation rollback change; its focused regression, content package suite,
 and vet remain pending a fresh user-provided log. No local Go test or vet
 command was executed.
+
+
+## 2027-01-01 — Validate TIFF predictor dimensions at the allocation boundary
+
+A focused audit of TIFF predictor arithmetic found that the helper itself
+performed unchecked multiplication and relied on its current caller to have
+validated dimensions and bit depth. Although the present public decode path
+validates these values first, the helper was not independently safe against
+overflowing or invalid arguments. Added its own positivity, supported-bit-depth,
+int64 multiplication, and platform-int checks before deriving the row size.
+
+Also changed the bounded copy loop to derive each chunk length from the
+remaining input, avoiding an overflowing `offset + chunkSize` intermediate
+at the platform integer boundary. Added direct helper regressions for
+overflowing dimensions, unsupported bit depth, and zero colors.
+
+The supplied `debug.log` confirms the preceding partial-reservation rollback
+commit `df5ea079` was pulled successfully. Its focused regression, uncached
+content package suite, full `go test ./...`, and `go vet ./...` all exited 0.
+Those results do not include this new TIFF helper hardening; fresh focused
+testing, package testing, and vet remain pending. No local Go test or vet
+command was executed.

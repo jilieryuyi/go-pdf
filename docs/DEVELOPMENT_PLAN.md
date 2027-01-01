@@ -47565,3 +47565,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Detach and invoke any returned release callback before propagating the reservation error.
 - Add regressions for partial acquisition failure in both an ASCII filter stage and a Flate predictor stage, checking that all prior and partial reservations return to zero.
 - Validation is pending a fresh user-provided root debug*.log run; no local Go test or vet result is claimed.
+
+
+### #1127 — Validate TIFF predictor dimensions at the allocation boundary
+
+- The TIFF predictor helper relied on its current caller to validate positive dimensions, supported bit depths, and multiplication overflow before computing row sizes. Keep the helper safe when invoked directly or reused independently by validating before arithmetic and int conversion.
+- Compute the chunk-copy end from the remaining length so the addition cannot overflow near the platform int limit.
+- Add regressions for overflowing dimensions, unsupported bit depth, and non-positive color count.
+- Runtime validation is pending a fresh user-provided root debug*.log; no local Go test or vet result is claimed.
