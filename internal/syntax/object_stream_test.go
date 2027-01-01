@@ -2757,3 +2757,21 @@ func TestParseObjectStreamHeaderContextChecksCancellationBeforeAllocation(t *tes
 		t.Fatalf("context Err() checks = %d, want cancellation at pre-allocation check (2)", ctx.checks)
 	}
 }
+
+
+func TestObjectStreamMemberCountHasAbsoluteCeiling(t *testing.T) {
+	opts := normalizeObjectStreamOptions(ObjectStreamOptions{MaxObjects: maxObjectStreamMembers + 1})
+	if opts.MaxObjects != maxObjectStreamMembers {
+		t.Fatalf("normalized MaxObjects = %d, want hard ceiling %d", opts.MaxObjects, maxObjectStreamMembers)
+	}
+
+	n := uint64(maxObjectStreamMembers) + 1
+	stream := Stream{Dictionary: Dictionary{
+		"Type":  Name("ObjStm"),
+		"N":     Number(n),
+		"First": Number(n * 4),
+	}}
+	if _, _, err := validateObjectStreamMetadata(stream, 0, ObjectStreamOptions{MaxObjects: maxObjectStreamMembers + 1}); !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("validateObjectStreamMetadata() error = %v, want ErrResourceLimit", err)
+	}
+}
