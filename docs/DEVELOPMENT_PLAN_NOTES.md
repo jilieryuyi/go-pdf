@@ -1159,3 +1159,18 @@ The next uncached syntax run exposed that #1110 added a cancellation check insid
 Reviewing the ObjectResolver admission path found one remaining terminal error boundary: after the initial and admission context checkpoints, a resolver already observed as closed returned ErrObjectResolverClosed without a final cancellation check. Cancellation racing with that return could therefore be hidden by the closed-state diagnostic. The closed branch now rechecks ctx.Err() before returning ErrObjectResolverClosed. Added TestObjectResolverClosedAdmissionPrefersLateCancellation, which injects cancellation on that final boundary and verifies context.Canceled, exactly two Err checks, and no cache repopulation.
 
 The latest supplied debug.log corresponds to commit 6f5f4d17 and confirms the preceding #1108/#1110 corrections pass uncached syntax tests, all seven packages, and go vet. #1111 has not yet been validated by a user-provided test log.
+
+
+### #1112 Compressed object-stream lookup error cancellation priority
+
+The latest root debug.log is based on commit 53d5eb25 and confirms #1111: the focused closed-admission regression, uncached syntax suite, uncached seven-package repository suite, and go vet all pass.
+
+A further audit of readCompressedObject found that an error returned by the nested resolveContext call for the object-stream container was wrapped immediately. Cancellation becoming observable after the nested resolver's final publication check but before this wrapper could therefore be hidden by the container lookup diagnostic. The error propagation branch now performs a final ctx.Err() check before wrapping. Added TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation, which first measures the uncanceled nested lookup path, then injects cancellation at the exact parent propagation boundary and verifies context.Canceled, a zero object, and the exact check count.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation|TestObjectResolverCompressedXRefValidationPrefersCancellation|TestObjectResolverCompressedContainerTypePrefersCancellation|TestObjectResolverCompressedMetadataValidationPrefersCancellation)$' -count=1 -timeout=30s
+```
+
+Runtime validation of #1112 is pending a fresh user-provided root debug*.log.
