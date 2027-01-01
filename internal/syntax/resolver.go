@@ -457,6 +457,13 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	}()
 	if r.opts.ReserveReadBytes != nil {
 		releaseExternal, budgetErr = r.opts.ReserveReadBytes(size)
+		// The external reservation callback may block or trigger cancellation.
+		// Prefer cancellation to its error, while still releasing any lease it
+		// returned alongside that error.
+		if err := ctx.Err(); err != nil {
+			release()
+			return nil, 0, err, func() {}
+		}
 		if budgetErr != nil {
 			release()
 			return nil, 0, budgetErr, func() {}
@@ -469,6 +476,12 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	data := make([]byte, int(size))
 	n, err := r.source.ReadAt(data, offset)
 	completed = true
+	// ReaderAt is external code and may block before cancellation is observed.
+	// Check the context before interpreting even an invalid byte count so an
+	// I/O contract diagnostic cannot mask cancellation.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, n, ctxErr, release
+	}
 	if n < 0 || n > len(data) {
 		return nil, 0, fmt.Errorf("ReaderAt returned invalid byte count %d for %d-byte buffer", n, len(data)), release
 	}
@@ -477,9 +490,6 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	// cannot mistake incomplete source data for a successful read.
 	if n < len(data) && err == nil {
 		err = io.ErrUnexpectedEOF
-	}
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return nil, n, ctxErr, release
 	}
 	return data, n, err, release
 }
