@@ -20919,7 +20919,7 @@ func TestObjectResolverReadErrorsPreferCancellation(t *testing.T) {
 			if !errors.Is(err, context.Canceled) {
 				t.Fatalf("readObject() error = %v, want context.Canceled", err)
 			}
-			if object != (IndirectObject{}) {
+			if !reflect.DeepEqual(object, IndirectObject{}) {
 				t.Fatalf("readObject() returned object %#v after cancellation, want zero value", object)
 			}
 			if canceledCtx.checks != canceledCtx.cancelAt {
