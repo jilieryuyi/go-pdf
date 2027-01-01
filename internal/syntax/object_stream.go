@@ -196,7 +196,7 @@ func parseObjectStreamMemberContext(ctx context.Context, decoded []byte, header 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	value, err := ParseObject(decoded[int(start):int(end)], normalizeObjectStreamOptions(opts).Parser)
+	value, err := ParseObjectContext(ctx, decoded[int(start):int(end)], normalizeObjectStreamOptions(opts).Parser)
 	if err != nil {
 		return nil, fmt.Errorf("parse compressed object %d: %w", expectedNumber, err)
 	}
