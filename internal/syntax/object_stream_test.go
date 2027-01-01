@@ -2435,6 +2435,29 @@ func (c *cancelAtErrCheckContext) Err() error {
 	return nil
 }
 
+func TestParseObjectContextChecksCancellationBeforeReturningObject(t *testing.T) {
+	baseline := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 1 << 30}
+	value, err := ParseObjectContext(baseline, []byte("null"), ParserOptions{})
+	if err != nil {
+		t.Fatalf("ParseObjectContext() baseline error = %v", err)
+	}
+	if _, ok := value.(Null); !ok {
+		t.Fatalf("ParseObjectContext() baseline value = %#v, want Null", value)
+	}
+
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: baseline.checks + 1}
+	value, err = ParseObjectContext(ctx, []byte("null"), ParserOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseObjectContext() error = %v, want context.Canceled", err)
+	}
+	if value != nil {
+		t.Fatalf("ParseObjectContext() returned %#v after final cancellation", value)
+	}
+	if ctx.checks != baseline.checks+1 {
+		t.Fatalf("context Err() checks = %d, want final return check %d", ctx.checks, baseline.checks+1)
+	}
+}
+
 func TestParseObjectContextCancelsBeforeConsumingBufferedToken(t *testing.T) {
 	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 9}
 	value, err := ParseObjectContext(ctx, []byte("1"), ParserOptions{})

@@ -78,6 +78,12 @@ func ParseObjectContext(ctx context.Context, data []byte, opts ParserOptions) (O
 	if tok.Kind != TokenEOF {
 		return nil, fmt.Errorf("unexpected trailing token at byte %d", tok.Offset)
 	}
+	// The final EOF token completes parsing, but cancellation may have become
+	// observable since the lexer produced it. Do not expose a completed object
+	// until the caller's context has been checked once more.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return obj, nil
 }
 

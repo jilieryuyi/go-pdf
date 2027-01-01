@@ -3542,3 +3542,8 @@ The unfiltered object-stream path observes request cancellation after validating
 ### Object-stream unfiltered return ordering
 
 For unfiltered object streams, malformed filter metadata and decoded-byte budget violations are reported before the final cancellation check. The final check occurs immediately before returning the original payload, preserving resource-limit error precedence while preventing a successful return after cancellation.
+
+
+### Parsed-object final cancellation boundary
+
+`ParseObjectContext` checks the caller's context after parsing the value and confirming that only trailing whitespace/comments remain before EOF. This final check prevents a cancellation observed after EOF tokenization from being hidden by a successful object return. Compressed object-stream member parsing inherits the same final-return guarantee through this API.
