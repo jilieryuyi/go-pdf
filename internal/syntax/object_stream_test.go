@@ -2367,6 +2367,25 @@ func TestDecodeObjectStreamDataChecksCancellationBeforeDecoderInitialization(t *
 	}
 }
 
+
+func TestDecodeObjectStreamDataCancellationOverridesDecoderInitializationError(t *testing.T) {
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 3}
+	stream := Stream{
+		Dictionary: Dictionary{"Filter": Name("FlateDecode")},
+		Data:       []byte("not a valid zlib stream"),
+	}
+	decoded, err := decodeObjectStreamDataContext(ctx, stream, 64)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("decodeObjectStreamDataContext() error = %v, want context.Canceled after decoder initialization", err)
+	}
+	if decoded != nil {
+		t.Fatalf("decodeObjectStreamDataContext() returned %q after cancellation", decoded)
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("context Err() checks = %d, want cancellation at post-initialization check (3)", ctx.checks)
+	}
+}
+
 func TestDecodeObjectStreamDataChecksCancellationBeforeReturningUnfilteredData(t *testing.T) {
 	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 2}
 	stream := Stream{Data: []byte("payload")}
