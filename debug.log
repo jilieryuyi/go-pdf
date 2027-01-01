@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   736413b5..40e707fc  main       -> origin/main
-Updating 736413b5..40e707fc
+   2891ea19..78ac76fa  main       -> origin/main
+Updating 2891ea19..78ac76fa
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 4 ++++
- internal/syntax/resolver_test.go | 2 +-
- 2 files changed, 5 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 14 +++++++++++++
+ internal/syntax/resolver.go      |  6 ++++++
+ internal/syntax/resolver_test.go | 45 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 65 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,6 +21,6 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMetadataValidationPrefersCancellation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.542s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.579s
 
 ===== exit 0 =====
