@@ -420,7 +420,25 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 	if table.TrailerOffset != 0 {
 		table.TrailerOffset += base
 	}
+	// Trailer integer tokens are small metadata, but their Raw slices point
+	// into the section buffer. Detach them before returning the table so a
+	// revision chain does not retain an entire MaxSectionBytes buffer per
+	// revision through a handful of token references.
+	detachXRefTrailerIntegerTokens(&table)
 	return table, parsedEntryCount, nil
+}
+
+// detachXRefTrailerIntegerTokens gives returned trailer metadata independent
+// ownership of its bounded raw integer spellings. Parser tokens otherwise
+// retain their complete input section through a short Raw subslice.
+func detachXRefTrailerIntegerTokens(table *XRefTable) {
+	if table == nil || len(table.TrailerIntegerTokens) == 0 {
+		return
+	}
+	for key, token := range table.TrailerIntegerTokens {
+		token.Raw = append([]byte(nil), token.Raw...)
+		table.TrailerIntegerTokens[key] = token
+	}
 }
 
 // ParseXRefChain follows classic trailer /Prev links from newest to oldest.
