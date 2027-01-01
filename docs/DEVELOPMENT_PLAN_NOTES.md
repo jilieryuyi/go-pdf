@@ -958,3 +958,17 @@ go test ./internal/syntax -run '^TestSourceReadBudgetCancellationOverridesAdmiss
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commit.
+
+## #1100 — Verify canceled source-budget waiters release FIFO backpressure
+
+A concurrency audit of sourceReadBudget.acquire, grantWaitersLocked, and release checked the competing grant/cancellation paths. The implementation removes an ungranted canceled waiter while holding the budget mutex, then immediately retries FIFO grants; a waiter already granted is instead returned through the single reservation-release path. The existing grant/deadline and Context.Done-panic regressions cover the granted-reservation races, but did not verify that canceling an ungranted head waiter unblocks a smaller request queued behind it.
+
+Add a deterministic regression that holds the full budget, queues an ungrantable head request followed by a smaller request, cancels the head, and then releases the held reservation. Assert that the head returns context.Canceled, the following waiter is granted, and both the reservation count and waiter queue return to zero after release. No production synchronization change was needed: the reviewed lock-protected removal and grant logic already implements the required ownership transfer.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestSourceReadBudgetCanceledHeadWaiterUnblocksFollowingWaiter$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, full repository suite, and go vet ./.... Runtime validation is pending a fresh user-provided root debug*.log run against the resulting main commit.
