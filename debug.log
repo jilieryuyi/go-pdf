@@ -6,28 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b2038175..e1f255a0  main       -> origin/main
-Updating b2038175..e1f255a0
+   b81cf6bf..f1369bd8  main       -> origin/main
+Updating b81cf6bf..f1369bd8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                   |  6 +++
- internal/syntax/reference_resolver_test.go | 82 ++++++++++++++++++++----------
- 2 files changed, 62 insertions(+), 26 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                   |  6 ++++
+ internal/syntax/reference_resolver_test.go | 50 ++++++++++++++++++++++--------
+ 2 files changed, 43 insertions(+), 13 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.325s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.819s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.767s
-ok  	github.com/jilieryuyi/go-pdf/display	0.080s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.235s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.074s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.060s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.754s
+ok  	github.com/jilieryuyi/go-pdf	7.774s
+ok  	github.com/jilieryuyi/go-pdf/display	0.076s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.234s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.748s
 
 ===== exit 0 =====
 
