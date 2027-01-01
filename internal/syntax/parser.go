@@ -123,6 +123,8 @@ type Parser struct {
 	allocation            *parserAllocationLease
 	bufReservation        func()
 	bufReservedCapacity   int
+	dictionaryPathReservation func()
+	dictionaryPathCapacity int
 	objects               int
 	topLevelIntegerTokens map[string]Token
 	topLevelArrayTokens   map[string][]Token
@@ -198,6 +200,7 @@ func parseObjectContextWithAllocationLease(ctx context.Context, data []byte, opt
 	p := newParserWithAllocationLease(data, opts, lease)
 	p.ctx = ctx
 	defer p.releaseLookaheadReservation()
+	defer p.releaseDictionaryPathReservation()
 	obj, err := p.parse(0)
 	if err != nil {
 		return nil, err
@@ -352,7 +355,9 @@ func (p *Parser) parse(depth int) (Object, error) {
 			if depth == 0 && valueToken.Kind == TokenArrayStart {
 				p.topLevelArrayKey = name
 			}
-			p.dictionaryPath = append(p.dictionaryPath, name)
+			if e = p.appendDictionaryPath(name); e != nil {
+				return nil, e
+			}
 			value, e := p.parse(depth + 1)
 			p.dictionaryPath = p.dictionaryPath[:len(p.dictionaryPath)-1]
 			if depth == 0 {
@@ -529,6 +534,59 @@ func (p *Parser) peek(n int) (Token, error) {
 	return p.buf[n], nil
 }
 
+// appendDictionaryPath grows parser-only nesting scratch under PAU before
+// allocating a replacement backing array. The path never escapes the parser.
+func (p *Parser) appendDictionaryPath(name string) error {
+	nextCapacity, err := nextParserAllocationCapacity(p.dictionaryPathCapacity, len(p.dictionaryPath)+1, int(^uint(0)>>1))
+	if err != nil {
+		return err
+	}
+	if nextCapacity != p.dictionaryPathCapacity {
+		units, err := parserAllocationUnitsForCapacity(nextCapacity, parserPAUArraySlot)
+		if err != nil {
+			return err
+		}
+		reserve, err := p.allocation.acquireTemporary(p.ctx, units)
+		if err != nil {
+			return err
+		}
+		installed := false
+		defer func() {
+			if !installed {
+				reserve()
+			}
+		}()
+		grown := make([]string, len(p.dictionaryPath), nextCapacity)
+		copy(grown, p.dictionaryPath)
+		if err := p.ctx.Err(); err != nil {
+			return err
+		}
+		oldReservation := p.dictionaryPathReservation
+		p.dictionaryPath = grown
+		p.dictionaryPathReservation = reserve
+		p.dictionaryPathCapacity = nextCapacity
+		installed = true
+		if oldReservation != nil {
+			oldReservation()
+		}
+	}
+	p.dictionaryPath = append(p.dictionaryPath, name)
+	return nil
+}
+
+// releaseDictionaryPathReservation ends the parser-only nesting scratch lifetime.
+func (p *Parser) releaseDictionaryPathReservation() {
+	if p == nil {
+		return
+	}
+	if p.dictionaryPathReservation != nil {
+		p.dictionaryPathReservation()
+		p.dictionaryPathReservation = nil
+	}
+	p.dictionaryPath = nil
+	p.dictionaryPathCapacity = 0
+}
+
 func (p *Parser) growLookaheadBuffer() error {
 	nextCapacity, err := nextParserAllocationCapacity(p.bufReservedCapacity, len(p.buf)+1, maxParserLookaheadTokens)
 	if err != nil {
@@ -638,6 +696,7 @@ func parseIndirectObjectWithAllocationLeaseContext(ctx context.Context, data []b
 	p := newParserWithAllocationLease(data, opts, lease)
 	p.ctx = ctx
 	defer p.releaseLookaheadReservation()
+	defer p.releaseDictionaryPathReservation()
 	objectNumber, err := p.next()
 	if err != nil {
 		return IndirectObject{}, err
