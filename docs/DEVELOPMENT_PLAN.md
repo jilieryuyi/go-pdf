@@ -48365,3 +48365,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Reconfirmed that the resolver still exposes only the non-leased `ResolveContext` path. Cache hits return the cached object without retaining an owner lease; in-flight waiters are represented only by an integer count; publication does not provision independent owner references for producer and waiters. The direct owner-lease test continues to exercise internals rather than a public caller-owned lease API.
 - No production code or tests were changed in this log-reconciliation round. The leased-resolution change remains a cross-path ownership task and must be implemented atomically across cache hits, producer publication, waiter claims, uncached results, cancellation, panic, eviction, and Close. Required focused tests must run with `-count=1`, followed by targeted `-race` coverage.
 - Evidence source: current public main tree and the root `debug.log` supplied in this round. No local Go test execution was performed.
+
+
+
+### #1205 — Reconcile the latest debug log without overstating validation
+
+- Enumerated the complete root tree at main commit `efaee75b83d6d0f211a97ec3e944455e7e3fea64`. The only path matching `debug*.log` is `debug.log` (891 bytes); there are no numbered or additional shards.
+- The supplied log records `git checkout .` with no paths changed, then a successful pull from `480adbba` to `79dc9aea`. It records `go vet ./...` and `go test ./... -timeout=300s` with exit code 0. All seven package results are marked `(cached)`; this is cached command evidence, not a fresh uncached test execution.
+- The log contains neither `-count=1` nor Race-mode commands. Its pull ends at `79dc9aea`, whereas current main is `efaee75b`; it therefore does not validate the current HEAD.
+- Comparing `79dc9aea9205a9cb972f95a187dfa8b338fc5b4d` with `efaee75b83d6d0f211a97ec3e944455e7e3fea64` shows the sole changed file is `debug.log` (six additions, one deletion). Resolver production code and tests are unchanged.
+- Re-audited `internal/syntax/resolver.go` and its tests: `ResolveContext` still returns only an object/error pair; cache-hit admission does not retain a caller lease; `resolveCall` tracks only a waiter count; publication does not reserve individual leases for producer/waiters. The existing cache-owner lease test obtains an owner directly from internal cache state and is not coverage of a public leased-resolution API.
+- No production code or tests were changed in this reconciliation. The caller-owned lease API remains a coordinated ownership change across cache hits, producer publication, individual waiter claims, uncached results, cancellation, panic cleanup, eviction, and Close. A post-resolution cache lookup remains unsafe because eviction/Close can release the parser reservation before the caller pins it.
+- Local Bash inspection confirmed there is no `/tmp/go-pdf` checkout, so no local Go test was run. The user-supplied cached log is the only test evidence for this round; fresh focused `-count=1` and targeted `-race` validation remain outstanding.
