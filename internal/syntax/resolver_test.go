@@ -20121,6 +20121,64 @@ func TestObjectResolverInflightWaiterChecksCancellationBeforePublication(t *test
 // TestDecodedObjectStreamWaiterChecksCancellationBeforePublication verifies
 // that a completed shared decode is not handed to a waiter after its final
 // delivery check observes cancellation, and that the acquired lease is freed.
+func TestDecodedObjectStreamProducerCancellationOverridesDecodeError(t *testing.T) {
+	key := Reference{ObjectNumber: 93}
+	stream := Stream{
+		Dictionary: Dictionary{"Filter": Name("UnsupportedDecodeFilter")},
+		Data:       []byte("encoded"),
+	}
+	newResolver := func(t *testing.T) *ObjectResolver {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+			MaxDecodedObjectStreamBytes:           64,
+			MaxConcurrentDecodedObjectStreamBytes: 64,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resolver
+	}
+
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	_, _, _, baselineErr := newResolver(t).acquireDecodedObjectStream(baselineCtx, key, stream)
+	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+		t.Fatalf("baseline decode error = %v, want structural filter error", baselineErr)
+	}
+	if baselineCtx.checks < 2 {
+		t.Fatalf("baseline context checks = %d, want decode and publication checkpoints", baselineCtx.checks)
+	}
+
+	// The final two Err calls are the producer's pre-publication and
+	// publication-lock checks. Cancel at the first of those checkpoints,
+	// after the unsupported filter has already produced a structural error.
+	cancelAt := baselineCtx.checks - 1
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: cancelAt}
+	resolver := newResolver(t)
+	data, call, release, err := resolver.acquireDecodedObjectStream(canceledCtx, key, stream)
+	if release != nil {
+		release()
+	}
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("decoded stream acquisition error = %v, want context.Canceled (checks=%d, cancelAt=%d)", err, canceledCtx.checks, cancelAt)
+	}
+	if data != nil || call != nil {
+		t.Fatalf("canceled producer returned data %p and call %p, want neither", data, call)
+	}
+	if canceledCtx.checks != cancelAt {
+		t.Fatalf("context checks = %d, want exact pre-publication checkpoint %d", canceledCtx.checks, cancelAt)
+	}
+
+	resolver.mu.Lock()
+	remainingCall := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used, waiters := resolver.decodedObjectStreamBudget.used, len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingCall != nil || used != 0 || waiters != 0 {
+		t.Fatalf("state after canceled decode = (call %p, budget %d, waiters %d), want (nil, 0, 0)", remainingCall, used, waiters)
+	}
+}
+
 func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing.T) {
 	newSharedCall := func(t *testing.T) (*ObjectResolver, Reference, *decodedObjectStreamCall) {
 		t.Helper()
