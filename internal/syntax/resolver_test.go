@@ -17986,7 +17986,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservatio
 	if header != nil {
 		t.Fatalf("canceled header builder returned %#v, want nil", header)
 	}
-	if ctx.checks != 7 {
+	if ctx.checks != 6 {
 		t.Fatalf("context Err checks = %d, want cancellation at check 4 plus two publication checkpoints", ctx.checks)
 	}
 
@@ -18056,7 +18056,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationRelease
 	if header != nil {
 		t.Fatalf("canceled header builder returned %#v, want nil", header)
 	}
-	if ctx.checks != 10 {
+	if ctx.checks != 9 {
 		t.Fatalf("context Err checks = %d, want cancellation at check 7 plus two publication checkpoints", ctx.checks)
 	}
 
@@ -18126,7 +18126,7 @@ func TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservatio
 	if header != nil {
 		t.Fatalf("canceled header builder returned %#v, want nil", header)
 	}
-	if ctx.checks != 9 {
+	if ctx.checks != 8 {
 		t.Fatalf("context Err checks = %d, want cancellation at check 6 plus two publication checkpoints", ctx.checks)
 	}
 
@@ -18269,7 +18269,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose(t
 	if header != nil {
 		t.Fatalf("canceled header builder returned %#v, want nil", header)
 	}
-	if ctx.checks != 7 {
+	if ctx.checks != 6 {
 		t.Fatalf("context Err checks = %d, want cancellation at check 4 plus two publication checkpoints", ctx.checks)
 	}
 	resolver.mu.Lock()
