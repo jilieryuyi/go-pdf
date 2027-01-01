@@ -47596,4 +47596,4 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - ObjectStreamOptions.MaxObjects previously accepted arbitrarily large positive caller values. A crafted /ObjStm could then drive large header-index slices and duplicate-detection map allocations, bounded only by the separately configurable decoded-byte budget.
 - Clamp the effective member count to an absolute ceiling of 1,048,576 while preserving the default of 100,000 and all smaller caller-selected limits. Metadata validation consequently rejects larger /N values with ErrResourceLimit before header-index allocation.
 - Add a regression that verifies both option normalization and rejection of an over-ceiling /N declaration.
-- Runtime validation is pending a fresh user-provided root debug*.log run; no local Go test or vet result is claimed.
+- The supplied root `debug.log` confirms the focused ceiling regression, uncached `internal/syntax` suite, and `go vet ./...` all exit 0 after pulling commit `8a89d83`. The repository-root listing contains only `debug.log` (no additional `debug*.log` shards).
