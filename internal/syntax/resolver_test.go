@@ -20191,6 +20191,55 @@ func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing
 }
 
 
+// TestObjectResolverCompressedMetadataValidationPrefersCancellation verifies
+// that cancellation observed after object-stream metadata inspection takes
+// precedence over a malformed-stream diagnostic.
+func TestObjectResolverCompressedMetadataValidationPrefersCancellation(t *testing.T) {
+	containerRef := Reference{ObjectNumber: 1, Generation: 0}
+	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
+	stream := Stream{Dictionary: Dictionary{"Type": Name("NotObjStm")}}
+	newResolver := func(t *testing.T) *ObjectResolver {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{
+			Entries: map[uint32]XRefEntry{
+				1: {Kind: XRefInUse, Generation: 0},
+				2: {Kind: XRefCompressed, Generation: 0, ObjectStream: 1, ObjectStreamIndex: 0},
+			},
+		}, ResolverOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		resolver.mu.Lock()
+		resolver.cache[containerRef] = resolver.lru.PushFront(cachedObject{
+			ref: containerRef, object: IndirectObject{ObjectNumber: 1, Generation: 0, Value: stream}, size: 1,
+		})
+		resolver.mu.Unlock()
+		return resolver
+	}
+
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	_, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, XRefEntry{
+		Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
+	})
+	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+		t.Fatalf("baseline metadata error = %v, want malformed object-stream metadata error", baselineErr)
+	}
+
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks + 1}
+	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, XRefEntry{
+		Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("readCompressedObject error = %v, want context.Canceled after metadata validation", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("readCompressedObject returned %#v after cancellation, want zero object", object)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact post-validation check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+}
+
 // TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure verifies
 // that a canceled builder does not publish a validation error as a shared
 // cached result when cancellation arrives during metadata validation.
