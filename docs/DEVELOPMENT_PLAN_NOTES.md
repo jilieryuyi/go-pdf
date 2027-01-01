@@ -1119,3 +1119,16 @@ go test ./internal/syntax -run '^(TestReferenceResolverCancellationOverrides(Obj
 ```
 
 After the focused regressions pass, run `go test ./internal/syntax -count=1 -timeout=120s`, `go test ./... -count=1 -timeout=120s`, and `go vet ./...`. Runtime validation of the corrected tests is pending a fresh user-provided root `debug*.log`.
+
+
+## #1109 — Preserve cancellation when Stream dictionary traversal fails
+
+A follow-up audit found that the Stream branch propagated an error from walking its dictionary without checking the caller context at the Stream boundary. If a nested structural/limit error had already been produced and cancellation became observable before the Stream returned it, that error could mask cancellation. Recheck `ctx.Err()` when dictionary traversal fails, preserving the original error while the context remains active. Add a deterministic regression using a Stream whose dictionary exceeds the configured depth: the dictionary-level limit check succeeds, then cancellation is injected at the Stream propagation boundary. Assert `context.Canceled`, no partial object, and the exact check count.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestReferenceResolverCancellationOverrides(ObjectLookupError|NestedObjectErrors|StreamDictionaryError))$' -count=1 -timeout=30s
+```
+
+Runtime validation of #1107, #1108 checkpoint corrections, and #1109 is pending a fresh user-provided root `debug*.log`.
