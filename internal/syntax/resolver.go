@@ -1600,10 +1600,10 @@ retry:
 		call.err = ctxErr
 		call.producerCanceled = true
 	}
+	// Publish the result after the final context checkpoint above. Cancellation
+	// racing after that checkpoint is ordered after this publication boundary;
+	// caller Context methods must never run while r.mu is held.
 	r.mu.Lock()
-	// The pre-publication cancellation check above can complete before this
-	// mutex is acquired. Recheck under the publication lock so cancellation
-	// while waiting for r.mu cannot publish a successful shared payload.
 	close(call.done)
 	if call.err != nil {
 		delete(r.decodedObjectStreams, key)
