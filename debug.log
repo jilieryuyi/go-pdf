@@ -6,28 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e9f0cbbf..06b0d229  main       -> origin/main
-Updating e9f0cbbf..06b0d229
+   ff441285..027b39e0  main       -> origin/main
+Updating ff441285..027b39e0
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md        | 13 +++++++++++++
- internal/syntax/reference_resolver.go |  3 +++
- 2 files changed, 16 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md             | 13 +++++++++
+ internal/syntax/reference_resolver.go      | 19 ++++++++-----
+ internal/syntax/reference_resolver_test.go | 43 ++++++++++++++++++++++++++++++
+ 3 files changed, 69 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.309s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.834s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.312s
-ok  	github.com/jilieryuyi/go-pdf/display	0.075s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.218s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.067s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.355s
+ok  	github.com/jilieryuyi/go-pdf	10.246s
+ok  	github.com/jilieryuyi/go-pdf/display	0.070s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.041s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.224s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.053s
 
 ===== exit 0 =====
 
@@ -35,23 +36,23 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.355s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesContainerNodeBudgetError$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesTraversalLimitErrors$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.055s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.099s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.224s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.629s
-ok  	github.com/jilieryuyi/go-pdf/display	0.101s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.230s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.068s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.477s
+ok  	github.com/jilieryuyi/go-pdf	8.102s
+ok  	github.com/jilieryuyi/go-pdf/display	0.073s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.225s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.067s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.264s
 
 ===== exit 0 =====
