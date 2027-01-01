@@ -1,3 +1,9 @@
+### 1018. Cover cancellation in every stream token-metadata collection
+
+- The ReferenceResolver already checks cancellation while counting and sizing stream lexical metadata, but the regression tests exercised only the top-level integer-token map. The array-token and nested-token loops therefore lacked direct cancellation coverage.
+- Extend both metadata-entry counting and copied-byte sizing tests across IntegerTokens, ArrayIntegerTokens, and NestedIntegerTokens. Keep deterministic cancellation thresholds and assert context.Canceled for each collection.
+- Validation: regression tests committed to main. Run the focused metadata cancellation tests, then the syntax package tests. Runtime validation is pending.
+
 ### 1017. Require a real separator after inline-image ID unless explicitly allowed
 
 - NextInlineImageIDContext previously rejected a missing separator only when a non-whitespace byte followed ID. An input ending exactly at ID therefore passed the strict (allowMissingSeparator=false) recognition path despite having no required PDF whitespace separator.
