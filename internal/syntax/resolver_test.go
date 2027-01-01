@@ -20833,3 +20833,98 @@ func TestObjectResolverStreamLengthReadErrorsPreferCancellation(t *testing.T) {
 		})
 	}
 }
+
+
+// TestObjectResolverReadErrorsPreferCancellation verifies cancellation wins
+// over read and parse diagnostics after the source-window lease is released,
+// and over object identity validation performed on a parsed object.
+func TestObjectResolverReadErrorsPreferCancellation(t *testing.T) {
+	readFailure := errors.New("injected object read failure")
+	tests := []struct {
+		name     string
+		source   io.ReaderAt
+		size     int64
+		opts     ResolverOptions
+		wantBase error
+	}{
+		{
+			name:     "zero-byte read without error",
+			source:   invalidReadCountReaderAt{n: 0},
+			size:     1,
+			wantBase: io.ErrUnexpectedEOF,
+		},
+		{
+			name:     "zero-byte read with error",
+			source:   dataAndErrorReaderAt{err: readFailure},
+			size:     1,
+			wantBase: readFailure,
+		},
+		{
+			name:   "EOF-limited parser diagnostic",
+			source: bytes.NewReader([]byte("8 0 obj [")),
+			size:   int64(len("8 0 obj [")),
+		},
+		{
+			name: "object-size-limited parser diagnostic",
+			source: bytes.NewReader([]byte("8 0 obj [ 1 2 3")),
+			size: int64(len("8 0 obj [ 1 2 3")),
+			opts: ResolverOptions{InitialReadBytes: 8, MaxObjectBytes: 8},
+		},
+		{
+			name: "partial parse with non-EOF read error",
+			source: dataAndErrorReaderAt{
+				data: []byte("8 0 obj ["),
+				err:  readFailure,
+			},
+			size: int64(len("8 0 obj [")),
+		},
+		{
+			name:   "identity mismatch",
+			source: bytes.NewReader([]byte("9 0 obj 4 endobj")),
+			size:   int64(len("9 0 obj 4 endobj")),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newResolver := func() *ObjectResolver {
+				resolver, err := NewObjectResolver(tt.source, tt.size, XRefTable{}, tt.opts)
+				if err != nil {
+					t.Fatalf("NewObjectResolver() error = %v", err)
+				}
+				return resolver
+			}
+			ref := Reference{ObjectNumber: 8, Generation: 0}
+
+			baselineCtx := &cancelAtResolverErrContext{
+				Context:  context.Background(),
+				cancelAt: int(^uint(0) >> 1),
+			}
+			_, baselineErr := newResolver().readObject(baselineCtx, ref, 0)
+			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+				t.Fatalf("baseline readObject() error = %v, want structural read/parse diagnostic", baselineErr)
+			}
+			if tt.wantBase != nil && !errors.Is(baselineErr, tt.wantBase) {
+				t.Fatalf("baseline readObject() error = %v, want %v", baselineErr, tt.wantBase)
+			}
+			if baselineCtx.checks == 0 {
+				t.Fatal("baseline readObject() performed no context checks")
+			}
+
+			canceledCtx := &cancelAtResolverErrContext{
+				Context:  context.Background(),
+				cancelAt: baselineCtx.checks,
+			}
+			object, err := newResolver().readObject(canceledCtx, ref, 0)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("readObject() error = %v, want context.Canceled", err)
+			}
+			if object != (IndirectObject{}) {
+				t.Fatalf("readObject() returned object %#v after cancellation, want zero value", object)
+			}
+			if canceledCtx.checks != canceledCtx.cancelAt {
+				t.Fatalf("context checks = %d, want exact diagnostic checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
+			}
+		})
+	}
+}
