@@ -1409,3 +1409,24 @@ the preceding page-content lease panic regression, the full seven-package
 suite, and vet. This new content-decoder change is not covered by that log;
 focused content tests, the root package tests, and vet remain pending a fresh
 user-provided log. No local Go test or vet command was run in this session.
+
+
+## 2027-01-01 — Release predictor-buffer leases on Context panic
+
+A further ownership audit of `DecodeWithBudgetLeaseContext` found that the
+filtered path's outer deferred cleanup protected the current filter-stage
+buffer, but not the additional overlapping predictor buffer. The predictor
+reservation was released on returned errors, yet a custom `Context.Err` panic
+inside `applyPredictorContext` bypassed those explicit releases and left the
+predictor budget charged.
+
+Wrapped predictor processing in a local deferred lease guard. Ownership is
+transferred to the filter-chain state only after prediction succeeds and the
+result passes the output-budget check. Added a regression that arranges for
+`Context.Err` to panic immediately after the predictor reservation and checks
+that both reservations are returned.
+
+The supplied root `debug.log` validates the preceding unfiltered-buffer fix
+through `cca31653`; it does not validate this predictor cleanup change. The
+focused regression, content package tests, and vet require a fresh user-side
+run. No local Go test or vet command was executed in this session.
