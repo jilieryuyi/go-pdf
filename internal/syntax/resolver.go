@@ -365,6 +365,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	}
 
 	var object IndirectObject
+	var objectLease *parserAllocationLease
 	var cacheRelease func()
 	completed := false
 	defer func() {
@@ -387,6 +388,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 					cacheRelease()
 				}()
 			}
+			if objectLease != nil {
+				func() {
+					defer func() { _ = recover() }()
+					objectLease.Release()
+				}()
+			}
 			panic(recovered)
 		}
 	}()
@@ -402,7 +409,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		} else if ref.Generation != 0 {
 			resolveErr = fmt.Errorf("compressed object %d must have generation zero", ref.ObjectNumber)
 		} else {
-			object, resolveErr = r.readCompressedObject(ctx, ref, entry)
+			object, objectLease, resolveErr = r.readCompressedObject(ctx, ref, entry)
 		}
 	case entry.Kind == XRefFree:
 		resolveErr = fmt.Errorf("object %d is free in xref at generation %d (reference generation %d is stale)", ref.ObjectNumber, entry.Generation, ref.Generation)
@@ -413,7 +420,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	case entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 || entry.Offset > uint64(^uint(0)>>1):
 		resolveErr = fmt.Errorf("object %d offset %d is outside file", ref.ObjectNumber, entry.Offset)
 	default:
-		object, resolveErr = r.readObject(ctx, ref, entry.Offset)
+		object, objectLease, resolveErr = r.readObject(ctx, ref, entry.Offset)
 	}
 
 	var cacheReserveErr error
@@ -424,6 +431,22 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		if retained <= r.opts.MaxCachedBytes {
 			cacheRelease, cacheReserveErr = r.opts.ReserveCachedBytes(retained)
 		}
+	}
+	// Keep parser-owned object-graph reservations alive until the resolver has
+	// either retained the object in its cache or decided to return it uncached.
+	// The parser lease then follows the same eviction/Close lifecycle as the
+	// retained-object cache reservation.
+	if objectLease != nil {
+		parserRelease := func() { objectLease.Release() }
+		if cacheRelease == nil {
+			cacheRelease = parserRelease
+		} else {
+			externalRelease := cacheRelease
+			cacheRelease = func() {
+				runCacheReservationReleases([]func(){parserRelease, externalRelease})
+			}
+		}
+		objectLease = nil
 	}
 
 	var releases []func()
