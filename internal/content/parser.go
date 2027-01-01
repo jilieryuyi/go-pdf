@@ -187,6 +187,53 @@ func appendContentOperandContext(ctx context.Context, operands []syntax.Object, 
 	return append(operands, operand), nil
 }
 
+// appendContentArrayContext grows a nested PDF array with cancellation
+// checkpoints around replacement allocation and copying.
+func appendContentArrayContext(ctx context.Context, values syntax.Array, value syntax.Object, maxElements int) (syntax.Array, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if len(values) == cap(values) {
+		nextCapacity := cap(values) * 2
+		if nextCapacity == 0 {
+			nextCapacity = 1
+		}
+		if nextCapacity > maxElements {
+			nextCapacity = maxElements
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		grown := make(syntax.Array, len(values), nextCapacity)
+		copy(grown, values)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		values = grown
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return append(values, value), nil
+}
+
+// setContentDictionaryEntryContext brackets Go's atomic map insertion with
+// cancellation checks. Go does not expose dictionary/map bucket growth, so
+// cancellation cannot be polled from inside the runtime's insertion operation.
+func setContentDictionaryEntryContext(ctx context.Context, values syntax.Dictionary, key string, value syntax.Object) error {
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	values[key] = value
+	return ctx.Err()
+}
+
 func appendContentOperationContext(ctx context.Context, operations []Operation, operation Operation, maxOperations int) ([]Operation, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("nil context")
@@ -273,8 +320,9 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 		// values begin one level below it, just like ordinary dictionaries.
 		value, err := p.value(valueToken, 1)
 		if err != nil { return nil, nil, fmt.Errorf("inline image dictionary key %q: %w", name, err) }
-		if err := p.checkContext(); err != nil { return nil, nil, err }
-		dictionary[name] = value
+		if err := setContentDictionaryEntryContext(p.ctx, dictionary, name, value); err != nil {
+			return nil, nil, err
+		}
 	}
 }
 
@@ -335,8 +383,8 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 			if len(values) >= p.opts.MaxOperands { return nil, fmt.Errorf("content array element limit exceeds %d at byte %d", p.opts.MaxOperands, token.Offset) }
 			value, err := p.value(next, depth+1)
 			if err != nil { return nil, err }
-			if err := p.checkContext(); err != nil { return nil, err }
-			values = append(values, value)
+			values, err = appendContentArrayContext(p.ctx, values, value, p.opts.MaxOperands)
+			if err != nil { return nil, err }
 		}
 	case syntax.TokenDictStart:
 		if err := p.checkContext(); err != nil { return nil, err }
@@ -356,8 +404,9 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 			if raw.Kind == syntax.TokenEOF || raw.Kind == syntax.TokenDictEnd { return nil, fmt.Errorf("missing value for content dictionary key %q at byte %d", name, key.Offset) }
 			value, err := p.value(raw, depth+1)
 			if err != nil { return nil, err }
-			if err := p.checkContext(); err != nil { return nil, err }
-			values[name] = value
+			if err := setContentDictionaryEntryContext(p.ctx, values, name, value); err != nil {
+				return nil, err
+			}
 		}
 	default:
 		return nil, fmt.Errorf("unexpected content operand token at byte %d", token.Offset)
