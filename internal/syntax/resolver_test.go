@@ -274,9 +274,8 @@ func (r panicReaderAt) ReadAt([]byte, int64) (int, error) {
 	panic(r.value)
 }
 
-// resolverWaiterContext signals when ResolveContext has completed its
-// second context check, which occurs while it holds the resolver mutex and
-// immediately before it inspects the in-flight map.
+// resolverWaiterContext signals when ResolveContext reaches its serialized
+// admission checkpoint, immediately before it inspects the in-flight map.
 type resolverWaiterContext struct {
 	context.Context
 	calls     int
@@ -4659,11 +4658,9 @@ func TestObjectResolverCacheReservationPanicReleasesInflightWaiters(t *testing.T
 	case <-time.After(time.Second):
 		t.Fatal("waiter did not reach the in-flight lookup")
 	}
-	// The second context check runs under resolver.mu. Reacquiring that mutex
-	// proves the waiter has completed the lookup and released the lock before
-	// the producer is allowed to panic.
-	resolver.mu.Lock()
-	resolver.mu.Unlock()
+	// The waiter holds admissionMu across its second context check and
+	// in-flight lookup. The producer must acquire the same gate before
+	// publication, so it cannot remove the call before this waiter joins it.
 	close(reserveRelease)
 
 	select {
