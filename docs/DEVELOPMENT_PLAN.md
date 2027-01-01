@@ -47372,3 +47372,8 @@ the cancellation is returned and the document task count is restored.
 - Add a final ctx.Err() check immediately before constructing and returning the result. This covers strict and prefix APIs, with or without indirect stream-length resolution. Extend the deterministic final-boundary regression across strict parsing, prefix parsing, and prefix parsing with an indirect `/Length` resolver; each case measures the baseline context-check count, cancels exactly at the final return boundary, and asserts a zero result with context.Canceled.
 - Validation: the root `debug.log` currently validates the preceding #1029 parser regression at `f06295c`; it predates the #1030 implementation and does not validate the indirect-object final-return boundary. The #1030 regression now covers strict parsing, prefix parsing, and prefix parsing with an indirect `/Length` resolver. Runtime validation remains pending because this execution workspace has no repository checkout and `git clone` could not resolve `github.com`; no local test result is claimed. Run `go test ./internal/syntax -run '^TestParseIndirectObjectContextChecksCancellationBeforeReturningObject
  -count=1`, then `go test ./internal/syntax -count=1` and `go test ./... -count=1 -timeout=300s` from the repository checkout.
+
+
+## Current development addendum — 2027-01-01
+
+The detailed continuation beyond the historical task sequence in this file is maintained in [DEVELOPMENT_PLAN_NOTES.md](DEVELOPMENT_PLAN_NOTES.md). The latest recorded task is #1070, which adds an integration regression ensuring nonblocking nested source reads do not bypass an older queued aggregate read-budget waiter. Its focused runtime validation is pending user-provided root `debug*.log` results; it is not yet marked verified.
