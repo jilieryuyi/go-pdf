@@ -1372,12 +1372,12 @@ retry:
 	// mutex is acquired. Recheck under the publication lock so cancellation
 	// while waiting for r.mu cannot publish a successful shared payload.
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		if call.err == nil {
-			call.err = ctxErr
-		}
-		if errors.Is(call.err, ctxErr) {
-			call.producerCanceled = true
-		}
+		// Cancellation may arrive while acquiring the publication lock too.
+		// It must override an earlier decode error just as it does at the
+		// pre-lock checkpoint; otherwise the producer can publish a stale
+		// structural failure to its waiters.
+		call.err = ctxErr
+		call.producerCanceled = true
 	}
 	close(call.done)
 	if call.err != nil {
