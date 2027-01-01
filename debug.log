@@ -6,26 +6,53 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ac44b2e4..8e593ac9  main       -> origin/main
-Updating ac44b2e4..8e593ac9
+   8774d59b..5b883f20  main       -> origin/main
+Updating 8774d59b..5b883f20
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 ++
- internal/syntax/resolver_test.go | 2 +-
- 2 files changed, 3 insertions(+), 1 deletion(-)
+ docs/ARCHITECTURE.md                         |   9 ++
+ docs/DEVELOPMENT_PLAN.md                     |  29 ++++--
+ internal/syntax/lexer.go                     |  34 ++++---
+ internal/syntax/parser.go                    | 111 +++++++++++++++++----
+ internal/syntax/parser_allocation_test.go    |  90 +++++++++++++++++
+ internal/syntax/parser_object_budget_test.go | 142 +++++++++++++++++++++++++++
+ internal/syntax/resolver.go                  |  19 ++--
+ internal/syntax/resolver_test.go             |  63 ++++++++++++
+ 8 files changed, 447 insertions(+), 50 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParser(ArrayGrowth|RetainedNameAndString|ObjectGraph|ScalarObject|DictionaryEntry)|TestObjectResolver(CompressedMemberRetainsParserAllocationLeaseUntilClose|RetainsParserAllocationLeaseUntilClose|ReleasesParserAllocationLeaseOnCacheEviction))' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.532s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLexerNumberConversionScratchUsesTemporaryAllocationLease|TestLexerNumberConversionScratchAdmissionFailureRestoresOffset|TestLexerInlineImagePayloadUsesAllocationLease|TestLexerInlineImagePayloadAdmissionFailureRestoresOffset)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.429s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParser(ArrayGrowth|RetainedNameAndString|ObjectGraph|ScalarObject|DictionaryEntry)|TestObjectResolver(CompressedMemberRetainsParserAllocationLeaseUntilClose|RetainsParserAllocationLeaseUntilClose|ReleasesParserAllocationLeaseOnCacheEviction))' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.352s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestLexerNumberConversionScratchUsesTemporaryAllocationLease|TestLexerNumberConversionScratchAdmissionFailureRestoresOffset|TestLexerInlineImagePayloadUsesAllocationLease|TestLexerInlineImagePayloadAdmissionFailureRestoresOffset)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.383s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.005s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+--- FAIL: TestParserLookaheadReservesGrowthBeforeReplacingBuffer (0.00s)
+    parser_allocation_test.go:190: admitted capacities = [1 64 1 128], want [64 128]
+--- FAIL: TestParserTokenDetachmentReservesRawAndBytesBeforeCopy (0.00s)
+    parser_object_budget_test.go:209: token copy releases = [5 3], want [3 5]
+--- FAIL: TestParserTokenSliceDetachmentChargesExactReplacementCapacity (0.00s)
+panic: runtime error: index out of range [1] with length 1 [recovered, repanicked]
 
-===== exit 0 =====
+goroutine 567 [running]:
+testing.tRunner.func1.2({0x7ff6cc9d6280, 0x7ea91c30108})
+	C:/Program Files/Go/src/testing/testing.go:1974 +0x239
+testing.tRunner.func1()
+	C:/Program Files/Go/src/testing/testing.go:1977 +0x349
+panic({0x7ff6cc9d6280?, 0x7ea91c30108?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.TestParserTokenSliceDetachmentChargesExactReplacementCapacity(0x7ea91c5c800?)
+	D:/go-pdf/internal/syntax/parser_object_budget_test.go:221 +0x196
+testing.tRunner(0x7ea91c5c800, 0x7ff6cca43890)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.335s
+FAIL
+
+===== exit 1 =====
