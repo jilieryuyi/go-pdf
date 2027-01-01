@@ -614,9 +614,9 @@ func TestXRefUnsignedIntegerTokenRejectsOversizedDecimalSpellings(t *testing.T) 
 
 func TestParseClassicXRefRejectsOversizedOffsetSpelling(t *testing.T) {
 	offset := strings.Repeat("0", 1<<20)
-	src := []byte("xref\\n1 1\\n" + offset + " 00000 n\\ntrailer << /Size 2 >>")
-	if _, err := ParseXRefTable(src, XRefOptions{}); err == nil {
-		t.Fatal("ParseXRefTable accepted a 1 MiB xref offset spelling")
+	src := []byte("xref\n1 1\n" + offset + " 00000 n\ntrailer << /Size 2 >>")
+	if _, err := ParseXRefTable(src, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "decimal token exceeds uint64 width") {
+		t.Fatalf("ParseXRefTable() error = %v, want oversized decimal-width rejection", err)
 	}
 }
 
