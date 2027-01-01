@@ -1,7 +1,7 @@
 ### 1084. Release indirect stream-length read leases when Context.Err panics
 
 - Audit found that `resolveStreamLengthContext` called the caller-provided `Context.Err()` immediately after `readAtWindowContext` returned a successful read lease, before entering its parser's panic-safe release scope. A panic at this boundary leaked the read slot and aggregate byte reservation.
-- Reuse `contextErrPreservingReadLease` at this post-read check, preserving the original panic while releasing the lease. Add `TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics` to inject the panic after ReaderAt completion and assert zero bytes, waiters, and slots remain.
+- Reuse `contextErrPreservingReadLease` at this post-read check, preserving the original panic while releasing the lease. Add `TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics` to inject the panic after ReaderAt completion and assert exactly-once external lease release and zero bytes, waiters, and slots remain.
 - Validation: the #1083 regression and full suite passed in the supplied log at `a66bd19`. This #1084 regression and fix are newly committed; runtime validation is pending fresh user-provided root `debug*.log` results.
 
 ### 1042. Check cancellation before publishing completed content operations
