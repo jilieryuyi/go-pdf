@@ -3656,3 +3656,14 @@ lease transferred to the filter-chain state. This ensures that cancellation,
 ordinary errors, and panics from a caller-provided `Context.Err` return the
 predictor reservation while the outer filter-chain cleanup independently
 releases the preceding stage.
+
+
+## Streaming and RunLength decoded-buffer lease panic safety
+
+The bounded streaming reader and RunLength decoder keep a deferred cleanup
+guard while their decoded buffer is locally owned. The guard is disarmed only
+when a complete result and its release function are returned to the caller.
+Thus cancellation, read/decode errors, and panics from caller-provided context
+checkpoints cannot strand an intermediate decoded-byte reservation. The
+bounded reader's cleanup clears its release slot, so its existing explicit
+error cleanup remains safe alongside the deferred guard.
