@@ -47471,3 +47471,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Audited the `ReserveDecodedBytes` acquisition callback separately from its release callback. Acquisition runs after the shared in-flight call and local aggregate reservation are established but before decode publication; synchronous same-resolver resolution from that callback can wait on the outer operation (same key) or its held aggregate budget (different key), creating a deadlock.
 - Clarified the public `ResolverOptions` contract and `docs/ARCHITECTURE.md`: acquisition callbacks must not synchronously call `Resolve` or `ResolveContext` on the same resolver; their release callbacks run after final lease detachment and local-budget release and may re-enter, including same-key reacquisition. Closing the resolver from the reservation callback remains permitted for already-admitted work.
 - No runtime behavior changed. The current root `debug.log` validates the preceding `4f7fab58` baseline, not these documentation changes. Run the focused syntax suite and vet after pulling the documentation commits.
+
+### #1115 — Define source-read reservation callback reentrancy
+
+- `ReserveReadBytes` runs after the resolver acquires a read slot and local aggregate read-byte capacity, but before source-window allocation and I/O. A synchronous same-resolver `Resolve` or `ResolveContext` from this acquisition callback can wait for the outer operation's slot or byte capacity and deadlock.
+- Clarify the public `ResolverOptions` contract and architecture documentation: the acquisition callback may inspect state or close the resolver but must not synchronously resolve through the same resolver. Its returned release callback runs only after the local byte reservation and read slot are returned, so it may re-enter resolver methods.
+- No runtime behavior changes; the existing read-reservation panic, error, cancellation, and release tests remain applicable. Run the focused syntax suite and vet after pulling the documentation commits.
+
