@@ -1,7 +1,13 @@
+### 1041. Check cancellation before publishing parsed object-stream members
+
+- The selected-member parser delegates to ParseObjectContext, which checks cancellation before returning its value, but the object-stream wrapper then returns that value without its own final checkpoint. Cancellation becoming observable between the nested parser's return and the wrapper's return could therefore publish a completed compressed member.
+- Recheck the context immediately after successful member parsing and before returning the value. Add a deterministic regression that measures the successful path and cancels exactly at the wrapper's final publication checkpoint; the canceled call must return no member value.
+- Validation: implementation and regression committed to main; runtime validation pending. Run the focused member-publication test and go test ./internal/syntax -count=1.
+
 ### 1040. Check cancellation before publishing finalized object-stream data
 
 - The Flate object-stream decoder checks cancellation while reading bounded output, but after that helper returns it closes the decompressor, validates trailing encoded bytes, and returns the decoded slice without a final context check. Cancellation becoming observable during decoder finalization could therefore still publish a successful decoded result.
-- Recheck the context after decoder close and trailing-data validation, immediately before returning decoded bytes. Add a deterministic regression that measures the successful decode's context-check count and cancels at the new final publication checkpoint; the canceled call must return no decoded slice.
+- Recheck the context after decoder close and trailing-data validation, immediately before returning decoded bytes. Add a deterministic regression that measures the successful decode's total context-check count (including the final publication checkpoint) and cancels on that exact check; the canceled call must return no decoded slice.
 - Validation: implementation and regression committed to `main`; runtime validation pending. Run the focused finalization-cancellation test, `go test ./internal/syntax -count=1`, the full repository suite, and `go vet ./...`.
 
 ### 1039. Observe cancellation after decoded object-stream buffer growth

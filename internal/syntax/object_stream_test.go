@@ -301,6 +301,39 @@ func TestObjectResolverDefaultsObjectStreamObjectBudget(t *testing.T) {
 	}
 }
 
+func TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue(t *testing.T) {
+	decoded := []byte("1 0 42")
+	stream := Stream{Dictionary: Dictionary{
+		"Type":  Name("ObjStm"),
+		"N":     Number(1),
+		"First": Number(4),
+	}}
+
+	baseline := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 1 << 30}
+	value, err := parseObjectStreamDecodedContext(baseline, stream, decoded, 1, 0, ObjectStreamOptions{})
+	if err != nil {
+		t.Fatalf("baseline member parse error = %v", err)
+	}
+	if value != Number(42) {
+		t.Fatalf("baseline member value = %#v, want 42", value)
+	}
+
+	ctx := &cancelAtErrCheckContext{
+		Context:  context.Background(),
+		cancelAt: baseline.checks + 1,
+	}
+	value, err = parseObjectStreamDecodedContext(ctx, stream, decoded, 1, 0, ObjectStreamOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("member parse error = %v, want context.Canceled at member publication check", err)
+	}
+	if value != nil {
+		t.Fatalf("member parse returned %#v after cancellation", value)
+	}
+	if ctx.checks != baseline.checks+1 {
+		t.Fatalf("context Err() checks = %d, want member publication check %d", ctx.checks, baseline.checks+1)
+	}
+}
+
 func TestParseObjectStreamMemberDetachesNameAndStringBytes(t *testing.T) {
 	decoded := []byte("1 0 << /Name /Example /Value (payload) >>")
 	stream := Stream{Dictionary: Dictionary{
@@ -1033,7 +1066,7 @@ func TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedDa
 
 	ctx := &cancelAtErrCheckContext{
 		Context:  context.Background(),
-		cancelAt: baseline.checks + 1,
+		cancelAt: baseline.checks,
 	}
 	decoded, err = decodeObjectStreamDataContext(ctx, stream, 64)
 	if !errors.Is(err, context.Canceled) {
@@ -1042,8 +1075,8 @@ func TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedDa
 	if decoded != nil {
 		t.Fatalf("decode returned %q after cancellation", decoded)
 	}
-	if ctx.checks != baseline.checks+1 {
-		t.Fatalf("context Err() checks = %d, want finalization check %d", ctx.checks, baseline.checks+1)
+	if ctx.checks != baseline.checks {
+		t.Fatalf("context Err() checks = %d, want finalization check %d", ctx.checks, baseline.checks)
 	}
 }
 

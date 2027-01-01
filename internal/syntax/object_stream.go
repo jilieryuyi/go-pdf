@@ -205,6 +205,12 @@ func parseObjectStreamMemberContext(ctx context.Context, decoded []byte, header 
 	if err != nil {
 		return nil, fmt.Errorf("parse compressed object %d: %w", expectedNumber, err)
 	}
+	// ParseObjectContext checks cancellation before returning its value. Check
+	// once more at this layer so cancellation during the wrapper's finalization
+	// cannot publish a completed compressed member.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return value, nil
 }
 
