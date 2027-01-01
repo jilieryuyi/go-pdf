@@ -47246,4 +47246,11 @@ the cancellation is returned and the document task count is restored.
 
 - `readObjectStreamBoundedContext` checked cancellation at the top of its read loop, but allocated its initial output buffer before that first check. Its geometric-growth path checked cancellation after each reader call, but did not make a final check immediately before allocating a larger retained buffer. Cancellation could therefore still trigger an avoidable allocation or a large copy up to the configured decoded-byte budget.
 - Check the context after budget validation and immediately before the initial output allocation, then check again immediately before each growth allocation. Add deterministic regressions that cancel at both allocation boundaries and verify no partial decoded output is returned; the initial-buffer case also verifies the reader is untouched.
-- Validation: implementation and regression tests are committed to `main`; runtime validation is pending. Run the focused output-allocation cancellation regression, then the syntax package and full repository tests.
+- Validation: the supplied root `debug.log` pulled `0170a9f` and records exit 0 for the focused output-allocation cancellation regression, the complete syntax package, `go test ./... -count=1 -timeout=300s` across all seven packages, and `go vet ./...`. The #1026 implementation and regressions are runtime-validated at `0170a9f`; the later `1354036` commit only adds the test log.
+
+
+### 1027. Check cancellation before object-stream decoder initialization
+
+- `decodeObjectStreamDataContext` validated the FlateDecode filter and its DecodeParms, then immediately initialized a zlib reader. The function checked cancellation on entry and during bounded output reads, but a cancellation observed during the allocation-free filter validation could still be followed by decompressor-state initialization.
+- Recheck the context after filter/parameter validation and immediately before `zlib.NewReader`. Add a deterministic regression that cancels on this exact second context check and verifies no decoded output is returned.
+- Validation: implementation and regression tests are committed to `main`; runtime validation is pending. Run the focused decoder-initialization cancellation regression, then the syntax package and full repository tests.
