@@ -6,64 +6,47 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   78ee4a31..27f54779  main       -> origin/main
-Updating 78ee4a31..27f54779
+   06e3c1b5..97f3a84a  main       -> origin/main
+Updating 06e3c1b5..97f3a84a
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 15 +++++++++
- internal/syntax/resolver.go      | 10 +++++-
- internal/syntax/resolver_test.go | 71 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 95 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 5 +++++
+ internal/syntax/resolver_test.go | 4 +++-
+ 2 files changed, 8 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	21.532s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestDecodedObjectStreamWaiterChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20173: shared decoded call after lease release = (map 0xfca03850080, refs 1, data "decoded payload"), want (nil, 0, nil)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	33.938s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.901s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamWaiterChecksCancellationBeforePublication$' -count=1 -timeout=60s =====
---- FAIL: TestDecodedObjectStreamWaiterChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20173: shared decoded call after lease release = (map 0x2c60472ce100, refs 1, data "decoded payload"), want (nil, 0, nil)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.710s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestDecodedObjectStreamWaiterChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20173: shared decoded call after lease release = (map 0x1c7077ceba00, refs 1, data "decoded payload"), want (nil, 0, nil)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.790s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.967s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	14.477s
-ok  	github.com/jilieryuyi/go-pdf/display	5.590s
-ok  	github.com/jilieryuyi/go-pdf/geometry	2.501s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	5.749s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	2.581s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	2.569s
---- FAIL: TestDecodedObjectStreamWaiterChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20173: shared decoded call after lease release = (map 0x10b7b3699a00, refs 1, data "decoded payload"), want (nil, 0, nil)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	18.408s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	7.404s
+ok  	github.com/jilieryuyi/go-pdf/display	0.084s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.055s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.251s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.179s
 
-===== exit 1 =====
+===== exit 0 =====
