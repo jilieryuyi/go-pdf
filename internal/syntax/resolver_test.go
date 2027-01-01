@@ -21346,6 +21346,7 @@ func TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot(t *tes
 type observedErrContext struct {
 	context.Context
 	mu      sync.Mutex
+	count   int
 	calls   chan int
 	blockAt int
 	entered chan struct{}
@@ -21354,10 +21355,8 @@ type observedErrContext struct {
 
 func (c *observedErrContext) Err() error {
 	c.mu.Lock()
-	call := 1
-	if c.calls != nil {
-		call = len(c.calls) + 1
-	}
+	c.count++
+	call := c.count
 	c.mu.Unlock()
 	select {
 	case c.calls <- call:
