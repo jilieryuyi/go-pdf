@@ -47407,3 +47407,6 @@ The #1085 follow-up regression fixtures now target the distinct admission (secon
 
 
 #1089 corrects four object-stream-header cancellation tests to expect the two actual publication Context checkpoints (pre-contention and post-contention), and makes the decoded-stream panic regression expect the injected final-checkpoint panic while proving panic cleanup can reacquire the resolver mutex. The supplied run had `go vet ./...` pass but exposed these five incorrect test expectations; this test-only correction awaits fresh root `debug*.log` validation.
+
+
+#1090 fixes the four remaining object-stream-header cancellation test expectations to match the observed two publication checkpoints (6, 9, 8, and 6 total Context.Err calls). The supplied run shows `go vet ./...` passes and the decoded-stream panic regression no longer fails; syntax and full suites are blocked only by these stale numeric assertions. Test-only correction committed to `main`; fresh runtime validation is pending.
