@@ -854,3 +854,13 @@ Focused validation:
 ```sh
 go test ./internal/syntax -run '^TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose$' -count=1 -timeout=30s
 ```
+
+## #1093 — Give cancellation precedence after indirect stream-length resolution
+
+The context-aware indirect-object parser invokes a caller-supplied stream-length resolver for indirect /Length values. If that callback returns an error after the caller has canceled, the parser previously returned the wrapped resolver diagnostic without checking cancellation. Check ctx.Err() immediately after the callback and before interpreting either its error or resolved number. Add a deterministic regression whose resolver cancels the context and returns a sentinel error; the parser must return context.Canceled and no partial object. Runtime validation is pending a fresh user-provided root debug*.log run.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestParseIndirectObjectContextCancellationOverridesStreamLengthResolverError$' -count=1 -timeout=30s
+```
