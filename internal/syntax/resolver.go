@@ -43,9 +43,18 @@ type ResolverOptions struct {
 	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
 	MaxConcurrentObjectStreamHeaderBytes int64
 	// ReserveReadBytes and ReserveDecodedBytes optionally connect resolver-owned
-	// transient allocations to a parent document budget. Returned releases are
-	// called when the corresponding allocation is no longer retained.
-	ReserveReadBytes    func(int64) (func(), error)
+	// transient allocations to a parent document budget. Reservation callbacks
+	// run without the resolver mutex held. Their returned release callbacks run
+	// when the corresponding allocation is no longer retained and also run
+	// without the resolver mutex held.
+	ReserveReadBytes func(int64) (func(), error)
+	// ReserveDecodedBytes runs before the shared decoded-object-stream call is
+	// published. It must not synchronously call Resolve or ResolveContext on
+	// this resolver: a same-key call waits for the decode whose reservation
+	// callback has not returned, and a different-key call may wait for the
+	// aggregate decoded-byte budget held by the outer operation. Its returned
+	// release callback runs after the final lease is detached and may re-enter
+	// resolver methods, including acquiring the same object-stream key.
 	ReserveDecodedBytes func(int64) (func(), error)
 	// ReserveCachedBytes optionally accounts retained cache entries in a parent budget.
 	// The reservation callback runs without the resolver mutex held and may inspect
