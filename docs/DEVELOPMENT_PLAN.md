@@ -1,8 +1,8 @@
 ### 1041. Check cancellation before publishing parsed object-stream members
 
 - The selected-member parser delegates to ParseObjectContext, which checks cancellation before returning its value, but the object-stream wrapper then returns that value without its own final checkpoint. Cancellation becoming observable between the nested parser's return and the wrapper's return could therefore publish a completed compressed member.
-- Recheck the context immediately after successful member parsing and before returning the value. Add a deterministic regression that measures the successful path and cancels exactly at the wrapper's final publication checkpoint; the canceled call must return no member value.
-- Validation: implementation and regression committed to main; runtime validation pending. Run the focused member-publication test and go test ./internal/syntax -count=1.
+- Recheck the context immediately after successful member parsing and before returning the value. The regression cancels on the exact final check measured by a successful baseline (the baseline count already includes that checkpoint) and asserts that no member value is returned.
+- Validation: the first regression threshold was one check too high because the successful baseline already includes the wrapper's final publication checkpoint. The threshold is corrected; runtime validation pending. Run the focused member-publication test and go test ./internal/syntax -count=1.
 
 ### 1040. Check cancellation before publishing finalized object-stream data
 

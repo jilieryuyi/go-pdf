@@ -320,7 +320,7 @@ func TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue(t 
 
 	ctx := &cancelAtErrCheckContext{
 		Context:  context.Background(),
-		cancelAt: baseline.checks + 1,
+		cancelAt: baseline.checks,
 	}
 	value, err = parseObjectStreamDecodedContext(ctx, stream, decoded, 1, 0, ObjectStreamOptions{})
 	if !errors.Is(err, context.Canceled) {
@@ -329,8 +329,8 @@ func TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue(t 
 	if value != nil {
 		t.Fatalf("member parse returned %#v after cancellation", value)
 	}
-	if ctx.checks != baseline.checks+1 {
-		t.Fatalf("context Err() checks = %d, want member publication check %d", ctx.checks, baseline.checks+1)
+	if ctx.checks != baseline.checks {
+		t.Fatalf("context Err() checks = %d, want member publication check %d", ctx.checks, baseline.checks)
 	}
 }
 
