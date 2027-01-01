@@ -1452,3 +1452,10 @@ The supplied root `debug.log` validates the previous `cca31653` baseline, not
 the predictor, RunLength, or streaming-reader changes made in this session.
 Focused tests, the content package suite, and vet remain pending fresh
 user-provided logs. No local Go test or vet command was executed.
+
+
+A final cleanup-order check made the bounded-reader release slot detach before
+calling the external release callback. If that callback itself panics during
+an explicit error cleanup, the deferred guard must not invoke the same
+callback again while unwinding. This preserves single-invocation ownership
+while still ensuring the lease is detached before external code runs.
