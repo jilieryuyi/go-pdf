@@ -5,15 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   bbdba060..70617241  main       -> origin/main
-Updating bbdba060..70617241
-Fast-forward
- docs/DEVELOPMENT_PLAN.md        |  8 ++++++++
- docs/DEVELOPMENT_PLAN_NOTES.md  | 22 ++++++++++++++++++++++
- internal/content/decode.go      | 31 +++++++++++++++++++++++++------
- internal/content/decode_test.go | 14 ++++++++++++++
- 4 files changed, 69 insertions(+), 6 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -22,22 +14,22 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	14.770s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	7.375s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	1.492s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.256s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.220s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeTIFFPredictorRejectsOverflowingDimensions$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.046s
 
 ===== exit 0 =====
