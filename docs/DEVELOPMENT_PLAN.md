@@ -1,3 +1,9 @@
+### 1151. Separate classic XRef decimal-width and lexical-budget regressions
+
+- The #1150 XRef metadata token ceiling intentionally rejects a token larger than 1 KiB before the classic offset parser can classify its decimal width. The existing 1 MiB offset regression still expected the later uint64-width diagnostic, so the root `debug.log` showed a stale assertion rather than a failure to reject the hostile input.
+- Keep a 21-digit offset case within the lexical ceiling to exercise the dedicated uint64 decimal-width guard. Add a separate over-limit token regression through both `ParseXRefTable` and file-level `ParseXRefAt`, requiring early lexical-budget rejection.
+- The test correction is committed; fresh local execution of the focused and syntax-package tests remains pending. The supplied log predates this correction and is not evidence that the updated tests pass.
+
 ### 1150. Bound classic XRef table metadata tokens
 
 - The #1149 file-level preflight lexer applied the XRef token ceiling only while identifying the section kind. The subsequent ParseXRefTable call and its trailer Parser still received the caller's original lexer limit, so classic subsection metadata and trailer values could bypass the ceiling.
