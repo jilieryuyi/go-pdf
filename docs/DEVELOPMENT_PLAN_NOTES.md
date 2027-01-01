@@ -1366,3 +1366,25 @@ This is a contract/documentation clarification only; runtime behavior and tests
 were not changed. The supplied root `debug.log` validates `ea151549`; the
 current log-only main commit is `3f57cc16`. These documentation changes require
 the focused syntax suite and vet after pull.
+
+## 2027-01-01 — Release page-content decoded leases on Context panic
+
+Reviewed the interaction between document lifecycle locking, task-slot
+admission, and page-content decoded-byte reservations. `Document.Close`
+waits for operations that have entered the lifecycle read lock, while queued
+task waiters do not hold that lock; existing regressions cover both sides of
+that boundary. The documented restriction that cleanup callbacks must not
+synchronously re-enter `Document.Close` is pre-existing and was not changed.
+
+Found a concrete panic-cleanup gap in `DecodePageContentsContext`: after a
+stream decoder returned its decoded-byte release function, the method called
+the caller-provided `Context.Err` before appending the decoded bytes. If that
+custom method panicked, the operation-level defers released the task slot and
+document read lock, but the decoded-byte lease was not returned.
+
+Scoped the per-stream lease around the post-decode context checkpoint and
+aggregation. Added a regression that measures the normal Context.Err call
+count, injects a panic at the final post-decode checkpoint, and checks that
+decoded-byte usage and active task slots both return to zero. Runtime
+validation remains pending the next user-provided root `debug*.log`; no local
+Go test or vet command was executed in this session.
