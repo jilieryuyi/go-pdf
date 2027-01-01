@@ -516,7 +516,14 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 // validation. The public xref-table parser currently has no Context variant;
 // parser paths that accept a caller Context use isIntegerTokenContext instead.
 func isXRefIntegerToken(tok Token) bool {
-	return tok.Kind == TokenNumber && len(tok.Raw) <= 20 && math.Trunc(tok.Number) == tok.Number && bytes.IndexByte(tok.Raw, '.') < 0
+	if tok.Kind != TokenNumber {
+		return false
+	}
+	raw := tok.Raw
+	if len(raw) > 0 && raw[0] == '+' {
+		raw = raw[1:]
+	}
+	return len(raw) > 0 && len(raw) <= 20 && math.Trunc(tok.Number) == tok.Number && bytes.IndexByte(raw, '.') < 0
 }
 
 // parseXRefUint32Token parses an unsigned integer from its original decimal
