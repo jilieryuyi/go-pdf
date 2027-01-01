@@ -6,56 +6,40 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   13540367..1a7b41aa  main       -> origin/main
-Updating 13540367..1a7b41aa
+   0a0fcacc..97acfafd  main       -> origin/main
+Updating 0a0fcacc..97acfafd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                        | 16 +++++++++-
- internal/syntax/indirect_object_context_test.go | 40 +++++++++++++++++++++++++
- internal/syntax/object_stream.go                |  5 ++++
- internal/syntax/object_stream_test.go           | 27 +++++++++++++++++
- internal/syntax/parser.go                       | 40 +++++++++++++++++++++----
- internal/syntax/resolver.go                     |  4 +--
- 6 files changed, 123 insertions(+), 9 deletions(-)
- create mode 100644 internal/syntax/indirect_object_context_test.go
+ docs/DEVELOPMENT_PLAN.md                        | 6 ++++++
+ internal/syntax/indirect_object_context_test.go | 5 +++--
+ 2 files changed, 9 insertions(+), 2 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseIndirectObject(ContextCancelsDuringNestedArrayTraversal|PrefixContextRejectsPreCanceledContext)$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\indirect_object_context_test.go:21:5: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
-internal\syntax\indirect_object_context_test.go:37:5: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.622s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\indirect_object_context_test.go:21:5: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
-internal\syntax\indirect_object_context_test.go:37:5: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.324s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\indirect_object_context_test.go:21:5: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
-internal\syntax\indirect_object_context_test.go:37:5: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
-ok  	github.com/jilieryuyi/go-pdf	11.362s
-ok  	github.com/jilieryuyi/go-pdf/display	0.093s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.232s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	3.227s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	8.023s
+ok  	github.com/jilieryuyi/go-pdf/display	0.085s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.053s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.239s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.185s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.167s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\indirect_object_context_test.go:21:5: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
 
-===== exit 1 =====
+===== exit 0 =====
