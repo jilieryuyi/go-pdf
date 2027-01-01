@@ -122,3 +122,23 @@ Runtime validation is pending the next user-provided root debug*.log results.
 The first user-side run confirmed the new regression passes, but four pre-existing header cancellation tests still asserted the old `ctx.Err()` call counts. The unconditional post-work cancellation check now also runs when metadata/header parsing fails, and the publication-lock check runs once more before publishing; these are intentional checks required to prevent stale validation errors from being cached after cancellation. Updated the four exact-count assertions to include the two final publication checks. No production behavior changed in this follow-up.
 
 Focused validation remains pending the next root debug*.log report.
+
+## 1050 — Prefer cancellation over compressed object-stream metadata errors
+
+`readCompressedObject` resolves the object-stream container and performs allocation-free `/ObjStm` metadata validation before acquiring decoded bytes. If the caller canceled while that container/metadata work was in progress, the function could return a malformed-metadata error without observing cancellation. It now checks `ctx.Err()` immediately after metadata inspection, regardless of whether validation succeeded, so cancellation takes precedence before decode work begins.
+
+The regression seeds a cached stream container with invalid `/Type`, measures the normal cache-resolution context checks, then cancels exactly at the new post-validation checkpoint. It asserts `context.Canceled` and a zero returned indirect object.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverCompressedMetadataValidationPrefersCancellation$' -count=1 -timeout=60s
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+```
+
+Full-suite validation is warranted after the focused and syntax-package tests pass because this change affects the resolver's compressed-object path.
