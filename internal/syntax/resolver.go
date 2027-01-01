@@ -78,6 +78,12 @@ type ResolverOptions struct {
 	// cache-budget rejection does not fail object resolution. A panic while releasing
 	// detached cache leases is propagated after all callbacks in that batch are attempted.
 	ReserveCachedBytes func(int64) (func(), error)
+	// ReserveParserAllocationUnits optionally accounts weighted temporary
+	// Parser/Lexer backing allocations. Admission must be non-blocking because
+	// it runs while a source-read or decoded-object-stream lease may be held.
+	// The release callback runs after parser token data has been detached from
+	// the returned object (or the parse has failed), without resolver locks.
+	ReserveParserAllocationUnits func(uint64) (func(), error)
 }
 
 type cachedObject struct {
@@ -924,9 +930,11 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		// the object is finally resolved.
 		func() {
 			defer releaseReadPreservingPanic(releaseRead)
-			object, parseErr = ParseIndirectObjectPrefixWithLengthResolverContext(ctx, data, r.opts.Parser, func(ref Reference) (Number, error) {
+			parseLease := newParserAllocationLease(r.opts.ReserveParserAllocationUnits)
+			defer parseLease.Release()
+			object, parseErr = parseIndirectObjectWithAllocationLeaseContext(ctx, data, r.opts.Parser, false, func(ref Reference) (Number, error) {
 				return r.resolveStreamLengthContext(ctx, ref)
-			})
+			}, parseLease)
 			if parseErr != nil {
 				return
 			}
@@ -1912,7 +1920,9 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		}
 		return IndirectObject{}, fmt.Errorf("index object stream %d header: %w", entry.ObjectStream, err)
 	}
-	value, err := parseObjectStreamMemberContext(ctx, decoded, header, ref.ObjectNumber, entry.ObjectStreamIndex, opts)
+	parseLease := newParserAllocationLease(r.opts.ReserveParserAllocationUnits)
+	defer parseLease.Release()
+	value, err := parseObjectStreamMemberWithAllocationLeaseContext(ctx, decoded, header, ref.ObjectNumber, entry.ObjectStreamIndex, opts, parseLease)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return IndirectObject{}, ctxErr
