@@ -1064,3 +1064,15 @@ go test ./internal/syntax -run '^TestSourceReadBudgetAcquirePostAdmissionPanicAf
 ```
 
 Then run the `TestSourceReadBudget` focused suite and the uncached syntax package. The full repository suite and `go vet ./...` are recommended after the focused checks because this test exercises shared budget synchronization used by object and object-stream reads. Runtime validation is pending a fresh user-provided root `debug*.log` run against the test commit.
+
+## #1106 — Prefer cancellation at the indirect-reference cycle error boundary
+
+The reference graph walker checked cancellation at entry, then returned a cyclic-reference diagnostic immediately when it found the current indirect reference in the active recursion set. Cancellation arriving after the entry check but before that structural-error return could therefore be masked by the cycle error. Recheck the caller context at this error boundary and add a deterministic regression that cancels on the second check while walking an already-active reference. The test asserts `context.Canceled`, no partial object, and the exact boundary-check count. Existing cycle detection behavior remains unchanged when the context is active.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestReferenceResolver(CancellationOverridesCycleError|DetectsCycles)$' -count=1 -timeout=30s
+```
+
+Then run `go test ./internal/syntax -count=1 -timeout=120s`. The change is committed directly to `main`; runtime validation is pending a fresh user-provided root `debug*.log` run.
