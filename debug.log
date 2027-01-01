@@ -6,37 +6,49 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7de1853f..ecf3fec1  main       -> origin/main
-Updating 7de1853f..ecf3fec1
+   bd81833a..345864d0  main       -> origin/main
+Updating bd81833a..345864d0
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md             | 12 ++++++++++++
- internal/syntax/reference_resolver.go      |  3 +++
- internal/syntax/reference_resolver_test.go | 26 ++++++++++++++++++++++++++
- 3 files changed, 41 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md             | 15 +++++++++++++
+ internal/syntax/reference_resolver.go      |  6 +++++
+ internal/syntax/reference_resolver_test.go | 35 ++++++++++++++++++++++++++++++
+ 3 files changed, 56 insertions(+)
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+--- FAIL: TestReferenceResolverCancellationOverridesObjectLookupError (0.00s)
+    reference_resolver_test.go:985: ResolveObjectContext() error = resolve object 2 generation 0: object 2 is absent from xref, want context.Canceled instead of lookup error
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	15.165s
+FAIL
+
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	13.985s
-ok  	github.com/jilieryuyi/go-pdf/display	0.125s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.099s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.296s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.099s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.111s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.861s
+ok  	github.com/jilieryuyi/go-pdf	10.103s
+ok  	github.com/jilieryuyi/go-pdf/display	0.197s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.166s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.357s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.190s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.179s
+--- FAIL: TestReferenceResolverCancellationOverridesObjectLookupError (0.00s)
+    reference_resolver_test.go:985: ResolveObjectContext() error = resolve object 2 generation 0: object 2 is absent from xref, want context.Canceled instead of lookup error
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.701s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolver(CancellationOverridesCycleError|DetectsCycles)$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.067s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesObjectLookupError$' -count=1 -timeout=30s =====
+--- FAIL: TestReferenceResolverCancellationOverridesObjectLookupError (0.00s)
+    reference_resolver_test.go:985: ResolveObjectContext() error = resolve object 2 generation 0: object 2 is absent from xref, want context.Canceled instead of lookup error
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.063s
-
-===== exit 0 =====
+===== exit 1 =====
