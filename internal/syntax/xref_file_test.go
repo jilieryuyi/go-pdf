@@ -2244,3 +2244,32 @@ func FuzzParseXRefChainResourceBounds(f *testing.F) {
 		}
 	})
 }
+
+func TestDetachXRefTrailerIntegerTokensCopiesRawBytes(t *testing.T) {
+	section := make([]byte, 16<<20)
+	copy(section[len(section)-3:], []byte("123"))
+	table := XRefTable{
+		TrailerIntegerTokens: map[string]Token{
+			"Size": {Kind: TokenNumber, Raw: section[len(section)-3:]},
+		},
+	}
+
+	detachXRefTrailerIntegerTokens(&table)
+	token := table.TrailerIntegerTokens["Size"]
+	if string(token.Raw) != "123" {
+		t.Fatalf("detached token raw = %q, want 123", token.Raw)
+	}
+	if &token.Raw[0] == &section[len(section)-3] {
+		t.Fatal("detached token still aliases the section buffer")
+	}
+
+	section[len(section)-3] = '9'
+	if string(token.Raw) != "123" {
+		t.Fatalf("detached token changed with section buffer: %q", token.Raw)
+	}
+}
+
+func TestDetachXRefTrailerIntegerTokensHandlesNilAndEmpty(t *testing.T) {
+	detachXRefTrailerIntegerTokens(nil)
+	detachXRefTrailerIntegerTokens(&XRefTable{})
+}
