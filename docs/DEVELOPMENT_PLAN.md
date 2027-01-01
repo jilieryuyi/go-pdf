@@ -1,9 +1,17 @@
+### 1135. Guard nested content-container growth against cancellation
+
+- Nested PDF arrays use a slice backing array. Their previous direct append was preceded by a context check, but cancellation becoming observable during growth could still allow the replacement allocation and full copy before the next lexer checkpoint.
+- Route array element retention through appendContentArrayContext, which checks cancellation before replacement allocation, after copying retained elements, and before append. Preserve the MaxOperands ceiling.
+- Route ordinary and inline-image dictionary insertions through a helper that checks immediately before and after each insertion. Go map bucket growth is an indivisible runtime operation and cannot be polled internally; the parser discards the entire containing object if cancellation is observed after insertion.
+- Add deterministic array-growth allocation/copy cancellation tests and dictionary pre/post-insertion cancellation tests.
+- Validation pending focused container-growth tests, uncached internal/content tests, and go vet with the project's Go 1.26 toolchain.
+
 ### 1134. Check cancellation before top-level operand backing-array growth
 
 - ParseContext retains top-level operands in a slice whose entries may reference nested arrays and dictionaries. Its previous cancellation check occurred before a direct append, so cancellation becoming observable during a backing-array growth could still incur the replacement allocation before the next lexer checkpoint.
 - Route all top-level operand retention (including boolean and null operands) through appendContentOperandContext. The helper checks cancellation before growth allocation, after copying existing operands, and immediately before append; the configured operand ceiling remains authoritative.
 - Add deterministic regressions for cancellation immediately before growth allocation (including a zero-allocation assertion) and immediately after the growth copy.
-- Validation pending: run the focused operand-growth tests, the uncached internal/content package suite, and go vet ./... using the project's Go 1.26 toolchain.
+- Validation: the supplied root debug.log records a successful pull through e1134925, followed by go test ./... -timeout=300s (exit 0; internal/content 1.356s, uncached) and go vet ./... (exit 0). These runs include both operand-growth cancellation regressions; no separate focused -run invocation appears in the log.
 
 ### 1131. Check cancellation before allocating predictor output buffers
 
