@@ -6,47 +6,39 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5aaf097d..a4461960  main       -> origin/main
-Updating 5aaf097d..a4461960
+   4fa22036..8f87e6a9  main       -> origin/main
+Updating 4fa22036..8f87e6a9
 Fast-forward
- docs/ARCHITECTURE.md                         |  83 ++++++------
- docs/DEVELOPMENT_PLAN.md                     |   9 ++
- internal/syntax/parser.go                    |  84 +++++++++++-
- internal/syntax/parser_allocation.go         |   4 +-
- internal/syntax/parser_object_budget_test.go | 184 +++++++++++++++++++++++++++
- internal/syntax/resolver.go                  | 169 +++++++++++++++---------
- internal/syntax/resolver_test.go             |  93 +++++++++++---
- 7 files changed, 498 insertions(+), 128 deletions(-)
- create mode 100644 internal/syntax/parser_object_budget_test.go
+ docs/DEVELOPMENT_PLAN.md                            | 10 ++++++++++
+ internal/syntax/read_object_post_read_panic_test.go |  2 +-
+ internal/syntax/xref_object_stream_revision_test.go |  4 ++--
+ 3 files changed, 13 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParser(ArrayGrowth|RetainedNameAndString|ObjectGraph|ScalarObject|DictionaryEntry)|TestObjectResolver(CompressedMemberRetainsParserAllocationLeaseUntilClose|RetainsParserAllocationLeaseUntilClose|ReleasesParserAllocationLeaseOnCacheEviction))' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\read_object_post_read_panic_test.go:61:10: assignment mismatch: 2 variables but resolver.readObject returns 3 values
-internal\syntax\xref_object_stream_revision_test.go:1093:17: assignment mismatch: 2 variables but baselineResolver.readCompressedObject returns 3 values
-internal\syntax\xref_object_stream_revision_test.go:1109:16: assignment mismatch: 2 variables but canceledResolver.readCompressedObject returns 3 values
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+--- FAIL: TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction (0.00s)
+    resolver_test.go:22749: resolve first object: parse object 1 at offset 0: expected endobj at byte 13: got kind=9 raw="endobj2"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.789s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParser(ArrayGrowth|RetainedNameAndString|ObjectGraph|ScalarObject|DictionaryEntry)|TestObjectResolver(CompressedMemberRetainsParserAllocationLeaseUntilClose|RetainsParserAllocationLeaseUntilClose|ReleasesParserAllocationLeaseOnCacheEviction))' -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\read_object_post_read_panic_test.go:61:10: assignment mismatch: 2 variables but resolver.readObject returns 3 values
-internal\syntax\xref_object_stream_revision_test.go:1093:17: assignment mismatch: 2 variables but baselineResolver.readCompressedObject returns 3 values
-internal\syntax\xref_object_stream_revision_test.go:1109:16: assignment mismatch: 2 variables but canceledResolver.readCompressedObject returns 3 values
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+--- FAIL: TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction (0.00s)
+    resolver_test.go:22749: resolve first object: parse object 1 at offset 0: expected endobj at byte 13: got kind=9 raw="endobj2"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.409s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\read_object_post_read_panic_test.go:61:10: assignment mismatch: 2 variables but resolver.readObject returns 3 values
-internal\syntax\xref_object_stream_revision_test.go:1093:17: assignment mismatch: 2 variables but baselineResolver.readCompressedObject returns 3 values
-internal\syntax\xref_object_stream_revision_test.go:1109:16: assignment mismatch: 2 variables but canceledResolver.readCompressedObject returns 3 values
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+--- FAIL: TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction (0.00s)
+    resolver_test.go:22749: resolve first object: parse object 1 at offset 0: expected endobj at byte 13: got kind=9 raw="endobj2"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.089s
 FAIL
 
 ===== exit 1 =====
