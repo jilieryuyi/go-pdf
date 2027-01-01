@@ -22481,7 +22481,7 @@ func TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease(t *testing.T) 
 
 
 func TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference(t *testing.T) {
-	data := []byte("1 0 obj null endobj\\n2 0 obj null endobj")
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
 	secondOffset := strings.Index(string(data), "2 0 obj")
 	var resolver *ObjectResolver
 	reserveCalls := 0
