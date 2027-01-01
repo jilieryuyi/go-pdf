@@ -1106,3 +1106,16 @@ go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesNeste
 ```
 
 Runtime validation is pending a fresh user-provided root debug*.log run against the resulting main commit.
+
+
+## #1107/#1108 — Correct cancellation-boundary regression checkpoints
+
+The user-provided validation log against `25fe8617` showed that both new regressions reached cancellation but their exact-checkpoint assertions were off. In the nested Array/Dictionary cases, the walk-entry, container preflight, and child-entry checks must all remain active; cancellation is therefore injected at the fourth check, at the parent wrapper boundary. The lookup test already injects cancellation at the final lookup-error boundary using `baseline.checks - 1`; its expected observed count is `baseline.checks`, not one greater. Correct only these test thresholds/assertions; production behavior is unchanged. The earlier failed run remains recorded by the supplied debug log and is not validation of the correction.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestReferenceResolverCancellationOverrides(ObjectLookupError|NestedObjectErrors))$' -count=1 -timeout=30s
+```
+
+After the focused regressions pass, run `go test ./internal/syntax -count=1 -timeout=120s`, `go test ./... -count=1 -timeout=120s`, and `go vet ./...`. Runtime validation of the corrected tests is pending a fresh user-provided root `debug*.log`.
