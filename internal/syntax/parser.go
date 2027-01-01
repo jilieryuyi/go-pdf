@@ -40,18 +40,29 @@ func detachTokenSliceMapRaw(tokens map[string][]Token) {
 // detachTokenRawContext gives a retained token independent ownership of its
 // original spelling while observing cancellation during the copy.
 func detachTokenRawContext(ctx context.Context, token Token) (Token, error) {
+	return detachTokenRawWithLeaseContext(ctx, token, nil)
+}
+
+// detachTokenRawWithLeaseContext charges both retained token byte slices
+// before copying them away from the parser input window.
+func detachTokenRawWithLeaseContext(ctx context.Context, token Token, lease *parserAllocationLease) (Token, error) {
 	if ctx == nil {
 		return Token{}, fmt.Errorf("nil context")
 	}
-	if len(token.Raw) == 0 {
-		if err := ctx.Err(); err != nil {
+	var err error
+	if token.Raw != nil {
+		token.Raw, err = copyBytesWithLeaseContext(ctx, token.Raw, lease)
+		if err != nil {
 			return Token{}, err
 		}
-		return token, nil
 	}
-	var err error
-	token.Raw, err = copyBytesContext(ctx, token.Raw)
-	if err != nil {
+	if token.Bytes != nil {
+		token.Bytes, err = copyBytesWithLeaseContext(ctx, token.Bytes, lease)
+		if err != nil {
+			return Token{}, err
+		}
+	}
+	if err := ctx.Err(); err != nil {
 		return Token{}, err
 	}
 	return token, nil
@@ -59,6 +70,10 @@ func detachTokenRawContext(ctx context.Context, token Token) (Token, error) {
 
 // detachTokenMapRawContext detaches retained token spellings with cancellation.
 func detachTokenMapRawContext(ctx context.Context, tokens map[string]Token) error {
+	return detachTokenMapRawWithLeaseContext(ctx, tokens, nil)
+}
+
+func detachTokenMapRawWithLeaseContext(ctx context.Context, tokens map[string]Token, lease *parserAllocationLease) error {
 	if ctx == nil {
 		return fmt.Errorf("nil context")
 	}
@@ -66,7 +81,7 @@ func detachTokenMapRawContext(ctx context.Context, tokens map[string]Token) erro
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		token, err := detachTokenRawContext(ctx, token)
+		token, err := detachTokenRawWithLeaseContext(ctx, token, lease)
 		if err != nil {
 			return err
 		}
@@ -77,6 +92,10 @@ func detachTokenMapRawContext(ctx context.Context, tokens map[string]Token) erro
 
 // detachTokenSliceMapRawContext detaches token slices with cancellation.
 func detachTokenSliceMapRawContext(ctx context.Context, tokens map[string][]Token) error {
+	return detachTokenSliceMapRawWithLeaseContext(ctx, tokens, nil)
+}
+
+func detachTokenSliceMapRawWithLeaseContext(ctx context.Context, tokens map[string][]Token, lease *parserAllocationLease) error {
 	if ctx == nil {
 		return fmt.Errorf("nil context")
 	}
@@ -87,12 +106,18 @@ func detachTokenSliceMapRawContext(ctx context.Context, tokens map[string][]Toke
 		if values == nil {
 			continue
 		}
-		// Copy into an exact-length backing array. Reusing the parser's
-		// over-capacity token slice would keep references in its unused tail
-		// alive, including Raw slices into the complete source read window.
+		// Detach into exact-length storage so unused parser capacity and its
+		// source-window token references are not retained by the returned map.
+		units, err := parserAllocationUnitsForCapacity(len(values), parserPAUTokenSlot)
+		if err != nil {
+			return err
+		}
+		if err := lease.acquire(ctx, units); err != nil {
+			return err
+		}
 		detached := make([]Token, len(values))
 		for i := range values {
-			token, err := detachTokenRawContext(ctx, values[i])
+			token, err := detachTokenRawWithLeaseContext(ctx, values[i], lease)
 			if err != nil {
 				return err
 			}
@@ -1016,18 +1041,18 @@ func parseIndirectObjectWithAllocationLeaseContext(ctx context.Context, data []b
 	// Tokens expose their original spelling for exact numeric validation.
 	// Copy those short spellings before returning so a retained object does
 	// not keep the complete parser input alive through Token.Raw subslices.
-	valueToken, err = detachTokenRawContext(ctx, valueToken)
+	valueToken, err = detachTokenRawWithLeaseContext(ctx, valueToken, lease)
 	if err != nil {
 		return IndirectObject{}, err
 	}
 	if stream, ok := value.(Stream); ok {
-		if err := detachTokenMapRawContext(ctx, stream.IntegerTokens); err != nil {
+		if err := detachTokenMapRawWithLeaseContext(ctx, stream.IntegerTokens, lease); err != nil {
 			return IndirectObject{}, err
 		}
-		if err := detachTokenSliceMapRawContext(ctx, stream.ArrayIntegerTokens); err != nil {
+		if err := detachTokenSliceMapRawWithLeaseContext(ctx, stream.ArrayIntegerTokens, lease); err != nil {
 			return IndirectObject{}, err
 		}
-		if err := detachTokenMapRawContext(ctx, stream.NestedIntegerTokens); err != nil {
+		if err := detachTokenMapRawWithLeaseContext(ctx, stream.NestedIntegerTokens, lease); err != nil {
 			return IndirectObject{}, err
 		}
 		value = stream
