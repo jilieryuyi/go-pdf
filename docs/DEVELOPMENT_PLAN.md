@@ -47597,3 +47597,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Clamp the effective member count to an absolute ceiling of 1,048,576 while preserving the default of 100,000 and all smaller caller-selected limits. Metadata validation consequently rejects larger /N values with ErrResourceLimit before header-index allocation.
 - Add a regression that verifies both option normalization and rejection of an over-ceiling /N declaration.
 - The supplied root `debug.log` confirms the focused ceiling regression, uncached `internal/syntax` suite, and `go vet ./...` all exit 0 after pulling commit `8a89d83`. The repository-root listing contains only `debug.log` (no additional `debug*.log` shards).
+
+
+### #1131 — Bound object-stream header integer token allocations
+
+- The shared lexer converts numeric token bytes to a string before parsing. Object-stream header integers are constrained to unsigned 32-bit values, but the header parser inherited the general parser's configurable token limit; a hostile token containing a very large run of leading zeroes could therefore cause a large transient allocation while the retained header-index budget remained unchanged.
+- Apply a dedicated 32-byte lexical ceiling to object-stream header tokens, while respecting any stricter caller-supplied lexer limit. This leaves ample room for uint32 decimal spellings and modest sign/zero padding while bounding transient numeric-token conversion.
+- Add a regression that configures a 1 MiB general token limit and verifies that an overlong header integer is rejected by the dedicated ceiling.
+- Runtime validation is pending fresh user-provided root debug*.log results for this change. The preceding log validates the cancellation and syntax baseline before this patch; no local Go test or vet result is claimed.
