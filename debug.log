@@ -6,24 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   15d385b8..0e0ebac5  main       -> origin/main
-Updating 15d385b8..0e0ebac5
+   4dc58309..eef00da1  main       -> origin/main
+Updating 4dc58309..eef00da1
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md                     | 26 +++++++++
- internal/syntax/resolver.go                        |  7 +++
- .../syntax/xref_object_stream_revision_test.go     | 61 ++++++++++++++++++++++
- 3 files changed, 94 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 14 +++++++++++
+ internal/syntax/resolver.go      |  8 ++++++-
+ internal/syntax/resolver_test.go | 50 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 71 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	12.525s
+ok  	github.com/jilieryuyi/go-pdf	12.890s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.137s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.781s
 
 ===== exit 0 =====
 
