@@ -276,3 +276,62 @@ func TestSourceReadBudgetCancellationOverridesAdmissionErrors(t *testing.T) {
 	}
 }
 
+func TestSourceReadBudgetCanceledHeadWaiterUnblocksFollowingWaiter(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	headContext, cancelHead := context.WithCancel(context.Background())
+	defer cancelHead()
+	headResult := make(chan error, 1)
+	go func() {
+		headResult <- budget.acquire(headContext, 8)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	nextResult := make(chan error, 1)
+	go func() {
+		nextResult <- budget.acquire(context.Background(), 4)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+
+	// The head request cannot fit while the initial reservation is held.
+	// Canceling it must remove it from the FIFO queue so the smaller request
+	// behind it can be granted when the held reservation is released.
+	cancelHead()
+	select {
+	case err := <-headResult:
+		if err != context.Canceled {
+			t.Fatalf("canceled head waiter error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled head waiter did not leave the queue")
+	}
+
+	budget.release(8)
+	select {
+	case err := <-nextResult:
+		if err != nil {
+			t.Fatalf("following waiter acquire error = %v, want nil", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("following waiter remained blocked after the canceled head was removed")
+	}
+
+	budget.mu.Lock()
+	used, queued, queueNil := budget.used, len(budget.waiters), budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 4 || queued != 0 || !queueNil {
+		t.Fatalf("budget after following waiter grant = (%d bytes, %d waiters, queue nil %t), want (4, 0, true)", used, queued, queueNil)
+	}
+
+	budget.release(4)
+	budget.mu.Lock()
+	used, queued, queueNil = budget.used, len(budget.waiters), budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("budget after final release = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
+	}
+}
+
