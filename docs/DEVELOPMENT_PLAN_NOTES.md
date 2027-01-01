@@ -972,3 +972,17 @@ go test ./internal/syntax -run '^TestSourceReadBudgetCanceledHeadWaiterUnblocksF
 ```
 
 Then run the uncached syntax package, full repository suite, and go vet ./.... Runtime validation is pending a fresh user-provided root debug*.log run against the resulting main commit.
+
+## #1101 — Preserve cancellation precedence for invalid source read windows
+
+An audit of the source-read entry point found that readAtWindowContext validated the requested window size before checking the caller context. A canceled request with a zero or negative size therefore returned an argument diagnostic instead of context.Canceled, unlike the source-read budget admission paths and subsequent I/O boundaries.
+
+Move the initial context checkpoint ahead of window-size validation, while retaining nil-context rejection as the first guard. Add a regression for canceled zero-length and negative-length requests; both cases assert cancellation, an empty result, and no retained read slots or byte-budget reservations.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationOverridesInvalidSize$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, full repository suite, and go vet ./.... Runtime validation is pending a fresh user-provided root debug*.log run against the resulting main commit.
