@@ -482,7 +482,7 @@ func decodeNameWithLeaseContext(ctx context.Context, src []byte, maxDecodedBytes
 			return nil, err
 		}
 		if src[i] != '#' {
-			if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, src[i], maxDecodedBytes); err != nil {
+			if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, lease, src[i], maxDecodedBytes); err != nil {
 				return nil, err
 			}
 			continue
@@ -495,7 +495,7 @@ func decodeNameWithLeaseContext(ctx context.Context, src []byte, maxDecodedBytes
 		if !ok1 || !ok2 {
 			return nil, fmt.Errorf("invalid #xx escape")
 		}
-		if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, a<<4|b, maxDecodedBytes); err != nil {
+		if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, lease, a<<4|b, maxDecodedBytes); err != nil {
 			return nil, err
 		}
 		i += 2
