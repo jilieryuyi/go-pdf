@@ -445,7 +445,11 @@ func (p *Parser) parse(depth int) (Object, error) {
 				if p.nestedIntegerTokens == nil {
 					p.nestedIntegerTokens = make(map[string]Token)
 				}
-				p.nestedIntegerTokens[p.dictionaryPath[0]+"."+name] = valueToken
+				nestedKey, keyErr := concatParserDictionaryKeyWithLeaseContext(p.ctx, p.dictionaryPath[0], name, p.allocation)
+				if keyErr != nil {
+					return nil, keyErr
+				}
+				p.nestedIntegerTokens[nestedKey] = valueToken
 			}
 			out[name] = value
 		}
@@ -486,6 +490,49 @@ func rawKeywordEquals(raw []byte, keyword string) bool {
 		}
 	}
 	return true
+}
+
+// concatParserDictionaryKeyWithLeaseContext builds a retained nested-token
+// metadata key only after reserving its complete byte length.
+func concatParserDictionaryKeyWithLeaseContext(ctx context.Context, prefix, name string, lease *parserAllocationLease) (string, error) {
+	maxInt := int(^uint(0) >> 1)
+	if len(name) >= maxInt || len(prefix) > maxInt-len(name)-1 {
+		return "", ErrResourceLimit
+	}
+	total := len(prefix) + 1 + len(name)
+	if err := lease.acquire(ctx, parserAllocationUnits(total)); err != nil {
+		return "", err
+	}
+	var builder strings.Builder
+	builder.Grow(total)
+	write := func(value string) error {
+		const chunkSize = 16 << 10
+		for offset := 0; offset < len(value); {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			end := offset + chunkSize
+			if end > len(value) {
+				end = len(value)
+			}
+			_, _ = builder.WriteString(value[offset:end])
+			offset = end
+		}
+		return nil
+	}
+	if err := write(prefix); err != nil {
+		return "", err
+	}
+	if _, err := builder.WriteString("."); err != nil {
+		return "", err
+	}
+	if err := write(name); err != nil {
+		return "", err
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	return builder.String(), nil
 }
 
 // copyBytesWithLeaseContext reserves retained object bytes before copying.
