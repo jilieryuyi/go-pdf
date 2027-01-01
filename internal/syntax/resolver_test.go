@@ -20191,6 +20191,72 @@ func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing
 }
 
 
+// TestObjectResolverCompressedXRefValidationPrefersCancellation verifies
+// cancellation takes precedence over early compressed-object xref diagnostics.
+func TestObjectResolverCompressedXRefValidationPrefersCancellation(t *testing.T) {
+	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
+	tests := []struct {
+		name        string
+		ref         Reference
+		entry       XRefEntry
+		container   *XRefEntry
+	}{
+		{
+			name:  "self reference",
+			ref:   Reference{ObjectNumber: 1, Generation: 0},
+			entry: XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0},
+		},
+		{
+			name:  "missing container",
+			ref:   compressedRef,
+			entry: XRefEntry{Kind: XRefCompressed, ObjectStream: 9, ObjectStreamIndex: 0},
+		},
+		{
+			name:  "container is not in use",
+			ref:   compressedRef,
+			entry: XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0},
+			container: &XRefEntry{Kind: XRefFree, Generation: 0},
+		},
+		{
+			name:  "container generation is nonzero",
+			ref:   compressedRef,
+			entry: XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0},
+			container: &XRefEntry{Kind: XRefInUse, Generation: 1},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newResolver := func() *ObjectResolver {
+				xref := XRefTable{Entries: make(map[uint32]XRefEntry)}
+				if tt.container != nil {
+					xref.Entries[1] = *tt.container
+				}
+				resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, xref, ResolverOptions{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return resolver
+			}
+			baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+			_, baselineErr := newResolver().readCompressedObject(baselineCtx, tt.ref, tt.entry)
+			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+				t.Fatalf("baseline error = %v, want structural xref error", baselineErr)
+			}
+			canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
+			object, err := newResolver().readCompressedObject(canceledCtx, tt.ref, tt.entry)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("readCompressedObject error = %v, want context.Canceled (checks=%d, cancelAt=%d)", err, canceledCtx.checks, canceledCtx.cancelAt)
+			}
+			if !reflect.ValueOf(object).IsZero() {
+				t.Fatalf("readCompressedObject returned %#v after cancellation, want zero object", object)
+			}
+			if canceledCtx.checks != canceledCtx.cancelAt {
+				t.Fatalf("context checks = %d, want exact validation checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
+			}
+		})
+	}
+}
+
 // TestObjectResolverCompressedContainerTypePrefersCancellation verifies
 // cancellation observed after resolving a non-stream container takes
 // precedence over the structural type error.
