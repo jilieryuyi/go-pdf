@@ -47833,3 +47833,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Changed the internal decoder to return the parsed stream's existing payload slice directly. The caller only reads decoded bytes while constructing XRef entries and does not retain or mutate the Stream, so the alias remains confined to the current parse operation.
 - FlateDecode remains separately bounded and materializes its decoded output as before. No public API or parsing semantics change.
 - Focused XRef tests and the uncached syntax suite await the next user-provided root debug*.log.
+
+### #1157 — Audit XRef and object-stream memory lifetimes
+
+- Rechecked the XRef decode and revision-chain paths after the unfiltered-payload no-copy change. The no-filter XRef and object-stream decoders now reuse their parsed stream payload; FlateDecode still uses bounded output growth and enforces the configured decoded-byte ceiling.
+- Audited decoded object-stream cache ownership: cache identity includes the complete container Reference, consumers hold idempotent leases, the final release clears the retained decoded payload and parsed header, removes the cache entry, and returns both local and parent byte reservations. Header-index allocation has a separate aggregate budget and is released with the final payload lease.
+- Audited revision-chain lifetime and limits: revision count, merged unique entries, cumulative raw revision records, section bytes, and decoded XRef stream bytes are independently bounded. Per-revision tables are merged into the result and are not retained as a revision list.
+- No concrete correctness or unbounded-retention defect was found in these paths; no speculative production change was made. The supplied root `debug.log` contains successful `go vet ./...`, full `go test ./...`, focused `XRefStream`, and uncached `internal/syntax` runs after pulling commit `f6f1a0a`. The full-repository run reports several packages as cached.
+- Follow-up memory optimization candidate: hybrid XRef parsing can hold the classic-section read window and supplemental-section read window at the same time (each bounded by `MaxSectionBytes`, default 16 MiB). Any attempt to reduce that overlap must preserve token raw-byte ownership, trailer metadata, and hybrid precedence; do not discard or reuse the classic buffer until those dependencies are safely detached.
