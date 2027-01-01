@@ -1188,3 +1188,20 @@ The supplied root `debug.log` records that `TestObjectResolverCompressedContaine
 Correct the deterministic threshold from `baselineCtx.checks + 1` to `baselineCtx.checks`, so cancellation occurs exactly at the outer error-propagation check. Keep the baseline assertion that the uncanceled path returns the nested read error, and keep the zero-object and exact-check-count assertions. This changes the test checkpoint only; it does not weaken production behavior or alter the expected error precedence.
 
 The correction was committed to `main` at `90cdb3267320c15e862137dcca3672a44287cb7e`. Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet command was run in this session.
+
+
+## 1087 — Release shared decoded-stream waiter leases when Context methods panic
+
+The ObjectResolver panic-safety audit found that `acquireDecodedObjectStream` increments a shared call's consumer reference before invoking the waiter's `Context.Done()` and before checking `Context.Err()` at result delivery. A panic from either caller-supplied method previously bypassed the explicit release paths, leaving the reference count elevated and retaining the decoded payload plus local and parent budget reservations indefinitely.
+
+Move the shared-call wait into a lease-owning helper. It creates an idempotent release closure immediately after the reference is acquired, transfers that closure only with a successful result, and releases it during panic unwinding while preserving the original panic even if an external release callback also panics. The canceled-producer retry path still drops its lease before waiting for the old call's final release.
+
+Add deterministic regressions for a panicking `Done()` and a panicking second `Err()` on an already-completed shared decode. Both assert that the waiter panic propagates, the producer's sole reference remains valid, and final producer release clears the decoded-call map, aggregate budget, and parent reservation exactly once.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestAcquireDecodedObjectStreamWaiterPanicReleasesLease$' -count=1 -timeout=30s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log`.
