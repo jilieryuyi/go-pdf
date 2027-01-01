@@ -4,6 +4,13 @@
 - Check the context immediately before each predictor output allocation. Add a regression for both PNG and TIFF paths using a canceled context and `testing.AllocsPerRun` to verify that cancellation returns no output and performs zero allocations in the predictor call.
 - Validation: the latest root `debug.log` records a successful pull through `6c97f94`, followed by `go test ./... -timeout=300s` with exit 0; the uncached `internal/content` package result is `ok ... 8.611s`. This full-suite run includes `TestPredictorsObserveCancellationBeforeOutputAllocation`, so both PNG and TIFF zero-allocation cancellation regressions passed. `go vet ./...` also exited 0. The log contains no separate focused `-run` command, but the test is included in the successful uncached package run.
 
+### 1133. Check cancellation before content-operation backing-array growth
+
+- `appendContentOperationContext` previously checked the caller context before deciding to grow, then allocated and copied the replacement `[]Operation` backing array before checking cancellation again. With up to 1,048,576 retained operations, cancellation in that interval could still trigger a large replacement allocation.
+- Add a second context checkpoint immediately before the growth allocation. Keep the existing post-copy checkpoint so cancellation during copying remains observable.
+- Add an allocation-count regression that cancels at the pre-allocation checkpoint and requires zero allocations; retain a separate regression for cancellation after the copy.
+- Validation pending: run the focused operation-growth tests, then the uncached `internal/content` suite and `go vet ./...`. The latest supplied `debug.log` predates this change.
+
 ### 1112. Preserve cancellation priority when object-stream container resolution fails
 
 - `readCompressedObject` now rechecks the caller context when resolving the referenced object-stream container fails, before wrapping and returning the nested lookup/read error. This ensures cancellation that becomes observable at the outer propagation boundary takes precedence over the structural diagnostic.
