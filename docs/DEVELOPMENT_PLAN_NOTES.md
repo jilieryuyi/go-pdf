@@ -487,3 +487,18 @@ go test ./internal/syntax -run '^TestObjectResolverExternalReadReservationErrorR
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
+
+
+## 1073 — Allow parent read-lease release callbacks to re-enter the resolver
+
+The read-window cleanup deliberately returns the resolver's local byte budget and concurrency slot before invoking the external ReserveReadBytes release callback. This ordering is required because the parent callback may synchronously re-enter resolver work that needs the same local capacity.
+
+Added TestObjectResolverReadLeaseReleaseCallbackCanReenterRead. It configures a resolver with exactly one read slot and a byte budget equal to one read window. Releasing the outer lease synchronously starts and releases a nested read from the parent callback. The test asserts both reads complete, both external reservations are released exactly once, and the local budget, waiter queue, and slot are empty afterward. No production change was needed; this test protects the existing re-entry-safe cleanup ordering.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanReenterRead$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending a fresh user-provided root debug*.log run against the updated main. The currently available debug.log predates #1072 and #1073.
