@@ -21819,9 +21819,13 @@ func TestSourceReadBudgetAcquireContextPanicDoesNotLeakMutex(t *testing.T) {
 
 type panicDoneResolverContext struct {
 	context.Context
+	doneRequested chan struct{}
+	allowPanic    chan struct{}
 }
 
-func (panicDoneResolverContext) Done() <-chan struct{} {
+func (c *panicDoneResolverContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	<-c.allowPanic
 	panic("object-stream header parser panic")
 }
 
@@ -21832,13 +21836,23 @@ func TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter(t *testing.T) {
 	if err := budget.acquire(context.Background(), 8); err != nil {
 		t.Fatal(err)
 	}
-	ctx := panicDoneResolverContext{Context: context.Background()}
+	ctx := &panicDoneResolverContext{
+		Context:       context.Background(),
+		doneRequested: make(chan struct{}),
+		allowPanic:    make(chan struct{}),
+	}
 	result := make(chan any, 1)
 	go func() {
 		defer func() { result <- recover() }()
 		_ = budget.acquire(ctx, 4)
 	}()
 	waitForSourceReadBudgetWaiters(t, budget, 1)
+	select {
+	case <-ctx.doneRequested:
+	case <-time.After(time.Second):
+		t.Fatal("acquire did not enter Context.Done")
+	}
+	close(ctx.allowPanic)
 	select {
 	case recovered := <-result:
 		if recovered != "object-stream header parser panic" {
