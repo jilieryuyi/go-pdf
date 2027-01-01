@@ -1747,3 +1747,25 @@ The latest root listing again contains only `debug.log`, with no numbered shards
 ### #1112 validation update
 
 The latest root `debug.log` was enumerated and read in full; it is the only root-level `debug*.log` match. After pulling through `62e912e`, the user ran the uncached `internal/syntax` suite, `go vet ./...`, and `go test ./... -timeout=300s`; all three commands exited 0. The full suite reports all seven packages successful, with some packages served from the Go test cache. The current `main` head `b5f297f` differs from the tested code state only by the subsequent `debug.log` update, so this evidence validates #1112 and the current code. This supersedes the earlier pending-validation note above.
+
+
+
+## 2027-01-01 — Check cancellation before predictor output allocation
+
+A focused content-decoder audit found that both PNG and TIFF predictor paths
+allocated their full output buffer before the first context check in the row
+or copy loop. The decoded filter stage may already be large, and predictor
+decoding holds a second full-size buffer concurrently; cancellation becoming
+observable after filter decoding or predictor-budget admission therefore did
+not prevent this additional allocation.
+
+Added a context checkpoint immediately before the PNG and TIFF output-buffer
+allocations. Added a deterministic regression for both predictor types using a
+pre-canceled context and `testing.AllocsPerRun`, asserting that the call
+returns no output and performs zero allocations.
+
+The focused regression, uncached `internal/content` package suite, and
+`go vet ./...` have not yet been run against these commits. The latest
+user-provided root `debug.log` predates this change and is not validation
+evidence for it.
+
