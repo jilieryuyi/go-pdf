@@ -544,3 +544,24 @@ go test ./internal/syntax -count=1 -timeout=120s
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
+
+
+## 1076 — Release read reservations when the post-I/O context check panics
+
+The read-window helper previously marked its cleanup defer as completed immediately after `ReaderAt` returned. It then called the external context's `Err()` method before returning the lease callback. If that context method panicked, control never transferred the lease to the caller, while the completed flag suppressed deferred cleanup; the read slot, local byte reservation, and external reservation could therefore leak.
+
+Moved the ownership-transfer marker to the return paths that actually hand the release callback to the caller. Until then, the helper's panic cleanup retains responsibility for the lease. Added `TestObjectResolverReadAtWindowContextPanicAfterReaderAtReleasesLease`, which measures the normal context-check count, injects a panic at the post-`ReaderAt` check, and verifies exactly-once external release plus zero local accounting and slots.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowContextPanicAfterReaderAtReleasesLease$' -count=1 -timeout=60s
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
