@@ -22728,7 +22728,7 @@ func TestEstimateNestedStreamSizeIncludesTokenMetadata(t *testing.T) {
 }
 
 func TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction(t *testing.T) {
-	first := []byte("1 0 obj null endobj")
+	first := []byte("1 0 obj null endobj\n")
 	second := []byte("2 0 obj null endobj")
 	data := append(append([]byte(nil), first...), second...)
 	var admitted, released uint64
