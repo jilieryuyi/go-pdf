@@ -135,9 +135,17 @@ func (p *Parser) parse(depth int) (Object, error) {
 		}
 		return Number(tok.Number), nil
 	case TokenName:
-		return Name(append([]byte(nil), tok.Bytes...)), nil
+		decoded, err := copyBytesContext(p.ctx, tok.Bytes)
+		if err != nil {
+			return nil, err
+		}
+		return Name(decoded), nil
 	case TokenLiteralString, TokenHexString:
-		return String(append([]byte(nil), tok.Bytes...)), nil
+		decoded, err := copyBytesContext(p.ctx, tok.Bytes)
+		if err != nil {
+			return nil, err
+		}
+		return String(decoded), nil
 	case TokenArrayStart:
 		out := make(Array, 0)
 		captureKey := ""
@@ -255,6 +263,35 @@ func (p *Parser) parse(depth int) (Object, error) {
 	default:
 		return nil, fmt.Errorf("unsupported token at byte %d", tok.Offset)
 	}
+}
+
+// copyBytesContext duplicates token payloads without making a large
+// attacker-controlled copy an uninterruptible parser operation.
+func copyBytesContext(ctx context.Context, source []byte) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if len(source) == 0 {
+		return []byte{}, nil
+	}
+	result := make([]byte, len(source))
+	const chunkSize = 16 << 10
+	for offset := 0; offset < len(source); offset += chunkSize {
+		if offset > 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
+		end := offset + chunkSize
+		if end > len(source) {
+			end = len(source)
+		}
+		copy(result[offset:end], source[offset:end])
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 // isIntegerTokenContext classifies a numeric token without allowing a long
