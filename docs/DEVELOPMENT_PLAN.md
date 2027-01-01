@@ -1,3 +1,12 @@
+### #1190 — Budget parser object graphs and transfer PAU ownership to Resolver cache
+
+- Every parsed PDF object node now reserves weighted PAU before parsing its value. Name and String payload copies reserve byte units before allocation; dictionary keys reserve their retained string bytes, and Dictionary reserves a header plus one entry before each insertion.
+- Array values now use explicit geometric backing-store growth. The replacement capacity is admitted before allocation, old and new capacities overlap during copying, and the previous reservation is released only after the replacement is installed.
+- Normal indirect objects and compressed object-stream members return their parser allocation lease to the resolver instead of releasing it at the parser return boundary. The resolver combines that lease with the retained-cache release lifecycle; eviction and Close return all retained parser reservations. Parse errors, cancellation, retries, cache rejection, oversized uncached results, and publication failure retain cleanup paths.
+- Added parser accounting tests for arrays, Name/String payloads, dictionary headers/entries, admission rollback, plus resolver tests for normal/compressed cache lifetime and eviction.
+- PAU remains deterministic weighted accounting, not an exact Go heap measurement. Public Parser APIs without an internal lease remain unbudgeted. Objects returned uncached (for example, larger than MaxCachedBytes) release the resolver lease at the cache decision; their subsequent caller-owned lifetime is not tracked by the current API. Source-window detachment copies (ValueToken.Raw, Stream.Data, and retained Stream token metadata) also remain outside this parser object-graph charge.
+- Validation is pending the user's next root `debug*.log` results. Focused normal and Race tests should cover `TestParserObjectGraph`, `TestParserDictionaryEntryAdmissionFailureRollsBack`, and resolver parser-lease lifetime/eviction cases.
+
 ### #1189 — Preserve direct-token capture on rejected or canceled growth
 
 - The supplied root `debug.log` recorded a reproducible failure in `TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice`: the helper returned a nil slice on temporary PAU admission rejection, discarding the caller's still-valid previous capture.
