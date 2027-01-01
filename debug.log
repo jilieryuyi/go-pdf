@@ -6,14 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8fa95482..1137285f  main       -> origin/main
-Updating 8fa95482..1137285f
+   85ad27ae..6f46ecc5  main       -> origin/main
+Updating 85ad27ae..6f46ecc5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md   | 15 +++++++++++++++
- internal/syntax/resolver.go      |  5 ++++-
- internal/syntax/resolver_test.go | 35 +++++++++++++++++++++++++++++++++++
- 4 files changed, 55 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |  2 +-
+ docs/DEVELOPMENT_PLAN_NOTES.md                     | 15 +++++
+ internal/syntax/resolver.go                        | 56 +++++++++++++---
+ internal/syntax/resolver_test.go                   | 78 +++++++++++++++++++---
+ .../source_read_budget_done_panic_race_test.go     | 71 ++++++++++++++++++++
+ 5 files changed, 204 insertions(+), 18 deletions(-)
+ create mode 100644 internal/syntax/source_read_budget_done_panic_race_test.go
 
 ===== exit 0 =====
 
@@ -21,89 +23,36 @@ Fast-forward
 
 ===== exit 0 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicAfterGrantReleasesReservation$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.394s
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestSourceReadBudgetConcurrentGrantCancellationReleasesAllReservations (1.00s)
-    resolver_test.go:2240: queued budget waiters = 0, want 1
---- FAIL: TestSourceReadBudgetCancellationRacingWithGrantReleasesExactlyOnce (1.00s)
-    resolver_test.go:2351: queued budget waiters = 0, want 1
---- FAIL: TestDecodedObjectStreamBudgetCancellationRacingWithGrantReleasesExactlyOnce (1.00s)
-    resolver_test.go:9543: queued budget waiters = 0, want 1
---- FAIL: TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce (1.00s)
-    resolver_test.go:18733: queued budget waiters = 0, want 1
---- FAIL: TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease (1.00s)
-    resolver_test.go:18841: queued budget waiters = 0, want 1
---- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce (32.02s)
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_00 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_01 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_02 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_03 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_04 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_05 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_06 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_07 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_08 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_09 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_10 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_11 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_12 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_13 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_14 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_15 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_16 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_17 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_18 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_19 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_20 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_21 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_22 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_23 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_24 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_25 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_26 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_27 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_28 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_29 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_30 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
-    --- FAIL: TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce/iteration_31 (1.00s)
-        source_read_budget_context_test.go:193: queued budget waiters = 0, want 1
+--- FAIL: TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter (1.00s)
+    resolver_test.go:21841: queued budget waiters = 0, want 1
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	51.943s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.579s
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	10.839s
+ok  	github.com/jilieryuyi/go-pdf/display	0.084s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.240s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.057s
+--- FAIL: TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter (1.00s)
+    resolver_test.go:21841: queued budget waiters = 0, want 1
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.330s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicAfterGrantReleasesReservation$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.317s
 
 ===== exit 0 =====
