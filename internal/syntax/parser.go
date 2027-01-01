@@ -398,7 +398,6 @@ func (p *Parser) parse(depth int) (Object, error) {
 	}
 }
 
-
 const maxParserErrorPreviewBytes = 32
 
 // rawKeywordEquals compares an untrusted token spelling without allocating a
@@ -443,7 +442,6 @@ func copyBytesContext(ctx context.Context, source []byte) ([]byte, error) {
 	}
 	return result, nil
 }
-
 
 // copyStringContext materializes attacker-controlled dictionary keys without
 // making a large byte-to-string conversion an uninterruptible parser operation.

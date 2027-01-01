@@ -6,31 +6,42 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f28e362a..537c4578  main       -> origin/main
-Updating f28e362a..537c4578
+   951c2147..e7f8369b  main       -> origin/main
+Updating 951c2147..e7f8369b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  |  8 ++++++
- internal/syntax/parser_allocation_test.go | 43 +++++++++++++++++++++++++++++++
- 2 files changed, 51 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                  | 15 +++++++
+ internal/syntax/parser.go                 | 72 +++++++++++++++++++++++++++++++
+ internal/syntax/parser_allocation_test.go | 40 +++++++++++++++++
+ 3 files changed, 127 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	17.460s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/parser_allocation_test.go =====
+ok  	github.com/jilieryuyi/go-pdf	12.197s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.426s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.539s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.418s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.362s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/parser.go internal/syntax/parser_allocation_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserLookahead' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.865s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserLookahead' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.571s
 
 ===== exit 0 =====
