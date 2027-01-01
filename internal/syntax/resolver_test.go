@@ -539,6 +539,129 @@ func TestObjectResolverCanceledIndirectLengthProducerDoesNotPoisonActiveWaiter(t
 	}
 }
 
+func TestObjectResolverCanceledIndirectLengthProducerPreservesIndependentWaiters(t *testing.T) {
+	data := []byte("7 0 obj << /Length 8 0 R >> stream\nDATA\nendstream endobj\n8 0 obj 4 endobj")
+	lengthOffset := int64(bytes.Index(data, []byte("8 0 obj")))
+	nestedReadStarted := make(chan struct{})
+	allowNestedRead := make(chan struct{})
+	var readMu sync.Mutex
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readMu.Lock()
+		readCalls++
+		call := readCalls
+		readMu.Unlock()
+		if call == 2 {
+			close(nestedReadStarted)
+			<-allowNestedRead
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	producerCtx := &cancelAfterNestedLengthReadContext{
+		Context:   context.Background(),
+		readCalls: &readCalls,
+		cancelAt:  5,
+	}
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		8: {Kind: XRefInUse, Offset: uint64(lengthOffset), Generation: 0},
+	}}, ResolverOptions{
+		InitialReadBytes: int64(len(data)),
+		MaxObjectBytes:   int64(len(data)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 7}
+	producerDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(producerCtx, ref)
+		producerDone <- resolveErr
+	}()
+	select {
+	case <-nestedReadStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not enter the indirect /Length ReaderAt call")
+	}
+
+	canceledCtx, cancelWaiter := context.WithCancel(context.Background())
+	defer cancelWaiter()
+	canceledWaiter := &resolverWaiterContext{Context: canceledCtx, secondErr: make(chan struct{})}
+	survivingWaiter := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	canceledDone := make(chan error, 1)
+	survivingDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(canceledWaiter, ref)
+		canceledDone <- resolveErr
+	}()
+	go func() {
+		object, resolveErr := resolver.ResolveContext(survivingWaiter, ref)
+		if resolveErr == nil {
+			stream, ok := object.Value.(Stream)
+			if !ok {
+				resolveErr = fmt.Errorf("surviving waiter resolved value %T, want Stream", object.Value)
+			} else if !bytes.Equal(stream.Data, []byte("DATA")) {
+				resolveErr = fmt.Errorf("surviving waiter stream data = %q, want DATA", stream.Data)
+			}
+		}
+		survivingDone <- resolveErr
+	}()
+	for name, joined := range map[string]<-chan struct{}{
+		"canceled waiter": canceledWaiter.secondErr,
+		"surviving waiter": survivingWaiter.secondErr,
+	} {
+		select {
+		case <-joined:
+		case <-time.After(2 * time.Second):
+			t.Fatalf("%s did not join the producer's in-flight resolution", name)
+		}
+	}
+
+	cancelWaiter()
+	select {
+	case err := <-canceledDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("canceled waiter error = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled waiter did not leave the in-flight resolution")
+	}
+
+	close(allowNestedRead)
+	select {
+	case err := <-producerDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled producer did not finish")
+	}
+	select {
+	case err := <-survivingDone:
+		if err != nil {
+			t.Fatalf("surviving waiter was affected by another waiter's cancellation: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("surviving waiter did not retry and resolve the stream")
+	}
+
+	readMu.Lock()
+	gotReadCalls := readCalls
+	readMu.Unlock()
+	if gotReadCalls != 4 {
+		t.Fatalf("ReaderAt calls = %d, want outer and indirect /Length reads for producer and surviving waiter retry", gotReadCalls)
+	}
+	if got := resolver.CachedObjects(); got != 1 {
+		t.Fatalf("cached objects after surviving waiter retry = %d, want 1", got)
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight resolutions after surviving waiter retry = %d, want 0", inflight)
+	}
+}
+
 func TestObjectResolverRejectsIndirectStreamLengthAtInt64FloatBoundary(t *testing.T) {
 	data := []byte("8 0 obj 9223372036854775808 endobj")
 	resolver, err := NewObjectResolver(

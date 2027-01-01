@@ -1,8 +1,14 @@
+### 1032. Preserve surviving waiters when a peer cancels during indirect stream-length resolution
+
+- Extend the indirect `/Length` cancellation scenario to two independent waiters: cancel one while the producer is blocked in the nested source read, then cancel the producer during nested parsing while the other waiter remains active.
+- Verify the canceled waiter exits independently, the surviving waiter retries under its own context and obtains the complete stream, no producer cancellation leaks across callers, and read/cache/in-flight accounting remains balanced.
+- Validation: regression committed to `main`; run its focused test, the syntax package, full repository tests, and vet. Runtime validation is pending.
+
 ### 1031. Verify canceled indirect-length producers do not poison active waiters
 
 - The #1030 integration test proves cancellation inside nested indirect `/Length` parsing returns no partial object and publishes no cache entry, but it does not exercise a concurrent caller already waiting on that same outer reference.
 - Block the nested `/Length` ReaderAt call, attach an active waiter to the in-flight outer-object resolution, then let the producer context cancel during nested parsing. Verify the producer receives `context.Canceled`, the waiter retries under its own context and receives the complete stream, exactly four source reads occur across the canceled attempt and retry, and only the successful result is cached.
-- Validation: regression committed to `main`; run the focused waiter test, the syntax package, full repository tests, and vet. Runtime validation is pending.
+- Validation: the supplied root `debug.log` pulled `ef6daea` and records exit 0 for the focused waiter regression, uncached syntax package tests, uncached full repository tests across all seven packages, and `go vet ./...`. The #1031 regression is runtime-validated at `ef6daea`; the later `7faa6af` commit only adds the log.
 
 ### 1030. Verify cancellation inside indirect stream-length resolution
 
