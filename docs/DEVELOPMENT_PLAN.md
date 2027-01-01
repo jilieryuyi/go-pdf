@@ -47484,3 +47484,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Clarify the intentionally different acquisition-error outcomes: read and decoded-payload reservation failures abort their operations; cache reservation failure only skips cache admission and still returns the parsed object.
 - Document release-panic behavior: resolver-owned resources are returned and shared waiters are unblocked; detached cache release batches attempt every callback before propagating the first panic. No runtime behavior changes.
 - Existing regressions cover lease-plus-error rollback, release panics, retry/publication behavior, and multi-lease cleanup. Validate the API-comment and architecture-documentation changes with the focused syntax suite and vet after pull.
+
+### #1117 — Release page-content decoded leases when Context panics
+
+- `DecodePageContentsContext` invokes the caller's `Context.Err` after a decoded stream lease has been acquired and before the decoded bytes are appended to the page aggregate. A custom Context may panic at this checkpoint; without scoped cleanup, the document's decoded-byte budget remains charged after the operation unwinds.
+- Scope the per-stream decoded lease around the final context checkpoint and aggregation so normal return, cancellation, append failure, and panic all release it before processing another stream.
+- Add a deterministic regression that measures the baseline Context.Err call count, injects a panic at the final post-decode checkpoint, and verifies both decoded-byte accounting and the document task slot return to zero.
+- Runtime validation is pending the next user-provided root `debug*.log`; no local Go test or vet result is claimed.
