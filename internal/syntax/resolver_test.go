@@ -21642,3 +21642,82 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterRead(t *testing.T) {
 		t.Fatalf("resources after reentrant release = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, waiters, queueNil, len(resolver.readSlots))
 	}
 }
+
+
+// TestObjectResolverReadLeaseReleaseCancellationPreventsPublication verifies
+// that cancellation triggered by the external lease release callback is
+// observed after each window attempt has released its lease and before its
+// parsed result is returned.
+func TestObjectResolverReadLeaseReleaseCancellationPreventsPublication(t *testing.T) {
+	t.Run("indirect object", func(t *testing.T) {
+		data := []byte("7 0 obj null endobj")
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		releases := 0
+		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+			ReserveReadBytes: func(int64) (func(), error) {
+				return func() {
+					releases++
+					cancel()
+				}, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		object, err := resolver.readObject(ctx, Reference{ObjectNumber: 7}, 0)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("readObject error = %v, want context.Canceled after lease release", err)
+		}
+		if !reflect.ValueOf(object).IsZero() {
+			t.Fatalf("readObject returned object %#v after release-triggered cancellation", object)
+		}
+		if releases != 1 {
+			t.Fatalf("read lease releases = %d, want 1", releases)
+		}
+		resolver.readBudget.mu.Lock()
+		used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+		resolver.readBudget.mu.Unlock()
+		if used != 0 || waiters != 0 || len(resolver.readSlots) != 0 {
+			t.Fatalf("read resources after cancellation = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(resolver.readSlots))
+		}
+	})
+
+	t.Run("indirect stream length", func(t *testing.T) {
+		data := []byte("8 0 obj 4 endobj")
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		releases := 0
+		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+			8: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		}}, ResolverOptions{
+			ReserveReadBytes: func(int64) (func(), error) {
+				return func() {
+					releases++
+					cancel()
+				}, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		number, err := resolver.resolveStreamLengthContext(ctx, Reference{ObjectNumber: 8})
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("resolveStreamLengthContext error = %v, want context.Canceled after lease release", err)
+		}
+		if number != 0 {
+			t.Fatalf("resolveStreamLengthContext returned %v after release-triggered cancellation, want zero", number)
+		}
+		if releases != 1 {
+			t.Fatalf("read lease releases = %d, want 1", releases)
+		}
+		resolver.readBudget.mu.Lock()
+		used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+		resolver.readBudget.mu.Unlock()
+		if used != 0 || waiters != 0 || len(resolver.readSlots) != 0 {
+			t.Fatalf("read resources after cancellation = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(resolver.readSlots))
+		}
+	})
+}
