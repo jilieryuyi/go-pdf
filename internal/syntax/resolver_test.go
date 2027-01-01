@@ -845,6 +845,29 @@ func TestObjectResolverProgressiveWindowReaderAtPanicPreservesPanicAndReleasesLe
 	}
 }
 
+func TestObjectResolverReleasesTransientParserAllocationReservationsAfterDetachment(t *testing.T) {
+	data := []byte("7 0 obj (abcdefghijklmnopqrstuvwxyz0123456789) endobj")
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil { t.Fatal(err) }
+	object, err := resolver.Resolve(Reference{ObjectNumber: 7})
+	if err != nil { t.Fatal(err) }
+	if got, ok := object.Value.(String); !ok || string(got) != "abcdefghijklmnopqrstuvwxyz0123456789" {
+		t.Fatalf("resolved value = %#v, want decoded String", object.Value)
+	}
+	if admitted == 0 { t.Fatal("resolver did not reserve transient parser allocations") }
+	if released != admitted {
+		t.Fatalf("released parser allocation units = %d, admitted = %d", released, admitted)
+	}
+}
+
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
 	data := []byte("7 2 obj\n<< /Type /Example /Value 42 >>\nendobj\n")
 	xref := XRefTable{Entries: map[uint32]XRefEntry{
