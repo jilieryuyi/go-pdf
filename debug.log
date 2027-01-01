@@ -6,36 +6,64 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5c3336b4..cc75ce5e  main       -> origin/main
-Updating 5c3336b4..cc75ce5e
+   95f19268..d5fba6ce  main       -> origin/main
+Updating 95f19268..d5fba6ce
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 14 ++++++++
- internal/syntax/resolver_test.go | 71 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 85 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 14 +++++++
+ internal/syntax/resolver.go      |  9 ++++
+ internal/syntax/resolver_test.go | 88 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 111 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.240s
+--- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation (0.00s)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/decode_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = decode object stream 1: open object stream FlateDecode: zlib: invalid header, want context.Canceled at outer stage-error boundary (checks=14, cancelAt=15, baseline=14)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/header_index_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = index object stream 1 header: invalid object stream member number at index 0, want context.Canceled at outer stage-error boundary (checks=27, cancelAt=28, baseline=27)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/member_parse_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = read compressed object 2 from object stream 1: parse compressed object 2: unexpected keyword "?" at byte 0, want context.Canceled at outer stage-error boundary (checks=38, cancelAt=39, baseline=38)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.969s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	10.419s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.493s
+--- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation (0.00s)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/decode_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = decode object stream 1: open object stream FlateDecode: zlib: invalid header, want context.Canceled at outer stage-error boundary (checks=14, cancelAt=15, baseline=14)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/header_index_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = index object stream 1 header: invalid object stream member number at index 0, want context.Canceled at outer stage-error boundary (checks=27, cancelAt=28, baseline=27)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/member_parse_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = read compressed object 2 from object stream 1: parse compressed object 2: unexpected keyword "?" at byte 0, want context.Canceled at outer stage-error boundary (checks=38, cancelAt=39, baseline=38)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.097s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedStageErrorsPreferLateCancellation$' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation (0.00s)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/decode_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = decode object stream 1: open object stream FlateDecode: zlib: invalid header, want context.Canceled at outer stage-error boundary (checks=14, cancelAt=15, baseline=14)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/header_index_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = index object stream 1 header: invalid object stream member number at index 0, want context.Canceled at outer stage-error boundary (checks=27, cancelAt=28, baseline=27)
+    --- FAIL: TestObjectResolverCompressedStageErrorsPreferLateCancellation/member_parse_error (0.00s)
+        resolver_test.go:22629: readCompressedObject error = read compressed object 2 from object stream 1: parse compressed object 2: unexpected keyword "?" at byte 0, want context.Canceled at outer stage-error boundary (checks=38, cancelAt=39, baseline=38)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
