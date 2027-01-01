@@ -1326,3 +1326,22 @@ Reviewed the exact `acquireDecodedObjectStream` ordering. The producer installs 
 The release callback is deliberately different. It is invoked after the final lease has detached the call and the resolver-local decoded-byte budget has been returned, outside the resolver mutex; the existing same-key reacquisition regression demonstrates that this callback may re-enter safely. Closing the resolver from the acquisition callback remains allowed for already-admitted work.
 
 Clarified these boundaries in the exported `ResolverOptions` field comments and `docs/ARCHITECTURE.md`, and recorded the follow-up in `docs/DEVELOPMENT_PLAN.md`. No runtime behavior or tests changed. The current user's log validates the preceding `4f7fab58` baseline only; these documentation commits require the focused syntax tests and vet to be rerun after pull. No local Go test or vet command was executed in this session.
+
+## 1115 — Define source-read reservation callback reentrancy
+
+The `ReserveReadBytes` acquisition callback executes while the resolver owns a
+read slot and local aggregate read-byte reservation. Synchronously resolving
+through the same resolver from that callback can block on either resource held
+by the outer operation, so the callback contract now explicitly prohibits
+same-resolver `Resolve` and `ResolveContext` calls. The callback remains free
+to inspect resolver state or call `Close`.
+
+The returned release callback runs after local read capacity and the read slot
+have been returned, outside the resolver mutex, and may re-enter resolver
+methods. This matches the release-side ownership ordering used by the decoded
+object-stream and cache reservation paths.
+
+This is a documentation-only clarification. The latest supplied root
+`debug.log` validates `270d7cfc`, while current `main` is at the log-only
+commit `68aef912`; these documentation updates still require user-side
+validation after pull.
