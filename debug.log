@@ -6,14 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   2e087e99..3d467b83  main       -> origin/main
-Updating 2e087e99..3d467b83
+   8cbaefb0..63bfc30d  main       -> origin/main
+Updating 8cbaefb0..63bfc30d
 Fast-forward
- docs/ARCHITECTURE.md                            |  4 ++
- docs/DEVELOPMENT_PLAN.md                        |  9 ++-
- internal/syntax/indirect_object_context_test.go | 81 +++++++++++++++++++++++++
- internal/syntax/parser.go                       |  5 ++
- 4 files changed, 98 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md              |  8 +++++-
+ internal/syntax/object_stream.go      |  6 ++++
+ internal/syntax/object_stream_test.go | 53 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 66 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,22 +21,37 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.317s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.295s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	9.786s
+ok  	github.com/jilieryuyi/go-pdf	10.521s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.208s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.211s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseIndirectObjectContextChecksCancellationBeforeReturningObject$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.077s
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadObjectStreamBoundedChecksCancellationAfterGrowthCopy$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.068s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	8.234s
+ok  	github.com/jilieryuyi/go-pdf/display	0.098s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.067s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.257s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.083s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.082s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.359s
 
 ===== exit 0 =====
