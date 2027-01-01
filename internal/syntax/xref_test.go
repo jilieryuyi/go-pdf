@@ -956,7 +956,6 @@ func TestParseXRefStreamBoundsDecodedBytesToDeclaredRecords(t *testing.T) {
 	}
 }
 
-
 func TestParseXRefContextRejectsCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -1018,7 +1017,6 @@ func TestXRefContextReaderStopsAfterCancellation(t *testing.T) {
 		t.Fatalf("Read() = (%d, %v), want (0, context.Canceled)", n, err)
 	}
 }
-
 
 type cancelAfterReadReader struct {
 	reader io.Reader
