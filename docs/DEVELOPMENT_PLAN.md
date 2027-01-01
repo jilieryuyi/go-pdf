@@ -1,3 +1,12 @@
+### #1176 — Add idempotent early-release handles to PAU reservations
+
+- Added `acquireTemporary`, which returns an idempotent release handle while retaining that same handle under the owning lease as a final cleanup fallback. A caller can therefore release an old backing-store reservation after a successful replacement without relinquishing cleanup ownership for the rest of the parse.
+- Kept `acquire` as the existing compatibility helper; it delegates to `acquireTemporary` and intentionally retains the reservation until lease Release.
+- Added tests for early release, repeated release, final lease cleanup, and a callback that returns both a reservation and an error whose release panics. Earlier reservations must still be rolled back.
+- This adds the lifetime primitive required for old/new backing-store overlap but does not yet wire Lexer or Parser allocations to it. The lease owner must continue to cover the returned token/object lifetime; releasing a parse lease at a public API return would under-account retained objects.
+- Validation requested: `go test ./internal/syntax -run '^TestParserAllocation(TemporaryReservation|Lease)' -count=1` and `go test -race ./internal/syntax -run '^TestParserAllocation' -count=1`. Awaiting the next user-provided root debug log.
+- Next: build an internal leased parse-result boundary so resolver-owned callers can retain PAU through cache admission/publication while public APIs preserve their current signatures. Then charge Lexer decoded-buffer initial allocation and growth through the same transient lease; do not release the lease while returned Name/String/object data remains owned by the result.
+
 ### #1175 — Add checked PAU slice-growth planning and overlap accounting
 
 - Added a pure capacity planner for bounded geometric growth. It rejects negative/inconsistent bounds and requests beyond the configured maximum, clamps the final growth step to the maximum, and performs no allocation itself.
