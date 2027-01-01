@@ -151,7 +151,14 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 		}
 	}
 	if int64(len(current)) > maxOutputBytes { return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", maxOutputBytes) }
-	if err := ctx.Err(); err != nil { if currentRelease != nil { currentRelease() }; return nil, nil, err }
+	if err := ctx.Err(); err != nil {
+		if currentRelease != nil {
+			release := currentRelease
+			currentRelease = nil
+			release()
+		}
+		return nil, nil, err
+	}
 	result, release := current, currentRelease
 	currentRelease = nil
 	keepFinalLease = true

@@ -1084,3 +1084,25 @@ func TestDecodeWithBudgetLeaseContextReleasesASCIIStageLeaseWhenContextPanics(t 
 		})
 	}
 }
+
+
+func TestDecodeWithBudgetLeaseContextReleasesFinalFilterLeaseOnceOnCancellation(t *testing.T) {
+	input := []byte("414243>")
+	baseline := &countErrContext{Context: context.Background()}
+	_, _, baselineErr := DecodeWithBudgetLeaseContext(baseline, input, []Filter{{Name: "ASCIIHexDecode"}}, 64, nil)
+	if baselineErr != nil { t.Fatalf("baseline decode error = %v", baselineErr) }
+	if baseline.calls < 2 { t.Fatalf("baseline Context.Err calls = %d, want at least 2", baseline.calls) }
+
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: baseline.calls - 1}
+	var used int64
+	releases := 0
+	reserve := func(size int64) (func(), error) {
+		used += size
+		return func() { releases++; used -= size }, nil
+	}
+	decoded, release, err := DecodeWithBudgetLeaseContext(ctx, input, []Filter{{Name: "ASCIIHexDecode"}}, 64, reserve)
+	if !errors.Is(err, context.Canceled) { t.Fatalf("decode error = %v, want context.Canceled", err) }
+	if decoded != nil || release != nil { t.Fatal("canceled decode returned decoded bytes or a final lease") }
+	if used != 0 { t.Fatalf("decoded-byte usage after final cancellation = %d, want 0", used) }
+	if releases != 1 { t.Fatalf("final filter lease release calls = %d, want exactly 1", releases) }
+}

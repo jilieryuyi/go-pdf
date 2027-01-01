@@ -1530,3 +1530,23 @@ Corrected the fixture to allow `baseline.calls - 1` successful checks, making
 cancellation observable at the final post-close checkpoint. This is a test
 fixture correction; the production cancellation precedence and lease guard are
 unchanged. Runtime confirmation requires the next fresh root `debug*.log` run.
+
+
+## 2027-01-01 — Detach final content-filter lease before cancellation cleanup
+
+The final caller-context checkpoint in the filtered content decoder explicitly
+called the current decoded-buffer release callback on cancellation, but left
+the callback in the outer deferred cleanup slot. Returning then caused the
+defer to invoke the same callback again. This could underflow a byte-budget
+counter or duplicate any external release side effect.
+
+Changed the cancellation branch to move the callback to a local variable and
+clear `currentRelease` before invoking it. Added an ASCIIHex regression that
+measures the successful baseline Context.Err count and injects cancellation
+at the final checkpoint, asserting cancellation is returned, no decoded
+result/lease escapes, usage returns to zero, and release runs exactly once.
+
+The supplied root `debug.log` validates commit `a9fddecb` for the focused
+Flate/ASCII regressions, the uncached `internal/content` suite, and
+`go vet ./...`. It does not include this new final-lease regression or the
+current `f0b18283` main tip. No local Go test is claimed for this change.

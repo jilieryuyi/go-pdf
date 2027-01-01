@@ -47533,3 +47533,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Consolidate both branches through a shared context-aware reserved-buffer helper. The helper releases its reservation on decoder error or panic and transfers ownership only after successful decoding.
 - Add table-driven ASCIIHex and ASCII85 regressions that inject a panic at the first Context.Err checkpoint after reservation and verify exactly-once release and zero remaining decoded-byte usage.
 - Runtime validation is pending fresh user-provided root debug*.log results. No local Go test or vet result is claimed.
+
+
+### #1123 — Detach final content-filter lease before cancellation cleanup
+
+- The filtered decoder's final context checkpoint explicitly invoked `currentRelease()` on cancellation but left the callback installed in the outer deferred cleanup guard. Returning from that branch therefore invoked the same release callback a second time.
+- Detach the final lease from `currentRelease` before invoking external release code. This preserves exactly-once semantics even if the release callback panics while cancellation is being returned.
+- Add a deterministic ASCIIHex regression that measures the successful baseline Context.Err count, injects cancellation at the final checkpoint, and verifies the decoded-byte reservation is returned exactly once.
+- Validation is pending a fresh root `debug*.log` run for this commit.
