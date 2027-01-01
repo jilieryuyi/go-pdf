@@ -21581,3 +21581,64 @@ func TestObjectResolverReadAtWindowNonblockingAdmissionPreservesQueuedWaiter(t *
 		t.Fatalf("final budget = (%d bytes, %d waiters), want (0, 0)", used, queued)
 	}
 }
+
+
+// TestObjectResolverReadLeaseReleaseCallbackCanReenterRead verifies that local
+// read capacity is returned before the parent release callback runs. The
+// callback performs another read with a one-slot, one-window resolver; this
+// would deadlock if the outer lease still held either local reservation.
+func TestObjectResolverReadLeaseReleaseCallbackCanReenterRead(t *testing.T) {
+	data := []byte("data")
+	var resolver *ObjectResolver
+	reserveCalls, releaseCalls, readCalls := 0, 0, 0
+	resolver, err := NewObjectResolver(callbackReaderAt(func(p []byte, _ int64) (int, error) {
+		readCalls++
+		return copy(p, data), nil
+	}), int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       int64(len(data)),
+		MaxObjectBytes:         int64(len(data)),
+		MaxConcurrentReadBytes: int64(len(data)),
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			reserveCalls++
+			return func() {
+				releaseCalls++
+				if releaseCalls != 1 {
+					return
+				}
+				_, n, nestedErr, nestedRelease := resolver.readAtWindowContext(context.Background(), int64(len(data)), 0, true)
+				if nestedErr != nil {
+					t.Errorf("nested read error = %v", nestedErr)
+					return
+				}
+				if n != len(data) {
+					t.Errorf("nested read count = %d, want %d", n, len(data))
+				}
+				nestedRelease()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, n, readErr, release := resolver.readAtWindowContext(context.Background(), int64(len(data)), 0, true)
+	if readErr != nil {
+		t.Fatalf("outer read error = %v", readErr)
+	}
+	if n != len(data) {
+		t.Fatalf("outer read count = %d, want %d", n, len(data))
+	}
+	release()
+
+	if reserveCalls != 2 || releaseCalls != 2 || readCalls != 2 {
+		t.Fatalf("callback counts = reserve %d, release %d, ReaderAt %d; want 2/2/2", reserveCalls, releaseCalls, readCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+	queueNil := resolver.readBudget.waiters == nil
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 || !queueNil || len(resolver.readSlots) != 0 {
+		t.Fatalf("resources after reentrant release = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, waiters, queueNil, len(resolver.readSlots))
+	}
+}
