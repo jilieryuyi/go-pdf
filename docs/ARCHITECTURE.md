@@ -3556,3 +3556,8 @@ The context-aware indirect-object parser checks the caller context after consumi
 ### Shared decoded object-stream waiter panic cleanup
 
 A waiter increments the shared decoded-stream consumer count before invoking its caller-provided Context methods. The waiter owns an idempotent lease until a successful decoded payload is returned. If `Context.Done()` or a result-delivery `Context.Err()` panics, stack unwinding returns that lease without masking the original panic. This prevents abandoned waiters from retaining decoded payload memory or parent and resolver byte-budget reservations.
+
+
+### Object-stream header budget admission ownership
+
+The header builder owns an aggregate header reservation only after the budget admission call returns successfully. The budget helper is responsible for rolling back a grant if a caller Context method panics during its post-grant checkpoint; the builder must not treat a requested-but-unreturned reservation as owned or release it twice. Panic cleanup must also clear the shared build marker so waiting consumers can retry.
