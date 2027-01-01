@@ -22038,3 +22038,88 @@ func TestObjectResolverReadAtWindowBudgetRejectionPrefersLateCancellation(t *tes
 	}
 	budget.release(4)
 }
+
+
+// sourceBudgetLockCheckingContext detects Context.Err calls made while the
+// source budget mutex is held and can cancel at a selected checkpoint.
+type sourceBudgetLockCheckingContext struct {
+	context.Context
+	mu       *sync.Mutex
+	checks   int
+	cancelAt int
+}
+
+func (c *sourceBudgetLockCheckingContext) Err() error {
+	c.checks++
+	if c.checks > 1 {
+		if !c.mu.TryLock() {
+			return errors.New("Context.Err called while source read budget mutex is held")
+		}
+		c.mu.Unlock()
+	}
+	if c.cancelAt != 0 && c.checks == c.cancelAt {
+		return context.Canceled
+	}
+	return c.Context.Err()
+}
+
+// TestSourceReadBudgetChecksContextOutsideMutex verifies both immediate
+// admission paths invoke caller-provided Context methods only after unlocking.
+func TestSourceReadBudgetChecksContextOutsideMutex(t *testing.T) {
+	for _, acquire := range []struct {
+		name string
+		fn   func(*sourceReadBudget, context.Context, int64) error
+	}{
+		{name: "tryAcquire", fn: func(b *sourceReadBudget, ctx context.Context, size int64) error {
+			return b.tryAcquire(ctx, size)
+		}},
+		{name: "acquire", fn: func(b *sourceReadBudget, ctx context.Context, size int64) error {
+			return b.acquire(ctx, size)
+		}},
+	} {
+		t.Run(acquire.name, func(t *testing.T) {
+			budget := newSourceReadBudget(8)
+			ctx := &sourceBudgetLockCheckingContext{Context: context.Background(), mu: &budget.mu}
+			if err := acquire.fn(budget, ctx, 4); err != nil {
+				t.Fatalf("admission error = %v, want nil", err)
+			}
+			budget.mu.Lock()
+			used := budget.used
+			budget.mu.Unlock()
+			if used != 4 {
+				t.Fatalf("reserved bytes = %d, want 4", used)
+			}
+			budget.release(4)
+		})
+	}
+}
+
+// TestSourceReadBudgetRollsBackGrantOnPostAdmissionCancellation verifies a
+// cancellation observed after immediate admission returns the reservation.
+func TestSourceReadBudgetRollsBackGrantOnPostAdmissionCancellation(t *testing.T) {
+	for _, acquire := range []struct {
+		name string
+		fn   func(*sourceReadBudget, context.Context, int64) error
+	}{
+		{name: "tryAcquire", fn: func(b *sourceReadBudget, ctx context.Context, size int64) error {
+			return b.tryAcquire(ctx, size)
+		}},
+		{name: "acquire", fn: func(b *sourceReadBudget, ctx context.Context, size int64) error {
+			return b.acquire(ctx, size)
+		}},
+	} {
+		t.Run(acquire.name, func(t *testing.T) {
+			budget := newSourceReadBudget(8)
+			ctx := &sourceBudgetLockCheckingContext{Context: context.Background(), mu: &budget.mu, cancelAt: 2}
+			if err := acquire.fn(budget, ctx, 4); !errors.Is(err, context.Canceled) {
+				t.Fatalf("admission error = %v, want context.Canceled", err)
+			}
+			budget.mu.Lock()
+			used, waiters := budget.used, len(budget.waiters)
+			budget.mu.Unlock()
+			if used != 0 || waiters != 0 {
+				t.Fatalf("budget after canceled grant = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+			}
+		})
+	}
+}
