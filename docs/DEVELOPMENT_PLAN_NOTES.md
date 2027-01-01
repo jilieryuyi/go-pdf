@@ -1046,3 +1046,21 @@ The follow-up also adds `TestSourceReadBudgetAcquirePostAdmissionContextPanicRem
 
 
 Budget rejection checkpoints retain any cancellation error observed at the first post-lock check while performing the final boundary recheck, so even a non-sticky custom Context cannot have an observed cancellation discarded.
+
+## #1104 — Validation complete
+
+The latest user-provided root `debug.log` pulled the corrected source-budget implementation through `7b035c45`. It records successful, non-cached execution of the focused `TestSourceReadBudget` suite, the complete `internal/syntax` package, and the full seven-package repository suite, followed by a successful `go vet ./...`. This validates the lock-safe Context checks, immediate and queued post-admission cancellation rollback, preservation of observed cancellation at budget-error boundaries, and the queued post-admission Context panic cleanup regression. The earlier failed #1104 run against `a72bab18` remains documented above and is superseded by this successful run.
+
+## #1105 — Cover a queued-waiter Context panic racing with a concurrent grant
+
+The existing #1104 panic regression verifies cleanup when a queued waiter's post-admission `Context.Err()` panics while the waiter is still queued. A separate post-grant panic regression covers the later `Err()` checkpoint after the waiter has been granted. The narrow race between those checkpoints was not directly exercised: while the post-admission `Err()` callback is executing outside the budget mutex, a concurrent release can grant the waiter before that callback panics.
+
+Add a deterministic gated-context regression. Hold the full budget, enqueue the waiter, block its post-admission `Err()` callback, release the original reservation so the waiter is granted, then allow the callback to panic. Assert panic propagation, exactly-once rollback of the concurrently granted reservation, an empty waiter queue, zero retained bytes, and successful subsequent admission. This is test-only; the existing cleanup helper already checks the waiter's granted state under the mutex and returns the reservation when necessary.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestSourceReadBudgetAcquirePostAdmissionPanicAfterConcurrentGrantReleasesReservation$' -count=1 -timeout=30s
+```
+
+Then run the `TestSourceReadBudget` focused suite and the uncached syntax package. The full repository suite and `go vet ./...` are recommended after the focused checks because this test exercises shared budget synchronization used by object and object-stream reads. Runtime validation is pending a fresh user-provided root `debug*.log` run against the test commit.
