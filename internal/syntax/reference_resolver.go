@@ -189,6 +189,12 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		resolved, err := r.objects.ResolveContext(ctx, value)
 		if err != nil {
 			delete(state.active, value)
+			// A resolver diagnostic may have been produced just before caller
+			// cancellation became observable. Preserve cancellation precedence
+			// at the boundary where the lookup error leaves this traversal.
+			if contextErr := ctx.Err(); contextErr != nil {
+				return nil, contextErr
+			}
 			return nil, fmt.Errorf("resolve object %d generation %d: %w", value.ObjectNumber, value.Generation, err)
 		}
 		if err := ctx.Err(); err != nil {
