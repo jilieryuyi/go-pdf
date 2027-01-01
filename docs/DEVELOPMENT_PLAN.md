@@ -1,3 +1,12 @@
+### #1175 — Add checked PAU slice-growth planning and overlap accounting
+
+- Added a pure capacity planner for bounded geometric growth. It rejects negative/inconsistent bounds and requests beyond the configured maximum, clamps the final growth step to the maximum, and performs no allocation itself.
+- Added a peak-charge helper that computes the simultaneous old-plus-new backing-store PAU reservation with checked multiplication and addition. Callers must reserve this peak before allocating the replacement and release the old-capacity portion only after installing the replacement.
+- Added table-driven boundary tests for initial/geometric/clamped/no-op growth and invalid bounds, plus tests proving both backing stores are included and arithmetic overflow returns ErrResourceLimit.
+- This is planning/accounting infrastructure only; Lexer/Parser allocation sites are not yet wired to a lease. No production allocation is claimed to be budgeted by these helpers until each site reserves before allocation and releases old capacity after ownership transfer.
+- Validation requested: `go test ./internal/syntax -run '^TestParserAllocation(CapacityPlanning|GrowthPeakIncludesBothBackingStores)$' -count=1` and `go test -race ./internal/syntax -run '^TestParserAllocation' -count=1`. Runtime execution is pending the user's next debug log.
+- Next: add a lease-level growth helper/test that reserves new capacity while retaining old capacity, then wire the first real allocation site (Lexer decoded buffers) through an internal leased lexer constructor without changing public APIs. Continue to keep ordinary and compressed Resolver lease handoff separate until the transient owner is explicit.
+
 ### #1174 — Cover parser PAU release racing an in-flight admission
 
 - Added a deterministic concurrency regression for the lease lifecycle: an admission callback is paused after it begins, the owner releases the lease, and the callback then returns a reservation. The late reservation must be released exactly once and the in-flight acquire must report failure.
