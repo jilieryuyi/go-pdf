@@ -789,6 +789,11 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		}
 		if n == 0 {
 			releaseRead()
+			// A zero-byte read is an error result too; recheck after releasing
+			// the read-window lease so cancellation wins over I/O diagnostics.
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			if readErr != nil {
 				return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr)
 			}
@@ -836,12 +841,21 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			return number, nil
 		}
 		if readErr != nil && readErr != io.EOF {
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr)
 		}
 		if n < int(window) && readErr == io.EOF {
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr)
 		}
 		if window >= r.opts.MaxObjectBytes || window >= remaining {
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			return 0, fmt.Errorf("parse stream length object %d within %d-byte limit: %w", ref.ObjectNumber, window, parseErr)
 		}
 		next := window * 2
@@ -852,6 +866,9 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			next = remaining
 		}
 		if next <= window {
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr)
 		}
 		window = next
