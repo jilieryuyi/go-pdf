@@ -1,9 +1,16 @@
+### 1138. Make numeric-token validation cancellation-aware
+
+- Numeric token scanning already checked cancellation periodically while finding token boundaries, but the subsequent PDF-number classification and underflow validation rescanned the complete token without context checkpoints. A near-limit numeric token could therefore keep the parser busy after cancellation became observable.
+- Replace the non-context numeric classifier and non-zero-digit scan with context-aware versions that poll at 1 KiB intervals. Check cancellation immediately before and after strconv.ParseFloat, including its byte-to-string conversion; preserve existing finite-range and underflow rejection behavior.
+- Add deterministic regressions that cancel during both long numeric classification and the underflow non-zero scan.
+- Runtime validation pending the focused numeric cancellation tests and uncached internal/syntax package tests with the project Go 1.26 toolchain.
+
 ### 1137. Check cancellation before copying content operator names
 
 - Content-stream keyword handling converted every keyword token to a Go string before classification. For ordinary operators, that string is retained in Operation.Name, so a near-limit keyword could trigger a large allocation even when cancellation was already observable. Additional keyword comparisons in nested values and inline-image handling also performed unnecessary byte-to-string conversions.
 - Classify fixed keywords and inline-image filter names with byte comparisons. Route the retained operator-name conversion through contentTokenStringContext, checking immediately before and after the indivisible byte-to-string copy. Reuse the same helper for dictionary-key copies.
 - Add deterministic tests for zero allocations when cancellation precedes a large operator-name copy and cancellation immediately after the copy.
-- Runtime validation pending the focused operator-name cancellation test, uncached internal/content suite, and go vet with the project Go 1.26 toolchain.
+- Validation: the supplied root debug.log records the focused operator-name cancellation test passing (0.859s), `go test ./internal/content -count=1 -timeout=180s` passing (0.859s), `go test ./... -timeout=300s` exiting 0, and `go vet ./...` exiting 0. The log pulled commit 77dba27e.
 
 ### 1136. Check cancellation before copying dictionary key strings
 
