@@ -20230,7 +20230,7 @@ func TestObjectResolverCompressedMetadataValidationPrefersCancellation(t *testin
 		Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
 	})
 	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("readCompressedObject error = %v, want context.Canceled after metadata validation", err)
+		t.Fatalf("readCompressedObject error = %v, want context.Canceled after metadata validation (Err checks=%d, cancelAt=%d, baseline checks=%d)", err, canceledCtx.checks, canceledCtx.cancelAt, baselineCtx.checks)
 	}
 	if !reflect.ValueOf(object).IsZero() {
 		t.Fatalf("readCompressedObject returned %#v after cancellation, want zero object", object)
