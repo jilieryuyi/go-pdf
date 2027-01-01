@@ -302,11 +302,11 @@ func TestParseXRefStreamRejectsShortFlateDecodedPayload(t *testing.T) {
 	}
 	encoded := compressed.Bytes()
 	src := []byte(fmt.Sprintf(
-		"4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\\n",
+		"4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\n",
 		len(encoded),
 	))
 	src = append(src, encoded...)
-	src = append(src, []byte("\\nendstream endobj")...)
+	src = append(src, []byte("\nendstream endobj")...)
 	_, err := ParseXRefStream(src, XRefOptions{})
 	if err == nil || !strings.Contains(err.Error(), "xref stream data length mismatch") {
 		t.Fatalf("ParseXRefStream() error = %v, want decoded data length mismatch", err)
