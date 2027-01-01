@@ -6,16 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   85ad27ae..6f46ecc5  main       -> origin/main
-Updating 85ad27ae..6f46ecc5
+   a9bdfcdb..0ef56caa  main       -> origin/main
+Updating a9bdfcdb..0ef56caa
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md                     | 15 +++++
- internal/syntax/resolver.go                        | 56 +++++++++++++---
- internal/syntax/resolver_test.go                   | 78 +++++++++++++++++++---
- .../source_read_budget_done_panic_race_test.go     | 71 ++++++++++++++++++++
- 5 files changed, 204 insertions(+), 18 deletions(-)
- create mode 100644 internal/syntax/source_read_budget_done_panic_race_test.go
+ docs/DEVELOPMENT_PLAN.md         |  2 +-
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 13 +++++++++++++
+ internal/syntax/resolver_test.go | 18 ++++++++++++++++--
+ 3 files changed, 30 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -23,36 +20,39 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicAfterGrantReleasesReservation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.394s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.648s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	8.159s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.311s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.070s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter (1.00s)
-    resolver_test.go:21841: queued budget waiters = 0, want 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.579s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.840s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.839s
-ok  	github.com/jilieryuyi/go-pdf/display	0.084s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.240s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.057s
---- FAIL: TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter (1.00s)
-    resolver_test.go:21841: queued budget waiters = 0, want 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.330s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicAfterGrantReleasesReservation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.317s
+ok  	github.com/jilieryuyi/go-pdf	8.344s
+ok  	github.com/jilieryuyi/go-pdf/display	0.114s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.090s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.286s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.107s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.090s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.273s
 
 ===== exit 0 =====
