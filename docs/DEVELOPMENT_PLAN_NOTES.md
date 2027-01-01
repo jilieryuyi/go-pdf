@@ -1430,3 +1430,25 @@ The supplied root `debug.log` validates the preceding unfiltered-buffer fix
 through `cca31653`; it does not validate this predictor cleanup change. The
 focused regression, content package tests, and vet require a fresh user-side
 run. No local Go test or vet command was executed in this session.
+
+
+## 2027-01-01 — Guard RunLength and streaming decoder leases on panic
+
+Continued the decoded-buffer ownership audit beyond predictor processing.
+Both `decodeRunLengthWithBudgetContext` and
+`readBoundedWithBudgetContext` acquired reservations and then invoked
+caller-provided `Context.Err` while producing their output. Their cleanup was
+written on returned-error paths, so a panic at a context checkpoint skipped
+release and leaked the corresponding decoded-byte budget.
+
+Added deferred cleanup guards to both helpers. The guards transfer ownership
+only on successful return of the completed decoded buffer; the bounded reader
+continues to clear its release slot during explicit cleanup, keeping the
+existing cancellation/error paths safe. Added deterministic RunLength and
+Flate regressions that panic immediately after reservation and assert that
+usage returns to zero.
+
+The supplied root `debug.log` validates the previous `cca31653` baseline, not
+the predictor, RunLength, or streaming-reader changes made in this session.
+Focused tests, the content package suite, and vet remain pending fresh
+user-provided logs. No local Go test or vet command was executed.
