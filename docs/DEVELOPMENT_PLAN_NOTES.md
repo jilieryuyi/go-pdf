@@ -681,3 +681,31 @@ go test ./... -count=1 -timeout=300s
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
+
+
+## #1084 validation update
+
+The supplied root `debug.log` was read in full. It records a pull from `3250abac` to `08bbda93`, then exit 0 for the focused `TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics` regression, `go vet ./...`, the uncached syntax package suite, and the uncached full repository suite across all seven packages. This validates #1084 at `08bbda93539c67e3096056e16acf339514fc0ff9`.
+
+## #1085 — Never invoke caller Context methods while holding the resolver mutex
+
+A further audit of `resolveContextAttempt` found three calls to caller-provided `Context.Err()` while `r.mu` was held: the second admission check, the cache-hit publication check, and the final cache/in-flight publication check. A custom Context is arbitrary caller code and may panic. A panic during admission or cache-hit handling left `r.mu` locked; a panic during final publication was worse because the existing producer panic-recovery defer attempted to reacquire the same mutex, deadlocking recovery itself.
+
+Changed the admission path to rely on its initial cancellation check before taking `r.mu`. Cache-hit handling now moves the LRU entry and unlocks before checking the caller context. Final publication observes the context immediately before taking `r.mu`, then performs only internal state changes while locked. This removes all caller-provided Context method calls from the resolver mutex critical sections.
+
+Added `TestResolveContextUnlocksResolverWhenContextErrPanicsDuringAdmission` to inject a panic at the former second admission check and prove a later resolve can proceed. Added `TestResolveContextUnlocksResolverWhenContextErrPanicsDuringPublication` to inject a panic after cache reservation, verify the original panic propagates through producer cleanup, and prove `Close` can acquire the resolver mutex afterward.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringPublication)$' -count=1 -timeout=60s
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+go test ./... -count=1 -timeout=300s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
