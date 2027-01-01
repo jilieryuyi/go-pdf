@@ -1,3 +1,11 @@
+### #1179 — Charge Parser lookahead backing storage through PAU
+
+- Replaced implicit slice growth of Parser.buf with a bounded, explicit capacity-growth path. The two-token maximum matches the parser's current peek(0)/peek(1) lookahead requirement and rejects out-of-range internal requests as ErrResourceLimit.
+- The parser reserves the new Token-slot capacity before allocating the replacement, keeps the old reservation live during allocation/copy, swaps the backing array, and only then releases the old reservation. The lease retains each idempotent release handle as a cleanup fallback.
+- Added an internal constructor that accepts an existing transient PAU lease without changing public parser APIs. Public constructors continue to use a nil/no-op admission source; this step establishes a real allocation-site hook but does not claim Resolver or public parsing is budgeted until an owning caller supplies an aggregate admission callback.
+- Lookahead storage is temporary and its reservation is released on every return from the public object and indirect-object parse entry points. This is safe because Parser.buf tokens do not escape into returned Objects; retained Name/String/container allocations remain outside this step.
+- Validation requested: go test ./internal/syntax -run '^TestParserLookahead' -count=1 and go test -race ./internal/syntax -run '^TestParserLookahead' -count=1. This is a focused allocation-site integration, not proof that all Parser/Lexer allocations are accounted.
+
 ### #1176 — Add idempotent early-release handles to PAU reservations
 
 - Added `acquireTemporary`, which returns an idempotent release handle while retaining that same handle under the owning lease as a final cleanup fallback. A caller can therefore release an old backing-store reservation after a successful replacement without relinquishing cleanup ownership for the rest of the parse.
@@ -48114,3 +48122,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - This covers a distinct ownership race from cancellation during admission: reservation ownership has already transferred to the lease, and two independent cleanup paths now compete to release it.
 - This remains infrastructure-level validation. Parser/Lexer production allocations are not yet charged; Resolver integration still requires an explicit transient parse-result lifetime boundary.
 - Required focused validation: `go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1` and `go test -race ./internal/syntax -run '^TestParserAllocation' -count=1`.
+### #1178 — Cover concurrent early-release and lease cleanup
+
+- Added a deterministic race test in which an individual temporary reservation's release callback is already running while the owning lease is released concurrently.
+- Verified that lease cleanup waits for the in-flight callback and that the reservation is released exactly once despite repeated early and final cleanup.
+- This remains an infrastructure-level lifecycle test; it does not imply Parser/Lexer allocations are charged or that Resolver transfers a transient lease into retained cache ownership.
+- Validation requested: go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1 and go test -race ./internal/syntax -run '^TestParserAllocation' -count=1.
+
