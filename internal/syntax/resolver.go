@@ -1561,7 +1561,6 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 				// returns the grant and this builder must not release it again.
 				reservation = requestedReservation
 			}
-			}
 		}
 		if err == nil {
 			header, err = parseObjectStreamHeaderContext(ctx, stream, decoded, opts)
