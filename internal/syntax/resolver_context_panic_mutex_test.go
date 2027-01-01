@@ -7,15 +7,17 @@ import (
 	"time"
 )
 
-type panicOnSecondResolverErrContext struct {
+type panicOnResolverErrContext struct {
 	context.Context
-	checks int
+	panicAt int
+	checks  int
+	message string
 }
 
-func (c *panicOnSecondResolverErrContext) Err() error {
+func (c *panicOnResolverErrContext) Err() error {
 	c.checks++
-	if c.checks == 2 {
-		panic("resolver context panic under mutex")
+	if c.checks == c.panicAt {
+		panic(c.message)
 	}
 	return nil
 }
@@ -40,7 +42,7 @@ func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringAdmission(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := &panicOnSecondResolverErrContext{Context: context.Background()}
+	ctx := &panicOnResolverErrContext{Context: context.Background(), panicAt: 2, message: "resolver admission context panic"}
 
 	var recovered any
 	func() {
@@ -105,6 +107,20 @@ func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringPublication(t *t
 	case <-time.After(2 * time.Second):
 		t.Fatal("resolver mutex remained locked after publication Context.Err panic")
 	}
+
+	resolveDone := make(chan error, 1)
+	go func() {
+		_, err := resolver.Resolve(Reference{ObjectNumber: 7})
+		resolveDone <- err
+	}()
+	select {
+	case err := <-resolveDone:
+		if err != nil {
+			t.Fatalf("Resolve after publication Context.Err panic: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolver admission mutex remained locked after publication Context.Err panic")
+	}
 }
 
 
@@ -120,14 +136,14 @@ func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringCacheHit(t *test
 	if _, err := resolver.Resolve(ref); err != nil {
 		t.Fatal(err)
 	}
-	ctx := &panicOnSecondResolverErrContext{Context: context.Background()}
+	ctx := &panicOnResolverErrContext{Context: context.Background(), panicAt: 3, message: "resolver cache-hit context panic"}
 
 	var recovered any
 	func() {
 		defer func() { recovered = recover() }()
 		_, _ = resolver.ResolveContext(ctx, ref)
 	}()
-	if recovered != "resolver context panic under mutex" {
+	if recovered != "resolver cache-hit context panic" {
 		t.Fatalf("ResolveContext cache-hit panic = %v, want injected cache-hit panic", recovered)
 	}
 
