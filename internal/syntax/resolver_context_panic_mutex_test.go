@@ -49,7 +49,7 @@ func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringAdmission(t *tes
 		defer func() { recovered = recover() }()
 		_, _ = resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
 	}()
-	if recovered != "resolver context panic under mutex" {
+	if recovered != "resolver admission context panic" {
 		t.Fatalf("ResolveContext panic = %v, want injected admission panic", recovered)
 	}
 
@@ -156,5 +156,127 @@ func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringCacheHit(t *test
 	case <-done:
 	case <-time.After(2 * time.Second):
 		t.Fatal("resolver mutex remained locked after cache-hit Context.Err panic")
+	}
+}
+
+
+type countingResolverErrContext struct {
+	context.Context
+	checks int
+}
+
+func (c *countingResolverErrContext) Err() error {
+	c.checks++
+	return nil
+}
+
+func TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &panicOnResolverErrContext{
+		Context: context.Background(),
+		panicAt: 5, // acquire, decoder entry, unfiltered return, pre-publication
+		message: "decoded object-stream publication context panic",
+	}
+	key := Reference{ObjectNumber: 10}
+	stream := Stream{Data: []byte("5 0 42")}
+	done := make(chan any, 1)
+	go func() {
+		defer func() { done <- recover() }()
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+		if acquireErr != nil {
+			panic(acquireErr)
+		}
+		release()
+	}()
+	select {
+	case recovered := <-done:
+		if recovered != nil {
+			t.Fatalf("decoded object-stream acquisition panicked: %v", recovered)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("decoded object-stream publication deadlocked while checking caller context")
+	}
+	if ctx.checks != 4 {
+		t.Fatalf("Context.Err checks = %d, want 4 checks outside resolver publication lock", ctx.checks)
+	}
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded object-stream calls retained after release = %d, want 0", remaining)
+	}
+}
+
+func TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup(t *testing.T) {
+	stream := Stream{Dictionary: Dictionary{
+		"Type":  Name("ObjStm"),
+		"N":     Number(1),
+		"First": Number(4),
+	}, Data: []byte("5 0 42")}
+	decoded := []byte("5 0 42")
+	opts := ObjectStreamOptions{MaxObjects: 1, MaxDecodedBytes: 64}
+
+	baselineResolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxConcurrentObjectStreamHeaderBytes: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseline := &countingResolverErrContext{Context: context.Background()}
+	baselineCall := &decodedObjectStreamCall{}
+	if _, err := baselineResolver.acquireObjectStreamHeader(baseline, baselineCall, stream, decoded, opts); err != nil {
+		t.Fatalf("baseline header acquisition: %v", err)
+	}
+	baselineCall.headerMu.Lock()
+	baselineReservation := baselineCall.headerReservation
+	baselineCall.headerReservation = 0
+	baselineCall.header = nil
+	baselineCall.headerMu.Unlock()
+	if baselineReservation > 0 {
+		baselineResolver.objectStreamHeaderBudget.release(baselineReservation)
+	}
+
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxConcurrentObjectStreamHeaderBytes: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &panicOnResolverErrContext{
+		Context: context.Background(),
+		panicAt: baseline.checks,
+		message: "object-stream header publication context panic",
+	}
+	call := &decodedObjectStreamCall{}
+	done := make(chan any, 1)
+	go func() {
+		defer func() { done <- recover() }()
+		_, _ = resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, opts)
+	}()
+	select {
+	case recovered := <-done:
+		if recovered != ctx.message {
+			t.Fatalf("header publication panic = %v, want %q", recovered, ctx.message)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("object-stream header cleanup deadlocked after Context.Err panic")
+	}
+	call.headerMu.Lock()
+	building := call.headerBuilding
+	call.headerMu.Unlock()
+	if building != nil {
+		t.Fatal("object-stream header builder remained published after panic")
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	remaining := resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("header budget retained %d bytes after panic cleanup, want 0", remaining)
 	}
 }
