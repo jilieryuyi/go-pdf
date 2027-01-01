@@ -598,6 +598,9 @@ func TestXRefUnsignedIntegerTokenSignBoundaries(t *testing.T) {
 func TestXRefUnsignedIntegerTokenRejectsOversizedDecimalSpellings(t *testing.T) {
 	raw := strings.Repeat("0", 1<<20)
 	token := Token{Kind: TokenNumber, Raw: []byte(raw)}
+	if isXRefIntegerToken(token) {
+		t.Fatal("isXRefIntegerToken accepted a 1 MiB decimal spelling")
+	}
 	if _, ok := exactUnsignedIntegerToken(token, ^uint64(0)); ok {
 		t.Fatal("exactUnsignedIntegerToken accepted a 1 MiB decimal spelling")
 	}
