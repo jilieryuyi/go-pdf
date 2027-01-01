@@ -1289,6 +1289,12 @@ retry:
 					}
 					goto retry
 				}
+				// Returning a shared decode error is also result publication.
+				// Recheck after dropping this waiter's lease so cancellation
+				// racing with error delivery retains precedence.
+				if err := ctx.Err(); err != nil {
+					return nil, nil, func() {}, err
+				}
 				return nil, nil, func() {}, err
 			}
 			// A completed shared decode is still a result publication to this
