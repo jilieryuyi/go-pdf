@@ -6,38 +6,43 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b12e1521..12edbf54  main       -> origin/main
-Updating b12e1521..12edbf54
+   0756f7a8..8273f9cc  main       -> origin/main
+Updating 0756f7a8..8273f9cc
 Fast-forward
- docs/ARCHITECTURE.md            |  5 +++
- docs/DEVELOPMENT_PLAN.md        | 12 ++++++
- internal/content/parser.go      | 17 +++++++++
- internal/content/parser_test.go | 85 +++++++++++++++++++++++++++++++++++++++++
- 4 files changed, 119 insertions(+)
+ docs/ARCHITECTURE.md                  |  5 +++++
+ docs/DEVELOPMENT_PLAN.md              |  8 +++++++-
+ internal/syntax/object_stream.go      |  5 +++++
+ internal/syntax/object_stream_test.go | 15 +++++++++++++++
+ 4 files changed, 32 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestParserChecksCancellationBeforeContainerGrowth|TestParseContextChecksCancellationBeforeOperandGrowth|TestInlineImageChecksCancellationBeforeDictionaryGrowth' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	8.050s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.359s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.006s
-ok  	github.com/jilieryuyi/go-pdf/display	0.091s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.053s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.236s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.167s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	13.151s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.224s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.404s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.226s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodeObjectStreamDataChecksCancellationBeforeReturningUnfilteredData$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.307s
 
 ===== exit 0 =====
