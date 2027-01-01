@@ -1016,3 +1016,20 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowBudgetRejectionPr
 ```
 
 Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commit.
+
+
+## #1104 — Keep caller Context checks outside source-budget locks
+
+A concurrency audit found that `sourceReadBudget.tryAcquire` and `acquire` invoked caller-provided `Context.Err()` while holding the budget mutex. A custom context whose `Err` method re-enters the same budget could deadlock, and this violated the resolver's broader rule that caller code must not run under internal state locks.
+
+Move the post-admission cancellation check outside the mutex. If cancellation is observed after an immediate reservation is granted, roll that reservation back before returning the context error. The rollback helper also releases the reservation if a custom `Context.Err()` panics. Queued waiter cancellation continues to use the existing lock-protected removal/grant protocol, with context methods invoked after unlocking.
+
+Added regressions for both `tryAcquire` and `acquire`: one verifies the post-admission context check can acquire the budget mutex, and another cancels at that checkpoint and asserts the granted bytes are returned with no queued waiter.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestSourceReadBudgetChecksContextOutsideMutex|TestSourceReadBudgetRollsBackGrantOnPostAdmissionCancellation)$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commits.
