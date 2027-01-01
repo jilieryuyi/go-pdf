@@ -20042,7 +20042,7 @@ func TestObjectResolverCacheHitChecksCancellationBeforePublication(t *testing.T)
 	if err != nil {
 		t.Fatalf("initial Resolve() error = %v", err)
 	}
-	if cached.Value != Null {
+	if cached.Value != (Null{}) {
 		t.Fatalf("initial cached value = %#v, want Null", cached.Value)
 	}
 
@@ -20051,7 +20051,7 @@ func TestObjectResolverCacheHitChecksCancellationBeforePublication(t *testing.T)
 	if err != nil {
 		t.Fatalf("baseline cached ResolveContext() error = %v", err)
 	}
-	if got.Value != Null {
+	if got.Value != (Null{}) {
 		t.Fatalf("baseline cached value = %#v, want Null", got.Value)
 	}
 	if baselineCtx.checks != 3 {
