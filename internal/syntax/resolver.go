@@ -401,6 +401,15 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		return nil, 0, err, func() {}
 	}
 	slotAcquired := false
+	budgetAdmissionReturned := false
+	// Budget admission invokes caller-provided Context methods. If one panics
+	// after this read slot has been acquired, the budget helper can clean up
+	// its own reservation but cannot return the resolver's separate slot.
+	defer func() {
+		if !budgetAdmissionReturned && slotAcquired {
+			<-r.readSlots
+		}
+	}()
 	if waitForBudget {
 		select {
 		case r.readSlots <- struct{}{}:
@@ -424,6 +433,7 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	} else {
 		budgetErr = r.readBudget.tryAcquire(ctx, size)
 	}
+	budgetAdmissionReturned = true
 	if budgetErr != nil {
 		if slotAcquired {
 			<-r.readSlots
