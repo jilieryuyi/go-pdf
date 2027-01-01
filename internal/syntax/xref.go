@@ -801,7 +801,7 @@ func ParseXRefTableContext(ctx context.Context, data []byte, opts XRefOptions) (
 // stream decoder. The underlying PDF stream is already resident in memory, but
 // decompression must still stop promptly when the caller cancels.
 type contextReader struct {
-	ctx context.Context
+	ctx    context.Context
 	reader io.Reader
 }
 
