@@ -295,3 +295,8 @@ go test ./internal/syntax -run '^(TestObjectResolverStreamLengthReadErrorsPrefer
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1059 test-trigger correction — Use the measured final checkpoint
+
+The first user run of #1059 showed all three new subtests still returning their baseline I/O diagnostics. Inspection confirmed the implementation already checks cancellation after `readAtWindowContext` and again after releasing the lease; the test's `baselineCtx.checks + 1` scheduled cancellation one call beyond the final early-return checkpoint. The baseline count includes the new final check itself, so the regression now cancels at `baselineCtx.checks`, matching the established checkpoint-driven tests elsewhere in this file. No production-code change was needed for this correction.
