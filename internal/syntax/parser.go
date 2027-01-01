@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -19,6 +20,7 @@ type ParserOptions struct {
 }
 
 type Parser struct {
+	ctx                   context.Context
 	lexer                 *Lexer
 	opts                  ParserOptions
 	buf                   []Token
@@ -46,12 +48,25 @@ func NewParser(data []byte, opts ParserOptions) *Parser {
 	if opts.MaxStreamBytes <= 0 {
 		opts.MaxStreamBytes = 512 << 20
 	}
-	return &Parser{lexer: NewLexer(data, opts.Lexer), opts: opts}
+	return &Parser{ctx: context.Background(), lexer: NewLexer(data, opts.Lexer), opts: opts}
 }
 
 // ParseObject parses exactly one PDF object and rejects trailing non-comment data.
 func ParseObject(data []byte, opts ParserOptions) (Object, error) {
+	return ParseObjectContext(context.Background(), data, opts)
+}
+
+// ParseObjectContext parses exactly one PDF object and observes cancellation
+// while lexing and traversing nested arrays and dictionaries.
+func ParseObjectContext(ctx context.Context, data []byte, opts ParserOptions) (Object, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	p := NewParser(data, opts)
+	p.ctx = ctx
 	obj, err := p.parse(0)
 	if err != nil {
 		return nil, err
@@ -67,6 +82,9 @@ func ParseObject(data []byte, opts ParserOptions) (Object, error) {
 }
 
 func (p *Parser) parse(depth int) (Object, error) {
+	if err := p.ctx.Err(); err != nil {
+		return nil, err
+	}
 	p.objects++
 	if p.objects > p.opts.MaxObjects {
 		return nil, fmt.Errorf("%w: PDF object count exceeds limit %d", ErrResourceLimit, p.opts.MaxObjects)
@@ -229,7 +247,7 @@ func containsByte(b []byte, c byte) bool {
 
 func (p *Parser) peek(n int) (Token, error) {
 	for len(p.buf) <= n {
-		t, err := p.lexer.Next()
+		t, err := p.lexer.NextContext(p.ctx)
 		if err != nil {
 			return Token{}, err
 		}
