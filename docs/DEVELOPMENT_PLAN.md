@@ -47227,3 +47227,9 @@ the cancellation is returned and the document task count is restored.
 - `NextInlineImageIDContext` performs a final context check after recognizing `ID` and validating its token length, immediately before returning the token. Existing cancellation coverage exercises long whitespace/comment scanning, but does not isolate cancellation at this final check.
 - Add a short-input regression that cancels on the second `Err()` call (the first is the whitespace/comment scanner's final check and the second is the pre-return check). Verify no token is returned, the lexer offset rolls back to its entry position, and an uncanceled retry returns the ID token.
 - Validation: the supplied root `debug.log` records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=60s`, uncached `go test ./... -count=1 -timeout=300s` across all seven packages, and `go vet ./...`, after syncing `965329c`. The regression `TestLexerNextInlineImageIDContextCancelsBeforeReturningToken` is present in that synced source and is included in the syntax-package run; #1013 is runtime-validated by this log.
+
+### 1024. Check cancellation immediately before resolver copy allocations
+
+- The context-aware byte-slice and token-metadata clone helpers checked cancellation on entry, then allocated their complete destination buffers/maps before the next check. For large stream payloads or metadata collections, cancellation becoming observable between those points could still trigger a large allocation.
+- Add a second cancellation check immediately before allocating the byte slice, token map, or token-slice map. Add deterministic regressions that cancel exactly at each pre-allocation check and verify no copy is returned.
+- Validation: implementation and regressions are committed to `main`; runtime validation is pending. Run the focused resolver allocation-cancellation test, then the syntax package, full repository tests, and vet.
