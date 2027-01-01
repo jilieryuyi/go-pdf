@@ -39,3 +39,27 @@ func TestParseIndirectObjectPrefixContextRejectsPreCanceledContext(t *testing.T)
 		t.Fatalf("ParseIndirectObjectPrefixContext() returned %#v for pre-canceled context", object)
 	}
 }
+
+func TestParseIndirectObjectContextChecksCancellationBeforeReturningObject(t *testing.T) {
+	input := []byte("5 0 obj null endobj")
+	baseline := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 1 << 30}
+	object, err := ParseIndirectObjectContext(baseline, input, ParserOptions{})
+	if err != nil {
+		t.Fatalf("ParseIndirectObjectContext() baseline error = %v", err)
+	}
+	if object.ObjectNumber != 5 || object.Generation != 0 {
+		t.Fatalf("ParseIndirectObjectContext() baseline identity = %d %d", object.ObjectNumber, object.Generation)
+	}
+
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: baseline.checks}
+	object, err = ParseIndirectObjectContext(ctx, input, ParserOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseIndirectObjectContext() error = %v, want context.Canceled", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("ParseIndirectObjectContext() returned partial object %#v after final cancellation", object)
+	}
+	if ctx.checks != baseline.checks {
+		t.Fatalf("context Err() checks = %d, want final return check %d", ctx.checks, baseline.checks)
+	}
+}

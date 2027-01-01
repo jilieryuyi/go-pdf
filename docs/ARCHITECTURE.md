@@ -3547,3 +3547,7 @@ For unfiltered object streams, malformed filter metadata and decoded-byte budget
 ### Parsed-object final cancellation boundary
 
 `ParseObjectContext` checks the caller's context after parsing the value and confirming that only trailing whitespace/comments remain before EOF. This final check prevents a cancellation observed after EOF tokenization from being hidden by a successful object return. Compressed object-stream member parsing inherits the same final-return guarantee through this API.
+
+### Indirect-object parser final cancellation boundary
+
+The context-aware indirect-object parser checks the caller context after consuming the complete object wrapper and, when required, its trailing EOF token, immediately before returning the parsed identity, value, and source range. This applies to both strict and prefix parsing, including paths that resolve an indirect stream length. If cancellation becomes observable at that final boundary, the parser returns a zero IndirectObject and the context error rather than publishing a completed or partial result. A deterministic regression measures the normal check count and cancels exactly at the final return check.

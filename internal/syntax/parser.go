@@ -469,6 +469,11 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 			return IndirectObject{}, fmt.Errorf("unexpected trailing token at byte %d", eof.Offset)
 		}
 	}
+	// Do not publish a fully parsed object if cancellation became observable
+	// after the final token was consumed (including prefix parsing).
+	if err := ctx.Err(); err != nil {
+		return IndirectObject{}, err
+	}
 	return IndirectObject{
 		ObjectNumber: uint32(objectNumber.Number),
 		Generation:   uint16(generation.Number),
