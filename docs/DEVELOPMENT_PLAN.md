@@ -47848,3 +47848,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added a file-level detachment step after classic/hybrid validation and before returning each parsed revision. It copies only the bounded raw integer spellings, preserving exact-token validation while allowing the large section read buffer to become unreachable.
 - Added a regression test proving detached token bytes no longer alias a 16 MiB backing section and remain unchanged when the original buffer is mutated. Added nil/empty handling coverage.
 - The production change and focused regression are committed to main; execution awaits the next supplied root `debug*.log`.
+
+
+### #1159 — Release classic XRef section storage before hybrid supplement parsing
+
+- Moved trailer integer-token detachment to immediately after the selected section parser succeeds, rather than waiting until all file-level validation and hybrid processing has completed.
+- This is important for hybrid-reference revisions: the classic trailer's detached `/XRefStm` and `/Size` spellings remain available for exact validation, while the classic section's large read buffer no longer needs to stay reachable during allocation and parsing of the supplemental stream window.
+- The supplemental stream's integer-token map is used only for same-revision validation and is not merged into the returned classic trailer metadata. Its decoded stream bytes are consumed to build entries and are not retained by the returned `XRefTable`.
+- Existing `TestDetachXRefTrailerIntegerTokens` coverage validates byte ownership; the next supplied root `debug*.log` should include the focused test and the `internal/syntax` suite after this timing change.
