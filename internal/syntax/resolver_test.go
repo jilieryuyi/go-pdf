@@ -19926,6 +19926,18 @@ func TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState(t *test
 		}
 	}
 
+	resolver.mu.Lock()
+	call := resolver.inflight[ref]
+	if call == nil || call.waiters != len(waiters) {
+		got := -1
+		if call != nil {
+			got = call.waiters
+		}
+		resolver.mu.Unlock()
+		t.Fatalf("registered in-flight waiters = %d, want %d", got, len(waiters))
+	}
+	resolver.mu.Unlock()
+
 	for i := range waiters {
 		waiters[i].cancel()
 	}
@@ -19938,6 +19950,13 @@ func TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState(t *test
 		case <-time.After(2 * time.Second):
 			t.Fatalf("canceled waiter %d did not return", i)
 		}
+	}
+
+	resolver.mu.Lock()
+	remainingWaiters := call.waiters
+	resolver.mu.Unlock()
+	if remainingWaiters != 0 {
+		t.Fatalf("in-flight waiter claims after cancellation = %d, want 0", remainingWaiters)
 	}
 	cancelProducer()
 	close(allowRead)
@@ -19972,13 +19991,6 @@ func TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState(t *test
 		t.Fatalf("read resources after all callers canceled = (bytes %d, queued %d, slots %d), want all zero", used, queued, len(resolver.readSlots))
 	}
 }
-
-	resolver.mu.Lock()
-	if got := resolver.inflight[ref].waiters; got != len(waiters) {
-		resolver.mu.Unlock()
-		t.Fatalf("registered in-flight waiters = %d, want %d", got, len(waiters))
-	}
-	resolver.mu.Unlock()
 
 func TestObjectResolverCanceledWaitersDoNotCancelProducer(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
