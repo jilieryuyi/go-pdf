@@ -488,14 +488,17 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		return nil, 0, err, func() {}
 	}
 	n, err := r.source.ReadAt(data, offset)
-	completed = true
 	// ReaderAt is external code and may block before cancellation is observed.
 	// Check the context before interpreting even an invalid byte count so an
-	// I/O contract diagnostic cannot mask cancellation.
+	// I/O contract diagnostic cannot mask cancellation. Keep cleanup ownership
+	// local until this check and validation finish: a panicking Context.Err
+	// must not strand the read slot, byte reservation, or external lease.
 	if ctxErr := ctx.Err(); ctxErr != nil {
+		completed = true
 		return nil, n, ctxErr, release
 	}
 	if n < 0 || n > len(data) {
+		completed = true
 		return nil, 0, fmt.Errorf("ReaderAt returned invalid byte count %d for %d-byte buffer", n, len(data)), release
 	}
 	// ReaderAt must report a non-nil error whenever it returns fewer bytes
@@ -504,6 +507,7 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	if n < len(data) && err == nil {
 		err = io.ErrUnexpectedEOF
 	}
+	completed = true
 	return data, n, err, release
 }
 
