@@ -108,6 +108,22 @@ func (c *closeResolverOnContextCheck) Err() error {
 	return nil
 }
 
+
+type canceledContextWithoutDoneObservation struct {
+	context.Context
+	done      chan struct{}
+	doneCalls int
+}
+
+func (c *canceledContextWithoutDoneObservation) Err() error {
+	return context.Canceled
+}
+
+func (c *canceledContextWithoutDoneObservation) Done() <-chan struct{} {
+	c.doneCalls++
+	return c.done
+}
+
 type cancelAfterErrContext struct {
 	context.Context
 	mu          sync.Mutex
@@ -21128,5 +21144,41 @@ func TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt(t *t
 	resolver.readBudget.mu.Unlock()
 	if used != 0 || queued != 0 || !queueNil || len(resolver.readSlots) != 0 {
 		t.Fatalf("resources after cancellation = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, queued, queueNil, len(resolver.readSlots))
+	}
+}
+
+
+func TestObjectResolverReadAtWindowPrechecksCancellationBeforeSlotSelect(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	resolver := &ObjectResolver{
+		readSlots:  make(chan struct{}, 1),
+		readBudget: budget,
+	}
+	done := make(chan struct{})
+	close(done)
+	ctx := &canceledContextWithoutDoneObservation{
+		Context: context.Background(),
+		done:    done,
+	}
+
+	data, n, err, release := resolver.readAtWindowContext(ctx, 4, 0, true)
+	release()
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("readAtWindowContext error = %v, want context.Canceled", err)
+	}
+	if data != nil || n != 0 {
+		t.Fatalf("readAtWindowContext result = (%v, %d), want (nil, 0)", data, n)
+	}
+	if ctx.doneCalls != 0 {
+		t.Fatalf("context Done called %d times, want 0 before slot selection", ctx.doneCalls)
+	}
+	if slots := len(resolver.readSlots); slots != 0 {
+		t.Fatalf("retained read slots = %d, want 0", slots)
+	}
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("read budget after precheck cancellation = (%d bytes, %d waiters), want (0, 0)", used, waiters)
 	}
 }
