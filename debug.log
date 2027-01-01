@@ -6,49 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e722120d..21aaf417  main       -> origin/main
-Updating e722120d..21aaf417
+   b2b2059c..455bbe50  main       -> origin/main
+Updating b2b2059c..455bbe50
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 13 +++++++++++++
- internal/syntax/resolver.go      |  5 +++++
- internal/syntax/resolver_test.go | 37 +++++++++++++++++++++++++++++++++++++
- 3 files changed, 55 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 6 +++---
+ internal/syntax/resolver_test.go | 2 +-
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverStreamLengthChecksCancellationBeforePublication|TestObjectResolverReadObjectChecksCancellationBeforePublication)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.433s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverStreamLengthChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20017: resolveStreamLengthContext error = <nil>, want context.Canceled at final publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.418s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.001s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.758s
-ok  	github.com/jilieryuyi/go-pdf/display	0.106s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.068s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.257s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.098s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.076s
---- FAIL: TestObjectResolverStreamLengthChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20017: resolveStreamLengthContext error = <nil>, want context.Canceled at final publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.353s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	8.307s
+ok  	github.com/jilieryuyi/go-pdf/display	0.198s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.167s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.228s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.175s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.561s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverStreamLengthChecksCancellationBeforePublication$' -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverStreamLengthChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20017: resolveStreamLengthContext error = <nil>, want context.Canceled at final publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.173s
-FAIL
-
-===== exit 1 =====
