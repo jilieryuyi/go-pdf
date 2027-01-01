@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dfbcdb5e..57ce1ac8  main       -> origin/main
-Updating dfbcdb5e..57ce1ac8
+   eb805e0a..bd6a2dcb  main       -> origin/main
+Updating eb805e0a..bd6a2dcb
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
- 1 file changed, 10 insertions(+)
+ docs/ARCHITECTURE.md     | 20 ++++++++++++++++++--
+ docs/DEVELOPMENT_PLAN.md |  9 +++++++++
+ 2 files changed, 27 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
