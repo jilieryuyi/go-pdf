@@ -21952,3 +21952,46 @@ func TestObjectResolverReadAtWindowCancellationOverridesInvalidSize(t *testing.T
 		})
 	}
 }
+
+
+// TestObjectResolverReadAtWindowNonblockingSlotRejectionPrefersCancellation
+// verifies cancellation is rechecked when a nested read cannot acquire a slot.
+func TestObjectResolverReadAtWindowNonblockingSlotRejectionPrefersCancellation(t *testing.T) {
+	readCalls := 0
+	resolver := &ObjectResolver{
+		source: callbackReaderAt(func([]byte, int64) (int, error) {
+			readCalls++
+			return 0, nil
+		}),
+		readSlots:  make(chan struct{}, 1),
+		readBudget: newSourceReadBudget(4),
+	}
+	resolver.readSlots <- struct{}{} // Keep the only slot occupied.
+	ctx := &cancelAfterErrContext{
+		Context: context.Background(),
+		cancelAt: 2, // Initial check is active; the rejection-boundary check cancels.
+		done:     make(chan struct{}),
+	}
+
+	data, n, readErr, release := resolver.readAtWindowContext(ctx, 1, 0, false)
+	release()
+	if !errors.Is(readErr, context.Canceled) {
+		t.Fatalf("readAtWindowContext error = %v, want context.Canceled", readErr)
+	}
+	if data != nil || n != 0 {
+		t.Fatalf("read result = (%v, %d), want (nil, 0)", data, n)
+	}
+	if readCalls != 0 {
+		t.Fatalf("ReaderAt calls = %d, want 0", readCalls)
+	}
+	if slots := len(resolver.readSlots); slots != 1 {
+		t.Fatalf("occupied read slots after rejection = %d, want original 1", slots)
+	}
+	resolver.readBudget.mu.Lock()
+	used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("read budget after rejected request = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	<-resolver.readSlots
+}
