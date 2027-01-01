@@ -188,3 +188,17 @@ go test ./internal/syntax -run '^TestDecodedObjectStreamProducerCancellationOver
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+## 1054 — Shared decoded-stream error waiter checks cancellation at delivery
+
+A waiter that observed a completed shared decoded-object-stream call with a non-cancellation error checked its context after waking, released its lease, and returned the shared error without a final delivery check. Cancellation racing with lease release could therefore lose to the shared decode error. The waiter now checks `ctx.Err()` after releasing the lease and immediately before returning that error.
+
+Added `TestDecodedObjectStreamErrorWaiterChecksCancellationBeforePublication`, which measures the admission/wakeup/error-delivery checkpoints and cancels exactly at the final checkpoint. It asserts that cancellation is returned and the shared call's final lease is released.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestDecodedObjectStreamProducerCancellationOverridesDecodeError|TestDecodedObjectStreamErrorWaiterChecksCancellationBeforePublication)$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
