@@ -47499,3 +47499,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Scope the no-filter reservation with a deferred release guard and explicitly transfer ownership only after the copy completes successfully. Cancellation and panic now both release the reservation; successful callers retain the existing lease contract.
 - Add a deterministic regression that injects a panic at the first post-reservation copy checkpoint and asserts the reserved-byte count returns to zero.
 - Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet result is claimed.
+
+
+### #1119 — Release predictor-buffer leases when Context panics
+
+- The filtered decoder already defers cleanup of the current filter-stage lease, but predictor processing acquired a second overlapping lease and relied only on explicit error-path releases. A panic from a custom `Context.Err` during PNG/TIFF predictor processing bypassed that release and leaked the predictor reservation.
+- Scope predictor-buffer ownership with a deferred guard and transfer it to the filter-chain state only after prediction succeeds and passes the output-budget check.
+- Add a deterministic regression that panics at the first predictor context checkpoint after the predictor reservation and verifies both filter-stage and predictor reservations return to zero.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet result is claimed.
