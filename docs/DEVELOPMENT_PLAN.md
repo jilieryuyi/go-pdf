@@ -47811,3 +47811,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Decoded payloads and parsed headers are shared under a cache key containing the exact container Reference (object number and generation), with reference-counted leases and release of retained payload/header state after the final consumer. Existing multi-member tests verify shared decoding and cleanup.
 - Incremental-revision tests cover inherited compressed members when the container is updated in place, replaced by an ordinary object, freed, or reused at nonzero generation. Resolution rejects unavailable/reused containers and reads from the latest valid generation-zero object stream while rechecking member identity.
 - No concrete identity/lifecycle defect was found in the audited paths; no speculative production-code change was made. The audit is closed on the current source. The supplied log validates the syntax suite after the preceding rollback, but a dedicated fresh run of the Object Stream revision tests against current HEAD remains the next verification step.
+
+
+### #1154 — Cover XRef stream type-2 container and member-index boundaries
+
+- Continued the type-2 XRef audit after confirming that the parser validates the container object number against the declared /Size and uint32 range, rejects reserved object zero, and bounds the member index to uint32 before materializing the compressed entry.
+- Added table-driven regressions for a type-2 record that references reserved object zero, a container equal to /Size, and a member index wider than uint32. These lock down the exact rejection boundaries and prevent malformed metadata from reaching resolver-side object-stream work.
+- The implementation already enforced these conditions; this change adds missing direct parser coverage rather than changing production behavior.
+- Fresh focused tests, the uncached syntax suite, and go vet ./... remain pending the next user-provided root debug*.log.
