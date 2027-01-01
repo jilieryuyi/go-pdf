@@ -1080,6 +1080,48 @@ func TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedDa
 	}
 }
 
+func TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("5 0 42")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// Corrupt the Adler-32 checksum so the decoder reports a read/finalization
+	// error after it has emitted the complete payload.
+	data := append([]byte(nil), encoded.Bytes()...)
+	data[len(data)-1] ^= 0xff
+	stream := Stream{
+		Dictionary: Dictionary{"Filter": Name("FlateDecode")},
+		Data:       data,
+	}
+
+	baseline := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 1 << 30}
+	if _, err := decodeObjectStreamDataContext(baseline, stream, 64); err == nil {
+		t.Fatal("baseline decode unexpectedly succeeded with a corrupted checksum")
+	}
+	if baseline.checks == 0 {
+		t.Fatal("baseline did not inspect the context")
+	}
+
+	ctx := &cancelAtErrCheckContext{
+		Context:  context.Background(),
+		cancelAt: baseline.checks + 1,
+	}
+	decoded, err := decodeObjectStreamDataContext(ctx, stream, 64)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("decode error = %v, want context.Canceled at post-close checkpoint", err)
+	}
+	if decoded != nil {
+		t.Fatalf("decode returned %q after cancellation", decoded)
+	}
+	if ctx.checks != baseline.checks+1 {
+		t.Fatalf("context Err() checks = %d, want post-close checkpoint %d", ctx.checks, baseline.checks+1)
+	}
+}
+
 func TestDecodeObjectStreamRejectsTrailingFlateBytes(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
