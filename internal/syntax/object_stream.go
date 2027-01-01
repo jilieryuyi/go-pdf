@@ -18,7 +18,10 @@ type ObjectStreamOptions struct {
 
 // normalizeObjectStreamOptions applies safe defaults before any metadata
 // validation, including callers that invoke the preflight helper directly.
-const maxObjectStreamMembers = 1 << 20
+const (
+	maxObjectStreamMembers                 = 1 << 20
+	maxObjectStreamHeaderTokenBytes         = 32
+)
 
 func normalizeObjectStreamOptions(opts ObjectStreamOptions) ObjectStreamOptions {
 	if opts.MaxObjects <= 0 {
@@ -124,7 +127,16 @@ func parseObjectStreamHeaderContext(ctx context.Context, stream Stream, decoded 
 		numbers:    make([]uint32, int(n)),
 		offsets:    make([]uint32, int(n)),
 	}
-	headerLexer := NewLexer(decoded[:int(first)], opts.Parser.Lexer)
+	// Header entries are unsigned 32-bit integers. Keep their lexical token
+	// spelling small even when a caller configures a much larger general
+	// parser token limit: strconv.ParseFloat converts numeric token bytes to a
+	// string, so an attacker-controlled run of leading zeroes could otherwise
+	// add a large transient allocation outside the retained-index budget.
+	lexerOptions := opts.Parser.Lexer
+	if lexerOptions.MaxTokenBytes <= 0 || lexerOptions.MaxTokenBytes > maxObjectStreamHeaderTokenBytes {
+		lexerOptions.MaxTokenBytes = maxObjectStreamHeaderTokenBytes
+	}
+	headerLexer := NewLexer(decoded[:int(first)], lexerOptions)
 	seenNumbers := make(map[uint32]struct{})
 	var previousOffset uint64
 	for i := uint64(0); i < n; i++ {
