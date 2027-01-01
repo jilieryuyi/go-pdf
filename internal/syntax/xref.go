@@ -44,6 +44,10 @@ type XRefOptions struct {
 const maxXRefStreamEncodedBytes = (64 << 20) + (64 << 10)
 const maxXRefStreamDecodedBytes int64 = 64 << 20
 
+// XRef dictionaries contain small structural tokens and bounded scalar
+// metadata. Keep lexical conversions far below the general parser limit.
+const maxXRefTokenBytes = 1024
+
 // exactUnsignedIntegerToken parses a raw PDF integer token without float64 rounding.
 func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
 	if token.Kind != TokenNumber || len(token.Raw) == 0 {
@@ -69,6 +73,9 @@ func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
 func normalizeXRefParserOptions(opts ParserOptions) ParserOptions {
 	if opts.MaxStreamBytes <= 0 || opts.MaxStreamBytes > maxXRefStreamEncodedBytes {
 		opts.MaxStreamBytes = maxXRefStreamEncodedBytes
+	}
+	if opts.Lexer.MaxTokenBytes <= 0 || opts.Lexer.MaxTokenBytes > maxXRefTokenBytes {
+		opts.Lexer.MaxTokenBytes = maxXRefTokenBytes
 	}
 	return opts
 }
