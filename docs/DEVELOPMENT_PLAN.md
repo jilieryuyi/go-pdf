@@ -47689,7 +47689,7 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Decoded literal strings, hex strings, and names grow retained byte buffers through `appendLexerByteContext`. The previous growth path checked cancellation immediately before and after a single `copy`, leaving a potentially large copy indivisible.
 - Copy retained bytes in 16 KiB chunks and poll the caller context between chunks. Keep the destination slice unchanged unless the complete growth copy succeeds.
 - Add a deterministic regression that cancels at the second chunk checkpoint and verifies the original destination length, capacity, and contents remain unchanged.
-- The latest supplied root `debug.log` confirms the repaired numeric-grammar regression, the focused numeric cancellation tests, the uncached `internal/syntax` suite, the full `go test ./...` suite, and `go vet ./...` all exited 0 after pulling the corrective test commit.
+- The latest supplied root `debug.log` confirms the focused `TestAppendLexerByteContextCancelsDuringGrowthCopy` regression, the combined lexer grammar/numeric-scan/buffer-growth tests, the uncached `internal/syntax` suite, the full `go test ./...` suite, and `go vet ./...` all exited 0 after pulling the lexer copy implementation and regression commits.
 
 ### #1140 — Make inline-image token/source comparison cancellation-aware
 
