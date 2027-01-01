@@ -978,7 +978,7 @@ func TestReferenceResolverCancellationOverridesObjectLookupError(t *testing.T) {
 
 	ctx := &cancelAfterErrChecksContext{
 		Context:     context.Background(),
-		cancelAfter: baseline.checks,
+		cancelAfter: baseline.checks - 1,
 	}
 	resolved, err := resolver.ResolveObjectContext(ctx, missing)
 	if !errors.Is(err, context.Canceled) {
