@@ -653,3 +653,31 @@ go test ./internal/syntax -run '^TestReadAtWindowReleasesSlotWhenBudgetContextDo
 - Add `TestReadObjectReleasesWindowWhenPostReadContextErrPanics`, using a ReaderAt that marks completion and a Context that panics specifically on the post-window check. The regression verifies the original panic and confirms zero remaining bytes, waiters, and read slots.
 - The prior #1082 corrected regression is now validated by the supplied `debug.log`: `go vet ./...`, the focused test, `go test ./internal/syntax -count=1 -timeout=120s`, and `go test ./... -count=1 -timeout=300s` all passed on `ce7302f`.
 - #1083 runtime validation is pending a fresh user-provided root `debug*.log` run against the new code.
+
+
+## #1083 validation update
+
+The supplied root `debug.log` was read in full. It records a pull from `29737dfa` to `a66bd19f`, followed by successful `go vet ./...`, the focused #1083 regression, the complete `internal/syntax` suite, and the complete repository suite across all seven packages. This validates #1083 at `a66bd19f8550ecfcaa8d5c7aec19489a6e6e8835`; it does not validate later commits.
+
+## #1084 — Release indirect stream-length read leases when Context.Err panics
+
+An audit of the nested indirect `/Length` read path found the same ownership gap previously fixed in `readObject`: `resolveStreamLengthContext` called the caller-provided `Context.Err()` immediately after `readAtWindowContext` returned its lease. A panic there occurred before the parser's existing panic-safe release scope, permanently retaining the read slot and aggregate byte reservation.
+
+Added `TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics`. It uses the existing completed-ReaderAt and post-read panic context fixtures, exercises the indirect stream-length resolver directly, and asserts that the original panic propagates while byte accounting, waiter count, and read slots all return to zero.
+
+Wrapped the post-read context check with `contextErrPreservingReadLease`, matching the ordinary-object path: normal cancellation still releases the lease and returns the context error; a panic releases the lease and re-panics the original value.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics$' -count=1 -timeout=60s
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+go test ./... -count=1 -timeout=300s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
