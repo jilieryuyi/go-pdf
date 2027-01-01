@@ -1764,8 +1764,11 @@ allocations. Added a deterministic regression for both predictor types using a
 pre-canceled context and `testing.AllocsPerRun`, asserting that the call
 returns no output and performs zero allocations.
 
-The focused regression, uncached `internal/content` package suite, and
-`go vet ./...` have not yet been run against these commits. The latest
-user-provided root `debug.log` predates this change and is not validation
-evidence for it.
+The latest root `debug.log` records a successful pull through `6c97f94`,
+then `go test ./... -timeout=300s` and `go vet ./...`, both with exit 0.
+The full-suite output reports `internal/content` as `ok` (8.611s, not cached),
+so it executed and passed the new `TestPredictorsObserveCancellationBeforeOutputAllocation`
+regression for both PNG and TIFF predictors. The log did not run the separate
+focused `-run` command, but the uncached package run provides direct coverage.
+These are user-recorded results; no local Go test or vet command was run.
 
