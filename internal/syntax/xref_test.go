@@ -116,6 +116,23 @@ func TestNormalizeXRefParserOptionsBoundsEncodedStreamBytes(t *testing.T) {
 	if got := normalizeXRefParserOptions(ParserOptions{MaxStreamBytes: 1024}).MaxStreamBytes; got != 1024 {
 		t.Fatalf("explicit lower MaxStreamBytes = %d, want 1024", got)
 	}
+	if got := normalizeXRefParserOptions(ParserOptions{}).Lexer.MaxTokenBytes; got != maxXRefTokenBytes {
+		t.Fatalf("default MaxTokenBytes = %d, want %d", got, maxXRefTokenBytes)
+	}
+	if got := normalizeXRefParserOptions(ParserOptions{Lexer: LexerOptions{MaxTokenBytes: maxXRefTokenBytes + 1}}).Lexer.MaxTokenBytes; got != maxXRefTokenBytes {
+		t.Fatalf("oversized MaxTokenBytes = %d, want cap %d", got, maxXRefTokenBytes)
+	}
+	if got := normalizeXRefParserOptions(ParserOptions{Lexer: LexerOptions{MaxTokenBytes: 64}}).Lexer.MaxTokenBytes; got != 64 {
+		t.Fatalf("explicit lower MaxTokenBytes = %d, want 64", got)
+	}
+}
+
+func TestParseXRefStreamRejectsOversizedNumericMetadataToken(t *testing.T) {
+	oversizedSize := strings.Repeat("0", 1<<20)
+	src := []byte("1 0 obj << /Type /XRef /Size " + oversizedSize + " /W [1 0 0] /Length 0 >> stream\n\nendstream endobj")
+	if _, err := ParseXRefStream(src, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "token exceeds limit") {
+		t.Fatalf("ParseXRefStream() error = %v, want bounded-token rejection", err)
+	}
 }
 
 func TestParseXRefStreamAcceptsSingleEntryFilterAndDecodeParmsArrays(t *testing.T) {
