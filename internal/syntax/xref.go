@@ -465,7 +465,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			if e != nil {
 				return XRefTable{}, e
 			}
-			if !isIntegerToken(offsetToken) || offsetToken.Number < 0 {
+			if !isXRefIntegerToken(offsetToken) || offsetToken.Number < 0 {
 				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d", offsetToken.Offset)
 			}
 			offset, e := strconv.ParseUint(string(offsetToken.Raw), 10, 64)
@@ -475,7 +475,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			if string(statusToken.Raw) == "f" && offset > math.MaxUint32 {
 				return XRefTable{}, fmt.Errorf("free-list next object %d exceeds uint32 object-number range", offset)
 			}
-			if !isIntegerToken(generationToken) || generationToken.Number < 0 || generationToken.Number > math.MaxUint16 {
+			if !isXRefIntegerToken(generationToken) || generationToken.Number < 0 || generationToken.Number > math.MaxUint16 {
 				return XRefTable{}, fmt.Errorf("invalid xref generation at byte %d", generationToken.Offset)
 			}
 			entry := XRefEntry{Offset: offset, Generation: uint16(generationToken.Number)}
@@ -502,11 +502,18 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 	}
 }
 
+// isXRefIntegerToken retains the classic xref parser's context-free token
+// validation. The public xref-table parser currently has no Context variant;
+// parser paths that accept a caller Context use isIntegerTokenContext instead.
+func isXRefIntegerToken(tok Token) bool {
+	return tok.Kind == TokenNumber && math.Trunc(tok.Number) == tok.Number && bytes.IndexByte(tok.Raw, '.') < 0
+}
+
 // parseXRefUint32Token parses an unsigned integer from its original decimal
 // token bytes. The float64 value is deliberately not used for conversion:
 // large integer tokens may already have lost precision by that point.
 func parseXRefUint32Token(tok Token) (uint64, error) {
-	if tok.Kind != TokenNumber || containsByte(tok.Raw, '.') {
+	if tok.Kind != TokenNumber || bytes.IndexByte(tok.Raw, '.') >= 0 {
 		return 0, fmt.Errorf("expected an unsigned integer token")
 	}
 	raw := tok.Raw
