@@ -109,18 +109,18 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 			case "true":
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
-				if err := p.checkContext(); err != nil { return nil, err }
-				operands = append(operands, syntax.Boolean(true))
+				operands, err = appendContentOperandContext(p.ctx, operands, syntax.Boolean(true), opts.MaxOperands)
+				if err != nil { return nil, err }
 			case "false":
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
-				if err := p.checkContext(); err != nil { return nil, err }
-				operands = append(operands, syntax.Boolean(false))
+				operands, err = appendContentOperandContext(p.ctx, operands, syntax.Boolean(false), opts.MaxOperands)
+				if err != nil { return nil, err }
 			case "null":
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
-				if err := p.checkContext(); err != nil { return nil, err }
-				operands = append(operands, syntax.Null{})
+				operands, err = appendContentOperandContext(p.ctx, operands, syntax.Null{}, opts.MaxOperands)
+				if err != nil { return nil, err }
 			case "BI":
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d: %w", opts.MaxOperations, ErrOperationLimit) }
 				if len(operands) != 0 {
@@ -146,10 +146,45 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 			if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 			value, err := p.value(token, 0)
 			if err != nil { return nil, err }
-			if err := p.checkContext(); err != nil { return nil, err }
-			operands = append(operands, value)
+			operands, err = appendContentOperandContext(p.ctx, operands, value, opts.MaxOperands)
+			if err != nil { return nil, err }
 		}
 	}
+}
+
+// appendContentOperandContext retains one top-level operand while keeping
+// backing-array growth responsive to cancellation. Operand slices can retain
+// nested arrays and dictionaries, so a replacement allocation is a meaningful
+// resource boundary even though the operand count is independently bounded.
+func appendContentOperandContext(ctx context.Context, operands []syntax.Object, operand syntax.Object, maxOperands int) ([]syntax.Object, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if len(operands) == cap(operands) {
+		nextCapacity := cap(operands) * 2
+		if nextCapacity == 0 {
+			nextCapacity = 1
+		}
+		if nextCapacity > maxOperands {
+			nextCapacity = maxOperands
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		grown := make([]syntax.Object, len(operands), nextCapacity)
+		copy(grown, operands)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		operands = grown
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return append(operands, operand), nil
 }
 
 func appendContentOperationContext(ctx context.Context, operations []Operation, operation Operation, maxOperations int) ([]Operation, error) {
