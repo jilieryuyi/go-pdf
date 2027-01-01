@@ -5,7 +5,7 @@
 - Reworked both tests to compare the number of same-sized releases immediately before and after the parse lease is released. The stream fixture requires exactly one additional retained replacement release at lease cleanup; the non-stream fixture requires no additional two-slot release because no captured token slice escapes. The non-stream test also verifies aggregate admitted PAU equals released PAU after cleanup.
 - No production behavior was changed in this correction. The next supplied log must validate both focused tests in normal/Race modes and the full `internal/syntax` package in both modes.
 - Suggested validation: `go test ./internal/syntax -run '^(TestIndirectStreamDetachmentReleasesParserTokenCapacity|TestNonStreamObjectReleasesParserOnlyTokenCapacity)$' -count=1`, its `-race` variant, then `go test ./internal/syntax -count=1` and `go test -race ./internal/syntax -count=1`.
-- No test result is claimed for this correction.
+- Validation evidence from the supplied root `debug.log` at `main` commit `6226de5224d6377233d34fb262b0f1ff39cce107`: `go vet ./...` passed (exit 0), and `go test ./... -timeout=300s` passed for every package, including `internal/syntax` (21.135s). This full normal-mode run includes both corrected lifecycle tests. The log does not include `go test -race ./internal/syntax`, so Race validation remains outstanding; do not mark the Race portion complete.
 
 ### #1194 — Release parser-only token-slice capacity after retained detachment
 
