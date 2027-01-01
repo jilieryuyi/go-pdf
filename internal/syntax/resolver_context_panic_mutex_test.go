@@ -223,7 +223,7 @@ func TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup(
 	opts := ObjectStreamOptions{MaxObjects: 1, MaxDecodedBytes: 64}
 
 	baselineResolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxConcurrentObjectStreamHeaderBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -243,7 +243,7 @@ func TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup(
 	}
 
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxConcurrentObjectStreamHeaderBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
