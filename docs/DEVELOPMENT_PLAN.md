@@ -1,3 +1,11 @@
+### #1188 — Account retained direct-token capture backing arrays
+
+- Added geometric PAU admission for the parser's direct-token slices captured from top-level dictionary arrays. The token-slot capacity is reserved before allocating each replacement, old and new capacities overlap in the charge during growth, and the old reservation is released only after the replacement is installed.
+- The final capture reservation remains owned by the parse lease through Resolver stream-token detachment; public Parser APIs and their existing unbudgeted behavior remain unchanged.
+- Added focused tests for initial/geometric capacity admission, old-capacity release ordering, retained contents, and admission rejection without replacing the existing slice.
+- This is weighted Token-slot accounting, not exact Go heap or map-bucket accounting. The returned Array/Dictionary object graph remains a separate ownership/accounting gap.
+- Validation pending local execution: `go test ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice)$' -count=1` and the matching `go test -race` command.
+
 ### #1187 — Account parser-retained stream token metadata maps
 
 - Added PAU admission for parser-owned stream token metadata maps: top-level integer tokens, top-level array tokens, and nested integer tokens.
