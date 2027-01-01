@@ -582,3 +582,33 @@ func TestReferenceResolverCopyBudgetUsesExactBackingCapacities(t *testing.T) {
 		}
 	}
 }
+
+
+func TestReferenceResolverChecksCancellationBeforeContainerAllocation(t *testing.T) {
+	cases := []struct {
+		name  string
+		value Object
+	}{
+		{name: "array", value: Array{Number(1)}},
+		{name: "dictionary", value: Dictionary{"A": Number(1)}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			resolver, err := NewReferenceResolver(resolverForObjects(t, "1 0 obj null endobj"), ReferenceResolverOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx := &cancelAfterErrChecksContext{
+				Context:     context.Background(),
+				cancelAfter: 2,
+			}
+			_, err = resolver.ResolveObjectContext(ctx, tc.value)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("ResolveObjectContext() error = %v, want context.Canceled", err)
+			}
+			if ctx.checks != 3 {
+				t.Fatalf("context Err() checks = %d, want cancellation at the pre-allocation check (3)", ctx.checks)
+			}
+		})
+	}
+}
