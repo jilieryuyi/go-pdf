@@ -1354,15 +1354,12 @@ retry:
 		}
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		// A cancellation can race with the final successful decode read. Treat
-		// cancellation observed before publication as the producer's result too;
-		// otherwise a canceled producer can publish a successful shared payload.
-		if call.err == nil {
-			call.err = ctxErr
-		}
-		if errors.Is(call.err, ctxErr) {
-			call.producerCanceled = true
-		}
+		// Cancellation takes precedence over both successful decoding and a
+		// structural/decode error observed while the producer was active. Keep
+		// the shared call marked as canceled so waiters can retry with live
+		// contexts instead of inheriting a stale non-context failure.
+		call.err = ctxErr
+		call.producerCanceled = true
 	}
 	r.mu.Lock()
 	// The pre-publication cancellation check above can complete before this
