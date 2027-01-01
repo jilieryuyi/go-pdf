@@ -1,3 +1,9 @@
+### 1164. Fix duplicate XRef cancellation-test helper declaration
+
+- The supplied root `debug.log` shows that the focused XRef cancellation tests and the full `internal/syntax` package could not compile: `xref_test.go` declared `cancelAfterReadReader`, which already exists in `object_stream_test.go`, in the same package.
+- Rename the XRef-only helper to `cancelAfterReadXRefReader`; keep the object-stream helper and both test behaviors unchanged.
+- Validation is pending rerunning the focused XRef cancellation tests, `go test ./internal/syntax -count=1`, and `go vet ./internal/syntax` in the user's Bash environment.
+
 ### 1163. Add cancellation-aware file-level XRef APIs
 
 - Add context variants for `LocateStartXRef`, `ParseXRefAt`, `ParseXRefChain`, and `ParseXRefFile` while preserving existing APIs as `context.Background()` wrappers.
