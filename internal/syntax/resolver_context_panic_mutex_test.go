@@ -196,11 +196,11 @@ func TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex(t *testi
 	}()
 	select {
 	case recovered := <-done:
-		if recovered != nil {
-			t.Fatalf("decoded object-stream acquisition panicked: %v", recovered)
+		if recovered != "decoded object-stream publication context panic" {
+			t.Fatalf("decoded object-stream acquisition panic = %v, want injected publication Context.Err panic", recovered)
 		}
 	case <-time.After(2 * time.Second):
-		t.Fatal("decoded object-stream publication deadlocked while checking caller context")
+		t.Fatal("decoded object-stream publication deadlocked while recovering caller Context.Err panic")
 	}
 	if ctx.checks != 7 {
 		t.Fatalf("Context.Err checks = %d, want 7 checks outside resolver publication lock", ctx.checks)
