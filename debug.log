@@ -6,47 +6,88 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a174b009..0d9da507  main       -> origin/main
-Updating a174b009..0d9da507
+   3db38daf..faf3366b  main       -> origin/main
+Updating 3db38daf..faf3366b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                        |   6 ++
- internal/syntax/indirect_object_context_test.go | 106 ++++++++++++++++++++++++
- 2 files changed, 112 insertions(+)
+ docs/DEVELOPMENT_PLAN.md              |  7 +++++++
+ internal/syntax/parser.go             | 14 ++++++++++++--
+ internal/syntax/parser_budget_test.go | 34 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 53 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.449s
+--- FAIL: TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity (0.00s)
+panic: runtime error: index out of range [1] with length 1 [recovered, repanicked]
 
-===== exit 0 =====
+goroutine 499 [running]:
+testing.tRunner.func1.2({0x7ff6549a3c00, 0xb01161fc1f8})
+	C:/Program Files/Go/src/testing/testing.go:1974 +0x239
+testing.tRunner.func1()
+	C:/Program Files/Go/src/testing/testing.go:1977 +0x349
+panic({0x7ff6549a3c00?, 0xb01161fc1f8?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity(0xb011635a800?)
+	D:/go-pdf/internal/syntax/parser_budget_test.go:236 +0xa5
+testing.tRunner(0xb011635a800, 0x7ff654a0cad0)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.673s
+FAIL
+
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.353s
-ok  	github.com/jilieryuyi/go-pdf/display	0.235s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.218s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.475s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.243s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.223s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.030s
+ok  	github.com/jilieryuyi/go-pdf	14.781s
+ok  	github.com/jilieryuyi/go-pdf/display	0.172s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.145s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.344s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.172s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.154s
+--- FAIL: TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity (0.00s)
+panic: runtime error: index out of range [1] with length 1 [recovered, repanicked]
 
-===== exit 0 =====
+goroutine 578 [running]:
+testing.tRunner.func1.2({0x7ff7b8e03c00, 0x1c6d7fc141c8})
+	C:/Program Files/Go/src/testing/testing.go:1974 +0x239
+testing.tRunner.func1()
+	C:/Program Files/Go/src/testing/testing.go:1977 +0x349
+panic({0x7ff7b8e03c00?, 0x1c6d7fc141c8?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity(0x1c6d7fddca00?)
+	D:/go-pdf/internal/syntax/parser_budget_test.go:236 +0xa5
+testing.tRunner(0x1c6d7fddca00, 0x7ff7b8e6cad0)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.355s
+FAIL
+
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.824s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.827s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity|TestDetachTokenSliceMapRawContextObservesCancellation' -count=1 -timeout=60s =====
+--- FAIL: TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity (0.00s)
+panic: runtime error: index out of range [1] with length 1 [recovered, repanicked]
 
-===== exit 0 =====
+goroutine 8 [running]:
+testing.tRunner.func1.2({0x7ff65ebb3c00, 0xea52cdf81e0})
+	C:/Program Files/Go/src/testing/testing.go:1974 +0x239
+testing.tRunner.func1()
+	C:/Program Files/Go/src/testing/testing.go:1977 +0x349
+panic({0x7ff65ebb3c00?, 0xea52cdf81e0?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity(0xea52cde0600?)
+	D:/go-pdf/internal/syntax/parser_budget_test.go:236 +0xa5
+testing.tRunner(0xea52cde0600, 0x7ff65ec1cad0)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.118s
+FAIL
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseIndirectObjectContextCancelsDuringValueTokenDetachment|TestParseIndirectObjectContextCancelsDuringStreamTokenMetadataDetachment' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.176s
-
-===== exit 0 =====
+===== exit 1 =====
