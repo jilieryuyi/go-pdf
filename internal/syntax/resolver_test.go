@@ -22398,14 +22398,14 @@ func TestAcquireDecodedObjectStreamWaiterPanicReleasesLease(t *testing.T) {
 }
 
 
-type panicAtErrResolverContext struct {
+type headerBudgetPanicAtErrResolverContext struct {
 	context.Context
 	checks  int
 	panicAt int
 	value   string
 }
 
-func (c *panicAtErrResolverContext) Err() error {
+func (c *headerBudgetPanicAtErrResolverContext) Err() error {
 	c.checks++
 	if c.checks == c.panicAt {
 		panic(c.value)
@@ -22433,7 +22433,7 @@ func TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease(t *testing.T) 
 	defer release()
 
 	const panicValue = "header budget post-grant context panic"
-	ctx := &panicAtErrResolverContext{
+	ctx := &headerBudgetPanicAtErrResolverContext{
 		Context: context.Background(),
 		panicAt: 3, // header entry, budget precheck, then post-grant checkpoint.
 		value:   panicValue,
