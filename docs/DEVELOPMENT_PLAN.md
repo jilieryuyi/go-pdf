@@ -1,3 +1,9 @@
+### 1022. Propagate cancellation through direct parser token reads
+
+- The context-aware parser routed lookahead through Lexer.NextContext, but Parser.next still used the legacy Lexer.Next path whenever its token buffer was empty. That allowed direct token reads (including the first token of a simple object) to bypass cancellation checks.
+- Route the unbuffered next path through Lexer.NextContext using the parser's context. Add a deterministic regression that cancels on the lexer entry check while parsing a one-token `null` object, proving cancellation is observed without relying on lookahead or nested traversal.
+- Validation: implementation and regression are committed to main. Runtime validation is pending; run the focused direct-token and nested-array cancellation tests, then the syntax package tests and full repository suite.
+
 ### 1021. Observe cancellation throughout compressed-object member parsing
 
 - Object-stream decompression and header indexing already observe context cancellation, but the selected compressed member was handed to the context-free ParseObject API. Large nested arrays or dictionaries could therefore continue lexing and constructing objects after the resolver caller canceled.
