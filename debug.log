@@ -6,35 +6,30 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   292ad5b7..31fbf172  main       -> origin/main
-Updating 292ad5b7..31fbf172
+   a75dc306..012d05e5  main       -> origin/main
+Updating a75dc306..012d05e5
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 17 +++++++
- internal/syntax/resolver.go      | 33 ++++++++++++++
- internal/syntax/resolver_test.go | 95 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 145 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md   |  17 ++++++
+ internal/syntax/resolver.go      |  16 +++++-
+ internal/syntax/resolver_test.go | 116 ++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 145 insertions(+), 4 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverReadErrorsPreferCancellation|TestObjectResolverReadReservationErrorPrefersCancellation|TestObjectResolverReadCancellationPrecedesInvalidReaderAtCount|TestObjectResolverRejectsInvalidReaderAtByteCount)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.500s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\resolver_test.go:20922:7: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:20922:7: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.797s
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverReadErrorsPreferCancellation|TestObjectResolverStreamLengthReadErrorsPreferCancellation|TestObjectResolverStreamLengthParseErrorPrefersCancellation|TestObjectResolverStreamLengthValueValidationPrefersCancellation)$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:20922:7: invalid operation: object != (IndirectObject{}) (struct containing Token cannot be compared)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
