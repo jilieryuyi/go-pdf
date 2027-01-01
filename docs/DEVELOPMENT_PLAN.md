@@ -47320,4 +47320,11 @@ the cancellation is returned and the document task count is restored.
 
 - `decodeObjectStreamDataContext` validated the FlateDecode filter and its DecodeParms, then immediately initialized a zlib reader. The function checked cancellation on entry and during bounded output reads, but a cancellation observed during the allocation-free filter validation could still be followed by decompressor-state initialization.
 - Recheck the context after filter/parameter validation and immediately before `zlib.NewReader`. Add a deterministic regression that cancels on this exact second context check and verifies no decoded output is returned.
-- Validation: implementation and regression tests are committed to `main`; runtime validation is pending. Run the focused decoder-initialization cancellation regression, then the syntax package and full repository tests.
+- Validation: the supplied root `debug.log` records exit 0 for the targeted content-parser cancellation tests, the complete `internal/content` package, `go test ./...` across all seven packages, and `go vet ./...` after pulling `12edbf5`. The existing `TestDecodeObjectStreamDataChecksCancellationBeforeDecoderInitialization` is included in the full syntax-package run. The current `0756f7a` commit changes only this log; #1027 is runtime-validated at `12edbf5`.
+
+### 1028. Check cancellation before returning unfiltered object-stream data
+
+- The unfiltered branch of `decodeObjectStreamDataContext` returned `stream.Data` after only the function-entry cancellation check. Unlike the Flate path, it had no final context check after filter/budget preflight, so a cancellation observed during that work could still produce a successful return.
+- Recheck cancellation in the unfiltered branch before exposing the original payload. Add a deterministic regression that cancels on the second `Err()` check and asserts a nil result with `context.Canceled`.
+- Validation: implementation and regression are committed to `main`; runtime validation is pending. Run `go test ./internal/syntax -run '^TestDecodeObjectStreamDataChecksCancellationBeforeReturningUnfilteredData
+ -count=1`, then `go test ./internal/syntax -count=1`.

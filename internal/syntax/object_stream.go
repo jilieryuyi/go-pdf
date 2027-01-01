@@ -268,6 +268,11 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 	filter, exists := stream.Dictionary["Filter"]
 	params, hasParams := stream.Dictionary["DecodeParms"]
 	if !exists {
+		// Unfiltered streams are returned directly, but still observe cancellation
+		// after the budget preflight and before exposing the payload.
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if hasParams {
 			return nil, fmt.Errorf("object stream /DecodeParms requires a /Filter")
 		}

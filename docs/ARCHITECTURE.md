@@ -3532,3 +3532,8 @@ Form parsing detaches inline-image payload bytes from parser-owned operation sto
 ### Content parser cancellation before retained-container growth
 
 After a nested content value has been parsed, the parser checks the operation context immediately before retaining it in an array, dictionary, inline-image dictionary, or top-level operand slice. Primitive boolean and null operands use the same boundary. This complements the pre-initial-allocation checks: cancellation observed between child parsing and container growth now aborts without returning a partial parse result. The operation-list append path retains its separate cancellation-aware growth/copy checks.
+
+
+### Unfiltered object-stream cancellation boundary
+
+The unfiltered object-stream path observes request cancellation after validating the decoded-byte budget and before returning the original stream payload. It follows the same cancellation contract as the FlateDecode path without copying or allocating the payload.
