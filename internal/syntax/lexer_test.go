@@ -1070,3 +1070,37 @@ func TestAppendLexerByteContextCancelsDuringGrowthCopy(t *testing.T) {
 		t.Fatalf("context checks = %d, want cancellation at second chunk checkpoint", ctx.checks)
 	}
 }
+
+
+func TestReadInlineImageAfterIDTokenComparisonObservesCancellation(t *testing.T) {
+	input := append([]byte("ID"), bytes.Repeat([]byte{' '}, 32<<10)...)
+	input = append(input, 'x', ' ', 'E', 'I')
+	tokenEnd := 2 + (32 << 10)
+	token := Token{
+		Kind:   TokenKeyword,
+		Raw:    input[:tokenEnd],
+		Offset: 0,
+		End:    tokenEnd,
+	}
+	lexer := NewLexer(input, LexerOptions{})
+	lexer.pos = tokenEnd
+
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	if _, err := lexer.ReadInlineImageDataAfterIDContext(ctx, token, 32<<10, true); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ReadInlineImageDataAfterIDContext() error = %v, want context.Canceled", err)
+	}
+	if got := lexer.Offset(); got != tokenEnd {
+		t.Fatalf("lexer offset after canceled token comparison = %d, want %d", got, tokenEnd)
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("context checks = %d, want cancellation during second comparison chunk", ctx.checks)
+	}
+
+	data, err := lexer.ReadInlineImageDataAfterID(token, 32<<10, true)
+	if err != nil {
+		t.Fatalf("retry ReadInlineImageDataAfterID() failed: %v", err)
+	}
+	if !bytes.Equal(data, []byte{'x'}) {
+		t.Fatalf("retry image data = %q, want x", data)
+	}
+}
