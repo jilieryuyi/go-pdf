@@ -3,7 +3,6 @@ package syntax
 import (
 	"context"
 	"fmt"
-	"math"
 	"sync"
 )
 
@@ -123,14 +122,14 @@ func (l *parserAllocationLease) Release() {
 }
 
 func addParserAllocationUnits(a, b parserAllocationUnits) (parserAllocationUnits, error) {
-	if uint64(a) > math.MaxUint64-uint64(b) {
+	if uint64(a) > ^uint64(0)-uint64(b) {
 		return 0, ErrResourceLimit
 	}
 	return a + b, nil
 }
 
 func multiplyParserAllocationUnits(count, weight parserAllocationUnits) (parserAllocationUnits, error) {
-	if count != 0 && uint64(weight) > math.MaxUint64/uint64(count) {
+	if count != 0 && uint64(weight) > ^uint64(0)/uint64(count) {
 		return 0, ErrResourceLimit
 	}
 	return count * weight, nil
