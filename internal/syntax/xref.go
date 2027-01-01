@@ -74,10 +74,7 @@ func detachXRefTrailerIntegerTokens(table *XRefTable) {
 	if table == nil || len(table.TrailerIntegerTokens) == 0 {
 		return
 	}
-	for key, token := range table.TrailerIntegerTokens {
-		token.Raw = append([]byte(nil), token.Raw...)
-		table.TrailerIntegerTokens[key] = token
-	}
+	detachTokenMapRaw(table.TrailerIntegerTokens)
 }
 
 // normalizeXRefParserOptions keeps XRef stream input bounded before the
