@@ -2398,3 +2398,46 @@ func TestObjectStreamMemberContextCancelsDuringNestedArrayTraversal(t *testing.T
 		t.Fatalf("context checks = %d, want cancellation at %d", ctx.checks, ctx.cancelAt)
 	}
 }
+
+
+type cancelAtObjectStreamHeaderAllocationContext struct {
+	context.Context
+	checks    int
+	cancelAt  int
+	cancel    context.CancelFunc
+}
+
+func (c *cancelAtObjectStreamHeaderAllocationContext) Err() error {
+	c.checks++
+	if c.checks == c.cancelAt {
+		c.cancel()
+	}
+	return c.Context.Err()
+}
+
+func TestParseObjectStreamHeaderContextChecksCancellationBeforeAllocation(t *testing.T) {
+	base, cancel := context.WithCancel(context.Background())
+	ctx := &cancelAtObjectStreamHeaderAllocationContext{
+		Context:  base,
+		cancelAt: 2,
+		cancel:   cancel,
+	}
+	decoded := []byte("5 0 42")
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(1),
+			"First": Number(4),
+		},
+	}
+	header, err := parseObjectStreamHeaderContext(ctx, stream, decoded, ObjectStreamOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("parseObjectStreamHeaderContext() error = %v, want context.Canceled", err)
+	}
+	if header != nil {
+		t.Fatalf("parseObjectStreamHeaderContext() header = %#v, want nil", header)
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context Err() checks = %d, want cancellation at pre-allocation check (2)", ctx.checks)
+	}
+}
