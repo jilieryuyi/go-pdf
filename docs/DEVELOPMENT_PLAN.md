@@ -47589,3 +47589,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Replace the monolithic growth copy with 16 KiB chunks and check the caller context before each chunk.
 - Add deterministic regressions that cancel at the second chunk checkpoint and at the post-copy checkpoint, proving both in-copy cancellation and unchanged finalization behavior. Calibrate the injected check counts to the complete read/growth checkpoint sequence.
 - Runtime validation is pending fresh user-provided root `debug*.log` results; no local Go test or vet result is claimed.
+
+
+### #1130 — Enforce an absolute object-stream member ceiling
+
+- ObjectStreamOptions.MaxObjects previously accepted arbitrarily large positive caller values. A crafted /ObjStm could then drive large header-index slices and duplicate-detection map allocations, bounded only by the separately configurable decoded-byte budget.
+- Clamp the effective member count to an absolute ceiling of 1,048,576 while preserving the default of 100,000 and all smaller caller-selected limits. Metadata validation consequently rejects larger /N values with ErrResourceLimit before header-index allocation.
+- Add a regression that verifies both option normalization and rejection of an over-ceiling /N declaration.
+- Runtime validation is pending a fresh user-provided root debug*.log run; no local Go test or vet result is claimed.
