@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseClassicXRefTable(t *testing.T) {
@@ -1015,5 +1016,30 @@ func TestXRefContextReaderStopsAfterCancellation(t *testing.T) {
 	buffer := make([]byte, 7)
 	if n, err := reader.Read(buffer); n != 0 || !errors.Is(err, context.Canceled) {
 		t.Fatalf("Read() = (%d, %v), want (0, context.Canceled)", n, err)
+	}
+}
+
+
+type cancelAfterContextChecks struct {
+	checks   int
+	cancelAt int
+}
+
+func (c *cancelAfterContextChecks) Deadline() (time.Time, bool) { return time.Time{}, false }
+func (c *cancelAfterContextChecks) Done() <-chan struct{}      { return nil }
+func (c *cancelAfterContextChecks) Value(any) any              { return nil }
+func (c *cancelAfterContextChecks) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestReadXRefStreamBoundedContextObservesCancellationBetweenChunks(t *testing.T) {
+	ctx := &cancelAfterContextChecks{cancelAt: 2}
+	payload := bytes.Repeat([]byte{0x41}, 2*(32<<10))
+	if _, err := readXRefStreamBoundedContext(ctx, bytes.NewReader(payload), maxXRefStreamDecodedBytes); !errors.Is(err, context.Canceled) {
+		t.Fatalf("bounded read error = %v, want context.Canceled", err)
 	}
 }
