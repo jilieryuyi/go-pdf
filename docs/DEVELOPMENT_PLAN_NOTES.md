@@ -278,3 +278,20 @@ go test ./internal/syntax -run '^(TestObjectResolverStreamLengthXRefValidationPr
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1059 — Prefer cancellation over stream-length read and retry diagnostics
+
+Review of `resolveStreamLengthContext` found that its read-error exits could return diagnostics after the read-window lease was released without a final context check. This affected zero-byte reads (including `io.ErrUnexpectedEOF` and source errors), partial parses accompanied by non-EOF read errors, EOF-limited parser diagnostics, object-size-limit parser diagnostics, and the no-growth retry exit.
+
+The resolver now checks `ctx.Err()` after releasing the lease on the zero-byte path and immediately before each read/parser/retry diagnostic return. Successful scalar parsing continues to ignore an error associated only with unused trailing bytes, preserving the established complete-object behavior.
+
+Added `TestObjectResolverStreamLengthReadErrorsPreferCancellation` covering zero-byte reads with and without an error and a partial parse accompanied by a non-EOF read error. Each case confirms its uncanceled diagnostic first, then cancels exactly at the new final checkpoint and expects `context.Canceled` with a zero length.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverStreamLengthReadErrorsPreferCancellation|TestObjectResolverStreamLengthXRefValidationPrefersCancellation|TestObjectResolverStreamLengthParseErrorPrefersCancellation|TestObjectResolverStreamLengthValueValidationPrefersCancellation|TestObjectResolverStreamLengthChecksCancellationBeforePublication)$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
