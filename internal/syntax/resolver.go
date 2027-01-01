@@ -585,9 +585,6 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 	if size <= 0 || size > b.limit {
 		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
 	}
-	// Capture Done before queueing a waiter: Context implementations are
-	// external code, and a panic here must not leave a reservation queued.
-	done := ctx.Done()
 	var waiter *sourceReadBudgetWaiter
 	immediate := false
 	admissionErr := func() error {
@@ -619,13 +616,56 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 		return nil
 	}
 
+	// Context implementations are external code. Obtain Done only after the
+	// waiter is visible to observers, and undo the admission if Done panics.
+	// A concurrent release may already have granted the waiter, in which case
+	// the granted reservation must be returned instead of removing the waiter.
+	var done <-chan struct{}
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				b.mu.Lock()
+				granted := waiter.granted
+				if !granted {
+					for i, queued := range b.waiters {
+						if queued == waiter {
+							copy(b.waiters[i:], b.waiters[i+1:])
+							b.waiters[len(b.waiters)-1] = nil
+							b.waiters = b.waiters[:len(b.waiters)-1]
+							if len(b.waiters) == 0 {
+								b.waiters = nil
+							}
+							break
+						}
+					}
+					b.grantWaitersLocked()
+				}
+				b.mu.Unlock()
+				if granted {
+					b.release(size)
+				}
+				panic(recovered)
+			}
+		}()
+		done = ctx.Done()
+	}()
+
 	select {
 	case <-waiter.ready:
-		if err := ctx.Err(); err != nil {
-			b.release(size)
-			return err
-		}
-		return nil
+		err := func() (err error) {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					b.release(size)
+					panic(recovered)
+				}
+			}()
+			if err := ctx.Err(); err != nil {
+				b.release(size)
+				return err
+			}
+			return nil
+		}()
+		return err
 	case <-done:
 		b.mu.Lock()
 		granted := waiter.granted
