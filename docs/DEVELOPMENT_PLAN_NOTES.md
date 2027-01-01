@@ -565,3 +565,18 @@ go test ./internal/syntax -count=1 -timeout=120s
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
+
+
+## 1077 — Keep read-budget admission mutex safe when Context.Err panics
+
+The blocking source-read budget admission path called the caller-provided context's `Err()` method while holding the budget mutex, then relied on manual unlocks. A custom Context that panicked at this locked cancellation check could therefore leave the mutex permanently locked and stall all later budget operations.
+
+Moved the locked admission decision into a small closure with deferred unlock, preserving the atomic cancellation check, FIFO waiter admission, and immediate-reservation behavior. Added `TestSourceReadBudgetAcquireContextPanicDoesNotLeakMutex`, which injects a panic at the second `Err()` call and then proves a subsequent reservation and release can complete with zero residual accounting.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestSourceReadBudgetAcquireContextPanicDoesNotLeakMutex$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending fresh user-provided root `debug*.log` results.
