@@ -929,7 +929,7 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			return 0, err
 		}
 		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(entry.Offset), false)
-		if err := ctx.Err(); err != nil {
+		if err := contextErrPreservingReadLease(ctx, releaseRead); err != nil {
 			releaseRead()
 			return 0, err
 		}
