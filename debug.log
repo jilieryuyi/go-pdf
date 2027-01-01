@@ -6,15 +6,15 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   29737dfa..a66bd19f  main       -> origin/main
-Updating 29737dfa..a66bd19f
+   3250abac..08bbda93  main       -> origin/main
+Updating 3250abac..08bbda93
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  4 +-
- docs/DEVELOPMENT_PLAN_NOTES.md                     |  9 +++
- .../syntax/read_object_post_read_panic_test.go     | 75 ++++++++++++++++++++++
- internal/syntax/resolver.go                        | 17 ++++-
- 4 files changed, 103 insertions(+), 2 deletions(-)
- create mode 100644 internal/syntax/read_object_post_read_panic_test.go
+ docs/DEVELOPMENT_PLAN.md                           |  6 +++
+ docs/DEVELOPMENT_PLAN_NOTES.md                     | 28 +++++++++++
+ .../resolve_stream_length_post_read_panic_test.go  | 56 ++++++++++++++++++++++
+ internal/syntax/resolver.go                        |  2 +-
+ 4 files changed, 91 insertions(+), 1 deletion(-)
+ create mode 100644 internal/syntax/resolve_stream_length_post_read_panic_test.go
 
 ===== exit 0 =====
 
@@ -23,22 +23,22 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.818s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.339s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.684s
-ok  	github.com/jilieryuyi/go-pdf/display	0.074s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.223s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.066s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.053s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.620s
+ok  	github.com/jilieryuyi/go-pdf	7.271s
+ok  	github.com/jilieryuyi/go-pdf/display	0.082s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.049s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.237s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.951s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadObjectReleasesWindowWhenPostReadContextErrPanics$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.894s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
 
 ===== exit 0 =====
