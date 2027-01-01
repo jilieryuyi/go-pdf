@@ -884,3 +884,76 @@ func TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph(t *tes
 		t.Fatalf("context Err() checks = %d, want cancellation at final publication check %d", ctx.checks, baseline.checks)
 	}
 }
+
+
+func TestReferenceResolverCancellationOverridesCopyAndMetadataBudgetErrors(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	for _, tc := range []struct {
+		name        string
+		value       Object
+		options     ReferenceResolverOptions
+		cancelAfter int
+	}{
+		{
+			name:        "stream data copy budget",
+			value:       Stream{Dictionary: Dictionary{}, Data: []byte("ab")},
+			options:     ReferenceResolverOptions{MaxCopiedBytes: 1},
+			cancelAfter: 3,
+		},
+		{
+			name: "stream token metadata copy budget",
+			value: Stream{
+				Dictionary: Dictionary{},
+				IntegerTokens: map[string]Token{
+					"Length": {Raw: []byte("ab"), Bytes: []byte("cd")},
+				},
+			},
+			options:     ReferenceResolverOptions{MaxCopiedBytes: 3},
+			cancelAfter: 6,
+		},
+		{
+			name: "stream token metadata entry budget",
+			value: Stream{
+				Dictionary:    Dictionary{},
+				IntegerTokens: map[string]Token{"Length": {}},
+			},
+			options:     ReferenceResolverOptions{MaxTokenMetadataEntries: 1},
+			cancelAfter: 8,
+		},
+		{
+			name:        "name copy budget",
+			value:       Name([]byte("ab")),
+			options:     ReferenceResolverOptions{MaxCopiedBytes: 1},
+			cancelAfter: 1,
+		},
+		{
+			name:        "string copy budget",
+			value:       String([]byte("ab")),
+			options:     ReferenceResolverOptions{MaxCopiedBytes: 1},
+			cancelAfter: 1,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resolver, err := NewReferenceResolver(objects, tc.options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx := &cancelAfterErrChecksContext{
+				Context:     context.Background(),
+				cancelAfter: tc.cancelAfter,
+			}
+			state := referenceWalkState{active: make(map[Reference]struct{})}
+			resolved, err := resolver.walkContext(ctx, tc.value, 0, &state)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("walkContext() error = %v, want context.Canceled", err)
+			}
+			if resolved != nil {
+				t.Fatalf("walkContext() returned partial object %#v after cancellation", resolved)
+			}
+			if ctx.checks != tc.cancelAfter+1 {
+				t.Fatalf("context Err() checks = %d, want %d (cancellation at budget-error boundary)", ctx.checks, tc.cancelAfter+1)
+			}
+		})
+	}
+}
+
