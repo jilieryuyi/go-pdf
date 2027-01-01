@@ -2353,3 +2353,37 @@ func TestLocateStartXRefContextObservesCancellationAfterSourceRead(t *testing.T)
 		t.Fatalf("LocateStartXRefContext() error = %v, want context.Canceled", err)
 	}
 }
+
+
+func TestParseXRefChainContextObservesCancellationAfterSectionRead(t *testing.T) {
+	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	src := &cancelAfterReadAt{reader: bytes.NewReader(data), cancel: cancel}
+	got, err := ParseXRefChainContext(ctx, src, int64(len(data)), 0, XRefFileOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseXRefChainContext() error = %v, want context.Canceled", err)
+	}
+	if got.Entries != nil || got.Trailer != nil {
+		t.Fatalf("canceled chain returned partial table: %#v", got)
+	}
+}
+
+func TestParseXRefFileContextObservesCancellationAfterTailRead(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	xrefOffset := len(prefix)
+	section := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	data := append(append([]byte(nil), prefix...), section...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))...)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	src := &cancelAfterReadAt{reader: bytes.NewReader(data), cancel: cancel}
+	got, err := ParseXRefFileContext(ctx, src, int64(len(data)), XRefFileOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseXRefFileContext() error = %v, want context.Canceled", err)
+	}
+	if got.Entries != nil || got.Trailer != nil {
+		t.Fatalf("canceled file parse returned partial table: %#v", got)
+	}
+}
