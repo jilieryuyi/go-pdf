@@ -248,21 +248,21 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 			return nil, err
 		}
 		if err := state.reserveCopy(int64(len(value.Data)), r.opts.MaxCopiedBytes); err != nil {
-			return nil, fmt.Errorf("copy stream data: %w", err)
+			return nil, fmt.Errorf("copy stream data: %w", referenceWalkLimitError(ctx, err))
 		}
 		tokenBytes, err := streamTokenMetadataBytesContext(ctx, value)
 		if err != nil {
 			return nil, fmt.Errorf("copy stream token metadata: %w", err)
 		}
 		if err := state.reserveCopy(tokenBytes, r.opts.MaxCopiedBytes); err != nil {
-			return nil, fmt.Errorf("copy stream token metadata: %w", err)
+			return nil, fmt.Errorf("copy stream token metadata: %w", referenceWalkLimitError(ctx, err))
 		}
 		metadataEntries, err := streamTokenMetadataEntriesContext(ctx, value)
 		if err != nil {
 			return nil, fmt.Errorf("count stream token metadata entries: %w", err)
 		}
 		if err := state.reserveTokenMetadataEntries(metadataEntries, r.opts.MaxTokenMetadataEntries); err != nil {
-			return nil, err
+			return nil, referenceWalkLimitError(ctx, err)
 		}
 		data, err := cloneByteSliceContext(ctx, value.Data)
 		if err != nil {
@@ -290,7 +290,7 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		}, nil
 	case Name:
 		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
-			return nil, fmt.Errorf("copy name bytes: %w", err)
+			return nil, fmt.Errorf("copy name bytes: %w", referenceWalkLimitError(ctx, err))
 		}
 		cloned, err := cloneByteSliceContext(ctx, value)
 		if err != nil {
@@ -299,7 +299,7 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		return Name(cloned), nil
 	case String:
 		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
-			return nil, fmt.Errorf("copy string bytes: %w", err)
+			return nil, fmt.Errorf("copy string bytes: %w", referenceWalkLimitError(ctx, err))
 		}
 		cloned, err := cloneByteSliceContext(ctx, value)
 		if err != nil {
