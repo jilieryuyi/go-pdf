@@ -26,3 +26,29 @@ go vet ./...
 All four commands exited 0. The full suite reported success for all seven packages. This is validation from the user's supplied log; it was not rerun in this session.
 
 The canonical `docs/DEVELOPMENT_PLAN.md` is a 2.75 MB file. Its existing task entries are retained; this addendum records the latest validation without replacing or truncating the canonical plan.
+
+## 1045 — Check cancellation before publishing resolved compressed indirect objects
+
+`readCompressedObject` resolves the object-stream container, acquires a shared decoded payload, builds or reuses its header index, and parses the selected member. The member parser already performs its own final cancellation check, but the resolver then wraps that value into an `IndirectObject` and returns it without a resolver-level publication check. Add a final `ctx.Err()` check after successful member parsing and before constructing the returned indirect object.
+
+The deterministic regression measures the successful resolver path's context-check count, cancels on the exact final check, and verifies that no partial indirect object is returned. It also verifies that the decoded-payload lease, byte budget, waiter queue, and shared-call entry are all released after cancellation.
+
+Focused validation command:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadCompressedObjectChecksCancellationBeforePublication$' -count=1 -timeout=60s
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+go test ./... -count=1 -timeout=300s
+go vet ./...
+```
+
+The latest user-provided `debug.log` (log commit `15d385b89c98d7782fdbb2eadbca708300a30327`) records `go test ./... -timeout=300s` and `go vet ./...` passing, but the test output includes cached packages and does not include the new #1045 regression. Runtime validation of #1045 is pending.
+
+## Development-plan status note
+
+The canonical `docs/DEVELOPMENT_PLAN.md` still labels #1043 runtime validation as pending. This is stale: the user's uncached log at `a92c80d5fc38fbac4b881f6ca98ee4509c0b7aea` records the corrected #1043 and #1044 focused tests, the uncached syntax package, the uncached seven-package suite, and vet all exiting successfully. The canonical plan has not been rewritten because its 2.75 MB blob update previously failed through the GitHub file interface; the addendum is the current validation record.
