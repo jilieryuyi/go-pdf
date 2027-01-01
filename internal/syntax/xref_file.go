@@ -442,17 +442,11 @@ func parseXRefAtWithBudgetsContext(ctx context.Context, src io.ReaderAt, size in
 				if err := ctx.Err(); err != nil {
 					return XRefTable{}, 0, err
 				}
-				if err := ctx.Err(); err != nil {
-					return XRefTable{}, 0, err
-				}
 				if uint64(objectNumber) >= classicSize {
 					return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, classicSize)
 				}
 			}
 			for objectNumber, entry := range supplement.Entries {
-				if err := ctx.Err(); err != nil {
-					return XRefTable{}, 0, err
-				}
 				if err := ctx.Err(); err != nil {
 					return XRefTable{}, 0, err
 				}
@@ -601,9 +595,6 @@ func ParseXRefChainContext(ctx context.Context, src io.ReaderAt, size int64, sta
 			if err := ctx.Err(); err != nil {
 				return XRefTable{}, err
 			}
-			if err := ctx.Err(); err != nil {
-				return XRefTable{}, err
-			}
 			if _, exists := merged.Entries[objectNumber]; !exists {
 				if len(merged.Entries) >= opts.MaxTotalEntries {
 					return XRefTable{}, fmt.Errorf("%w: merged xref entry budget exceeds %d", ErrResourceLimit, opts.MaxTotalEntries)
@@ -615,9 +606,6 @@ func ParseXRefChainContext(ctx context.Context, src io.ReaderAt, size int64, sta
 			if err := ctx.Err(); err != nil {
 				return XRefTable{}, err
 			}
-			if err := ctx.Err(); err != nil {
-				return XRefTable{}, err
-			}
 			if _, exists := merged.Trailer[key]; !exists {
 				merged.Trailer[key] = value
 			}
@@ -626,9 +614,6 @@ func ParseXRefChainContext(ctx context.Context, src io.ReaderAt, size int64, sta
 			merged.TrailerIntegerTokens = make(map[string]Token)
 		}
 		for key, token := range table.TrailerIntegerTokens {
-			if err := ctx.Err(); err != nil {
-				return XRefTable{}, err
-			}
 			if err := ctx.Err(); err != nil {
 				return XRefTable{}, err
 			}
