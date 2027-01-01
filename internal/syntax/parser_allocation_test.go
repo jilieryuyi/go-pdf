@@ -266,7 +266,6 @@ func TestParserAllocationGrowthPeakIncludesBothBackingStores(t *testing.T) {
 	}
 }
 
-
 func TestParserAllocationTemporaryReservationCanReleaseEarly(t *testing.T) {
 	var releases atomic.Int32
 	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
