@@ -658,13 +658,19 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 			return d.budget.ReserveLease("decoded_bytes", n)
 		})
 		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			if releaseDecoded != nil { releaseDecoded() }
-			return nil, ctxErr
-		}
-		output, err = appendWithinDecodedBudget(output, decoded, maxDecodedBytes)
-		if releaseDecoded != nil { releaseDecoded() }
-		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
+		var ctxErr error
+		var appendErr error
+		func() {
+			// The caller's Context is external code and Err may panic. Keep the
+			// decoded-byte lease scoped to this stream so every exit path, including
+			// a Context panic, returns the reservation before the next stream.
+			if releaseDecoded != nil { defer releaseDecoded() }
+			ctxErr = ctx.Err()
+			if ctxErr != nil { return }
+			output, appendErr = appendWithinDecodedBudget(output, decoded, maxDecodedBytes)
+		}()
+		if ctxErr != nil { return nil, ctxErr }
+		if appendErr != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", appendErr) }
 	}
 	return output, nil
 }
