@@ -243,8 +243,14 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		return IndirectObject{}, ErrObjectResolverClosed
 	}
 	if element, ok := r.cache[ref]; ok {
-		r.lru.MoveToFront(element)
 		object := element.Value.(cachedObject).object
+		// A cache hit still publishes a resolved object to this caller. Check
+		// cancellation after retrieving the cached value and before returning it.
+		if err := ctx.Err(); err != nil {
+			r.mu.Unlock()
+			return IndirectObject{}, err
+		}
+		r.lru.MoveToFront(element)
 		r.mu.Unlock()
 		return object, nil
 	}
