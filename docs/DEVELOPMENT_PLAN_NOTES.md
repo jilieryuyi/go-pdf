@@ -1294,3 +1294,8 @@ go test ./internal/syntax -run '^TestObjectResolverCompressedStageErrorsPreferLa
 ```
 
 Then run `go test ./internal/syntax -count=1 -timeout=120s` and `go vet ./...`. Runtime validation is pending the next user-provided root `debug*.log` results.
+
+
+### #1113 regression fixture checkpoint correction
+
+The supplied root `debug.log` shows that all three new subtests reached their intended stage-specific structural errors, but the injected cancellation threshold was one check too high. The outer `readCompressedObject` propagation checkpoint is the final `Context.Err()` call on each uncanceled baseline path, so its exact threshold is `baselineCtx.checks`, not `baselineCtx.checks + 1`. The latter can never be reached because the function returns immediately after the outer checkpoint. Adjust the regression to cancel at the measured baseline count. This is a test-only correction; the three production cancellation checks are present. Re-run the focused regression, syntax package, and vet. Runtime validation of the corrected checkpoint remains pending a fresh root `debug*.log`.
