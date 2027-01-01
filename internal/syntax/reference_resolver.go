@@ -260,6 +260,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		}
 		dictionary, err := r.walkContext(ctx, value.Dictionary, depth+1, state)
 		if err != nil {
+			if contextErr := ctx.Err(); contextErr != nil {
+				return nil, contextErr
+			}
 			return nil, err
 		}
 		if err := state.reserveCopy(int64(len(value.Data)), r.opts.MaxCopiedBytes); err != nil {
