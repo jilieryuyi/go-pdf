@@ -3831,3 +3831,10 @@ Do not interpret this primitive as a complete parser budget or a hard heap ceili
 ### PAU lease cleanup panic semantics
 
 The incremental parser allocation lease attempts every registered release callback in reverse acquisition order, even if an individual callback panics. It rethrows the first release panic only after all callbacks have been attempted. If acquisition itself panics (including while handling an admission error or cancellation), rollback is attempted while preserving the original panic. The focused regression test covers this cleanup guarantee. This is still infrastructure only: production allocation sites remain uncharged until their pre-allocation reservation hooks are wired.
+
+
+### Parser PAU capacity growth planning
+
+Parser-owned slice growth uses a checked, allocation-free capacity planner. Before allocating a replacement backing array, the caller must reserve PAU for both the currently live capacity and the planned replacement capacity. The old-capacity charge remains active through copying and ownership swap; only after the replacement is installed and the old backing array is no longer reachable may the old portion be released. The growth planner clamps to the caller's maximum and rejects invalid bounds or requests beyond that maximum. Its peak-charge helper uses checked multiplication and addition and returns `ErrResourceLimit` on overflow.
+
+These helpers do not by themselves budget any allocation site. Lexer and Parser callers must explicitly acquire the returned peak reservation before allocation and implement rollback/release on cancellation, copy failure, or panic. PAU remains deterministic weighted accounting, not a measurement or hard ceiling for Go heap bytes.
