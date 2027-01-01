@@ -3838,3 +3838,10 @@ The incremental parser allocation lease attempts every registered release callba
 Parser-owned slice growth uses a checked, allocation-free capacity planner. Before allocating a replacement backing array, the caller must reserve PAU for both the currently live capacity and the planned replacement capacity. The old-capacity charge remains active through copying and ownership swap; only after the replacement is installed and the old backing array is no longer reachable may the old portion be released. The growth planner clamps to the caller's maximum and rejects invalid bounds or requests beyond that maximum. Its peak-charge helper uses checked multiplication and addition and returns `ErrResourceLimit` on overflow.
 
 These helpers do not by themselves budget any allocation site. Lexer and Parser callers must explicitly acquire the returned peak reservation before allocation and implement rollback/release on cancellation, copy failure, or panic. PAU remains deterministic weighted accounting, not a measurement or hard ceiling for Go heap bytes.
+
+
+### Parser PAU reservation release handles
+
+A PAU lease may return an idempotent release handle for an individual reservation while retaining that handle in its own cleanup list. This permits a buffer-growth caller to reserve replacement capacity while the old backing store remains charged, allocate and populate the replacement, install it, then release the old-capacity reservation. The lease remains the fallback owner, so cancellation/error/panic cleanup and a concurrent final Release remain safe; the handle's once-only guard prevents double release. The older `acquire` helper intentionally keeps its reservation until the whole lease is released.
+
+This primitive does not authorize releasing a parse lease at a public parse function's return if the returned object still owns allocations charged to that lease. Resolver integration must carry the transient lease through cache admission/publication or uncached ownership handoff.
