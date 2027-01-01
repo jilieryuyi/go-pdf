@@ -47440,3 +47440,8 @@ The Flate decoder's read/close error paths did not recheck the caller context af
 ### #1093 — Validate header-budget panic ownership
 
 The supplied root `debug.log` confirms the focused header-budget panic regression, uncached `internal/syntax` suite, and `go vet ./...` all exit successfully after pulling `89cb759`. The focused test verifies original panic preservation, zero leaked reservation/waiters, cleared builder state, and successful retry. The full repository test suite was not part of this run. Detailed evidence is recorded in `DEVELOPMENT_PLAN_NOTES.md`.
+
+
+### #1094 — Audit resolver Close and cache publication
+
+The supplied root `debug.log` confirms the focused header-budget panic regression, uncached syntax package suite, `go vet ./...`, and uncached full repository `go test ./... -timeout=300s` all pass after pulling `66390b7`. The full suite covers all seven packages. A source/test audit of `Close`, in-flight resolution publication, cache eviction, and external reservation release found no demonstrated production defect: Close detaches cache entries while holding the state mutex, invokes callbacks after unlocking, and in-flight work admitted before Close can complete for its callers without repopulating the cache. Existing deterministic tests cover the principal reservation, eviction, panic, re-entry, and concurrent-Close races. No speculative code change was made; next inspect cache-hit delivery and the cache-lease lifetime contract during concurrent Close. Detailed evidence is recorded in `DEVELOPMENT_PLAN_NOTES.md`.
