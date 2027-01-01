@@ -837,3 +837,43 @@ func TestContentDictionaryKeyContextChecksCancellation(t *testing.T) {
 	})
 }
 
+
+
+func TestContentTokenStringContextChecksCancellation(t *testing.T) {
+	t.Run("before operator name copy", func(t *testing.T) {
+		raw := bytes.Repeat([]byte("q"), 4096)
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 1}
+		var got string
+		var err error
+		allocations := testing.AllocsPerRun(10, func() {
+			ctx.checks = 0
+			got, err = contentTokenStringContext(ctx, raw)
+		})
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("contentTokenStringContext() error = %v, want context.Canceled", err)
+		}
+		if got != "" {
+			t.Fatalf("canceled operator-name conversion returned %d bytes", len(got))
+		}
+		if ctx.checks != 1 {
+			t.Fatalf("context checks = %d, want 1 before operator-name copy", ctx.checks)
+		}
+		if allocations != 0 {
+			t.Fatalf("canceled operator-name conversion performed %v allocations, want 0", allocations)
+		}
+	})
+	t.Run("after operator name copy", func(t *testing.T) {
+		raw := []byte("LongContentOperatorName")
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+		got, err := contentTokenStringContext(ctx, raw)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("contentTokenStringContext() error = %v, want context.Canceled", err)
+		}
+		if got != "" {
+			t.Fatalf("canceled operator-name conversion returned %q", got)
+		}
+		if ctx.checks != 2 {
+			t.Fatalf("context checks = %d, want 2 after operator-name copy", ctx.checks)
+		}
+	})
+}
