@@ -170,11 +170,11 @@ func TestParserAllocationLeaseContinuesReleasingAfterPanic(t *testing.T) {
 		}()
 		lease.Release()
 	}()
-	if want := []int{1, 2, 3}; !reflect.DeepEqual(got, want) {
+	if want := []int{3, 2, 1}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("release callbacks attempted = %v, want %v", got, want)
 	}
 	lease.Release()
-	if !reflect.DeepEqual(got, []int{1, 2, 3}) {
+	if !reflect.DeepEqual(got, []int{3, 2, 1}) {
 		t.Fatalf("callbacks repeated after panic: %v", got)
 	}
 }
