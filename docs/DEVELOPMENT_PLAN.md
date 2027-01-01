@@ -47233,3 +47233,10 @@ the cancellation is returned and the document task count is restored.
 - The context-aware byte-slice and token-metadata clone helpers checked cancellation on entry, then allocated their complete destination buffers/maps before the next check. For large stream payloads or metadata collections, cancellation becoming observable between those points could still trigger a large allocation.
 - Add a second cancellation check immediately before allocating the byte slice, token map, or token-slice map. Add deterministic regressions that cancel exactly at each pre-allocation check and verify no copy is returned.
 - Validation: implementation and regressions are committed to `main`; runtime validation is pending. Run the focused resolver allocation-cancellation test, then the syntax package, full repository tests, and vet.
+
+
+### 1025. Check cancellation before object-stream header index allocation
+
+- `parseObjectStreamHeaderContext` validated the bounded `/N` and `/First` metadata, then allocated two per-member index slices and a duplicate-detection map. Its entry cancellation check preceded metadata validation, leaving no final check immediately before these allocations.
+- Add a cancellation check after allocation-free metadata/range validation and immediately before allocating the header index; add a deterministic regression that cancels exactly at that check and asserts no index is returned.
+- Validation: implementation and regression are committed to `main`; runtime validation is pending. Run the focused header-allocation cancellation test, then the syntax package and full repository tests.
