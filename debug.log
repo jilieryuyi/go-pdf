@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   01231327..99b622c4  main       -> origin/main
-Updating 01231327..99b622c4
+   467abb81..1b841e52  main       -> origin/main
+Updating 467abb81..1b841e52
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  6 ++++++
+ docs/DEVELOPMENT_PLAN.md              |  8 ++++++-
  internal/syntax/object_stream.go      |  6 ++++++
- internal/syntax/object_stream_test.go | 39 +++++++++++++++++++++++++++++++++++
- 3 files changed, 51 insertions(+)
+ internal/syntax/object_stream_test.go | 39 ++++++++++++++++++++++++++++++++---
+ 3 files changed, 49 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,34 +21,34 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedData (0.00s)
-    object_stream_test.go:1040: decode error = <nil>, want context.Canceled at final publication check
+--- FAIL: TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue (0.00s)
+    object_stream_test.go:327: member parse error = <nil>, want context.Canceled at member publication check
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.842s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.363s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.074s
-ok  	github.com/jilieryuyi/go-pdf/display	0.089s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.252s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.074s
---- FAIL: TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedData (0.00s)
-    object_stream_test.go:1040: decode error = <nil>, want context.Canceled at final publication check
+ok  	github.com/jilieryuyi/go-pdf	10.276s
+ok  	github.com/jilieryuyi/go-pdf/display	0.081s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.225s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.073s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
+--- FAIL: TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue (0.00s)
+    object_stream_test.go:327: member parse error = <nil>, want context.Canceled at member publication check
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.507s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.935s
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedData$' -count=1 -timeout=60s =====
---- FAIL: TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedData (0.00s)
-    object_stream_test.go:1040: decode error = <nil>, want context.Canceled at final publication check
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedData|TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue)$' -count=1 -timeout=60s =====
+--- FAIL: TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue (0.00s)
+    object_stream_test.go:327: member parse error = <nil>, want context.Canceled at member publication check
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.074s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.065s
 FAIL
 
 ===== exit 1 =====
