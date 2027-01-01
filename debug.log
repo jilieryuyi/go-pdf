@@ -6,13 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   14e6e55a..a4526b39  main       -> origin/main
-Updating 14e6e55a..a4526b39
+   f64889ef..3c351eed  main       -> origin/main
+Updating f64889ef..3c351eed
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 10 +++++-----
- internal/syntax/xref_file.go      |  7 -------
- internal/syntax/xref_file_test.go | 41 ---------------------------------------
- 3 files changed, 5 insertions(+), 53 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,12 +18,23 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRefSupplementOverridesOlderFreeTombstone|TestParseXRefFileFuzzSeeds|TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions|TestParseXRefChainReusesFreedObjectAtIncrementedGeneration' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.454s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.219s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.022s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'Test(ObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|ObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|ParseXRefChainCompressedMemberTransitionsToDirectOrFree|ParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsReusedAtNonZeroGeneration|ParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable|ParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream|ParseXRefStreamRejectsObjectStreamNumberOutsideSize|ParseXRefStreamAcceptsObjectStreamNumberWithinSize)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.517s
 
 ===== exit 0 =====
