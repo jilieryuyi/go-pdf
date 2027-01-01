@@ -6,22 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f7c27f57..66390b76  main       -> origin/main
-Updating f7c27f57..66390b76
+   1afda0e5..813160cd  main       -> origin/main
+Updating 1afda0e5..813160cd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 5 +++++
- docs/DEVELOPMENT_PLAN_NOTES.md | 7 +++++++
- 2 files changed, 12 insertions(+)
+ docs/DEVELOPMENT_PLAN.md       |  5 +++++
+ docs/DEVELOPMENT_PLAN_NOTES.md | 11 +++++++++++
+ 2 files changed, 16 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease$' -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.499s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.910s
 
 ===== exit 0 =====
 
@@ -30,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.499s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.515s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.402s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
