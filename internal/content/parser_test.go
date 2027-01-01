@@ -599,11 +599,16 @@ func TestInlineImageChecksCancellationBeforeDictionaryGrowth(t *testing.T) {
 	}
 }
 
-func TestAppendContentOperationContextChecksCancellationAfterGrowthCopy(t *testing.T) {
+func TestAppendContentOperationContextChecksCancellationBeforeGrowthAllocation(t *testing.T) {
 	operations := make([]Operation, 1, 1)
 	operations[0] = Operation{Name: "existing", Offset: 7}
 	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
-	got, err := appendContentOperationContext(ctx, operations, Operation{Name: "next", Offset: 11}, 4)
+	var got []Operation
+	var err error
+	allocations := testing.AllocsPerRun(10, func() {
+		ctx.checks = 0
+		got, err = appendContentOperationContext(ctx, operations, Operation{Name: "next", Offset: 11}, 4)
+	})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("appendContentOperationContext() error = %v, want context.Canceled", err)
 	}
@@ -611,7 +616,29 @@ func TestAppendContentOperationContextChecksCancellationAfterGrowthCopy(t *testi
 		t.Fatalf("canceled growth returned operation slice: %#v", got)
 	}
 	if ctx.checks != 2 {
-		t.Fatalf("context checks = %d, want 2 (immediately after growth copy)", ctx.checks)
+		t.Fatalf("context checks = %d, want 2 (before replacement allocation)", ctx.checks)
+	}
+	if allocations != 0 {
+		t.Fatalf("canceled growth performed %v allocations, want 0", allocations)
+	}
+	if len(operations) != 1 || operations[0].Name != "existing" || operations[0].Offset != 7 {
+		t.Fatalf("source operations changed after canceled growth: %#v", operations)
+	}
+}
+
+func TestAppendContentOperationContextChecksCancellationAfterGrowthCopy(t *testing.T) {
+	operations := make([]Operation, 1, 1)
+	operations[0] = Operation{Name: "existing", Offset: 7}
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	got, err := appendContentOperationContext(ctx, operations, Operation{Name: "next", Offset: 11}, 4)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("appendContentOperationContext() error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled growth returned operation slice: %#v", got)
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("context checks = %d, want 3 (immediately after growth copy)", ctx.checks)
 	}
 	if len(operations) != 1 || operations[0].Name != "existing" || operations[0].Offset != 7 {
 		t.Fatalf("source operations changed after canceled growth: %#v", operations)
