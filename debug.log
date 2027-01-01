@@ -6,296 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   358506db..edbdcc92  main       -> origin/main
-Updating 358506db..edbdcc92
+   d5381d14..c7cf795f  main       -> origin/main
+Updating d5381d14..c7cf795f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 10 +++-
- docs/DEVELOPMENT_PLAN_NOTES.md                     |  7 +++
- .../syntax/resolver_context_panic_mutex_test.go    |  4 +-
- internal/syntax/resolver_test.go                   | 64 +++++++++++-----------
- 4 files changed, 50 insertions(+), 35 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  2 +-
+ docs/DEVELOPMENT_PLAN_NOTES.md   |  7 +++
+ internal/syntax/resolver_test.go | 96 ++++++++++++++++++++--------------------
+ 3 files changed, 56 insertions(+), 49 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry (0.00s)
-    resolver_test.go:13669: header budget after replacement builder completion = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder (0.00s)
-    resolver_test.go:13767: header budget after builder completion = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease (0.00s)
-    resolver_test.go:13821: header budget while leases active = 1056, want 32
---- FAIL: TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerReleases (0.00s)
-    resolver_test.go:13943: resources while builder is paused after another lease release = (refs 1, data true, decoded 64, header 1056/0, building true, published reservation 0), want (1, retained, 64, 32/0, building, 0)
---- FAIL: TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters (0.00s)
-    resolver_test.go:14088: header budget after shared retry = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation (0.00s)
-    resolver_test.go:14225: header budget after retry chain = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers (0.00s)
-    resolver_test.go:14353: header budget after surviving consumers = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget (0.00s)
-    resolver_test.go:14809: header budget after header publication = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak (0.00s)
-    resolver_test.go:17837: header budget after cancellation = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant (0.00s)
-    resolver_test.go:18243: published header state = (same header true, error <nil>, building false, reservation 1056), want (true, nil, nil, 32)
---- FAIL: TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery (0.00s)
-    resolver_test.go:18563: header state after waiter recovery = (building false, header true, error <nil>, reservation 1056), want (nil, published, nil, 32)
---- FAIL: TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation (0.00s)
-    resolver_test.go:19010: shared header after canceled lookup = (cached 0x1d17ab887900, reservation 1056, budget 1056, waiters 0), want (0x1d17ab887900, 32, 32, 0)
---- FAIL: TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClose (0.00s)
-    resolver_test.go:19131: resources after Close and cached lookup = (header 0x1d17ab887a00/1056, header budget 1056/0, decoded budget 64/0), want (0x1d17ab887a00/32, 32/0, 64/0)
---- FAIL: TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease (0.00s)
-    resolver_test.go:19287: resources while cached lookup waits = (refs 1, data true, header 0x1d17ab887b00/1056 budget 1056/0, decoded 64/0), want (1, retained, 0x1d17ab887b00/32 budget 32/0, 64/0)
-panic: test timed out after 2m0s
-	running tests:
-		TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement (1m47s)
-
-goroutine 9523 [running]:
-testing.(*M).startAlarm.func1()
-	C:/Program Files/Go/src/testing/testing.go:2802 +0x354
-created by time.goFunc
-	C:/Program Files/Go/src/time/sleep.go:215 +0x2d
-
-goroutine 1 [chan receive]:
-testing.(*T).Run(0x1d17ab0b8200, {0x7ff6cb790c47?, 0x7ff6cb46f48e?}, 0x7ff6cb7adb10)
-	C:/Program Files/Go/src/testing/testing.go:2109 +0x4c7
-testing.runTests.func1(0x1d17ab0b8200)
-	C:/Program Files/Go/src/testing/testing.go:2585 +0x3e
-testing.tRunner(0x1d17ab0b8200, 0x1d17ab1cbc58)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-testing.runTests({0x7ff6cb76f16e, 0x1c}, {0x7ff6cb77d414, 0x2c}, 0x1d17ab0c00c0, {0x7ff6cba6a260, 0x281, 0x281}, {0xc2c5f4d22fa60d90, 0x1bf08eb001, ...})
-	C:/Program Files/Go/src/testing/testing.go:2583 +0x4f0
-testing.(*M).Run(0x1d17ab1e2140)
-	C:/Program Files/Go/src/testing/testing.go:2443 +0x6ac
-main.main()
-	_testmain.go:1364 +0x9b
-
-goroutine 9522 [sync.Mutex.Lock]:
-internal/sync.runtime_SemacquireMutex(0x1d17aba33dd8?, 0xe8?, 0x3?)
-	C:/Program Files/Go/src/runtime/sema.go:95 +0x25
-internal/sync.(*Mutex).lockSlow(0x1d17aba33ed8)
-	C:/Program Files/Go/src/internal/sync/mutex.go:149 +0x15d
-internal/sync.(*Mutex).Lock(...)
-	C:/Program Files/Go/src/internal/sync/mutex.go:70
-sync.(*Mutex).Lock(...)
-	C:/Program Files/Go/src/sync/mutex.go:46
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).releaseDecodedObjectStream(0x1d17aba73400, {0x2a, 0x0}, 0x1d17aba33e80)
-	D:/go-pdf/internal/syntax/resolver.go:1815 +0x1b2
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream.(*ObjectResolver).decodedObjectStreamRelease.func8.1()
-	D:/go-pdf/internal/syntax/resolver.go:1787 +0x25
-sync.(*Once).doSlow(0x6?, 0x6?)
-	C:/Program Files/Go/src/sync/once.go:78 +0xac
-sync.(*Once).Do(0x0?, 0x0?)
-	C:/Program Files/Go/src/sync/once.go:69 +0x19
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream.(*ObjectResolver).decodedObjectStreamRelease.func8()
-	D:/go-pdf/internal/syntax/resolver.go:1787 +0x4a
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement.func1()
-	D:/go-pdf/internal/syntax/resolver_test.go:19358 +0x22
-created by github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement in goroutine 9521
-	D:/go-pdf/internal/syntax/resolver_test.go:19357 +0x68b
-
-goroutine 9521 [select]:
-github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x1d17ab887bc0, {0x7ff6cb7b6628, 0x7ff6cbab6ae0}, 0x420)
-	D:/go-pdf/internal/syntax/resolver.go:816 +0x33d
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireObjectStreamHeader(0x1d17aba73400, {0x7ff6cb7b6628, 0x7ff6cbab6ae0}, 0x1d17ab795b80, {0x1d17abb064b0, {0x1d17ab70acf0, 0x6, 0x6}, 0x0, 0x0, ...}, ...)
-	D:/go-pdf/internal/syntax/resolver.go:1550 +0x479
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(0x1d17ab70ce00)
-	D:/go-pdf/internal/syntax/resolver_test.go:19393 +0xc3c
-testing.tRunner(0x1d17ab70ce00, 0x7ff6cb7adb10)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	123.095s
-FAIL
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver_test.go:13816:28: objectStreamHeaderReservationSize(1) (value of type int64) is not constant
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStreamHeader|AcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup' -count=1 -timeout=180s =====
---- FAIL: TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry (0.00s)
-    resolver_test.go:13669: header budget after replacement builder completion = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder (0.00s)
-    resolver_test.go:13767: header budget after builder completion = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease (0.00s)
-    resolver_test.go:13821: header budget while leases active = 1056, want 32
---- FAIL: TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerReleases (0.00s)
-    resolver_test.go:13943: resources while builder is paused after another lease release = (refs 1, data true, decoded 64, header 1056/0, building true, published reservation 0), want (1, retained, 64, 32/0, building, 0)
---- FAIL: TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters (0.00s)
-    resolver_test.go:14088: header budget after shared retry = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation (0.01s)
-    resolver_test.go:14225: header budget after retry chain = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers (0.00s)
-    resolver_test.go:14353: header budget after surviving consumers = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget (0.00s)
-    resolver_test.go:14809: header budget after header publication = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak (0.00s)
-    resolver_test.go:17837: header budget after cancellation = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant (0.00s)
-    resolver_test.go:18243: published header state = (same header true, error <nil>, building false, reservation 1056), want (true, nil, nil, 32)
---- FAIL: TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery (0.00s)
-    resolver_test.go:18563: header state after waiter recovery = (building false, header true, error <nil>, reservation 1056), want (nil, published, nil, 32)
---- FAIL: TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation (0.00s)
-    resolver_test.go:19010: shared header after canceled lookup = (cached 0x1dab40148840, reservation 1056, budget 1056, waiters 0), want (0x1dab40148840, 32, 32, 0)
---- FAIL: TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClose (0.00s)
-    resolver_test.go:19131: resources after Close and cached lookup = (header 0x1dab40148940/1056, header budget 1056/0, decoded budget 64/0), want (0x1dab40148940/32, 32/0, 64/0)
---- FAIL: TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease (0.00s)
-    resolver_test.go:19287: resources while cached lookup waits = (refs 1, data true, header 0x1dab40148a40/1056 budget 1056/0, decoded 64/0), want (1, retained, 0x1dab40148a40/32 budget 32/0, 64/0)
-panic: test timed out after 3m0s
-	running tests:
-		TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement (3m0s)
-
-goroutine 301 [running]:
-testing.(*M).startAlarm.func1()
-	C:/Program Files/Go/src/testing/testing.go:2802 +0x354
-created by time.goFunc
-	C:/Program Files/Go/src/time/sleep.go:215 +0x2d
-
-goroutine 1 [chan receive, 2 minutes]:
-testing.(*T).Run(0x1dab3fcb8200, {0x7ff6c6670c47?, 0x7ff6c634f48e?}, 0x7ff6c668db10)
-	C:/Program Files/Go/src/testing/testing.go:2109 +0x4c7
-testing.runTests.func1(0x1dab3fcb8200)
-	C:/Program Files/Go/src/testing/testing.go:2585 +0x3e
-testing.tRunner(0x1dab3fcb8200, 0x1dab3fcebc58)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-testing.runTests({0x7ff6c664f16e, 0x1c}, {0x7ff6c665d414, 0x2c}, 0x1dab3fcc00c0, {0x7ff6c694a260, 0x281, 0x281}, {0xc2c5f4ffb4db4960, 0x29e8def079, ...})
-	C:/Program Files/Go/src/testing/testing.go:2583 +0x4f0
-testing.(*M).Run(0x1dab3fde2140)
-	C:/Program Files/Go/src/testing/testing.go:2443 +0x6ac
-main.main()
-	_testmain.go:1364 +0x9b
-
-goroutine 299 [select, 2 minutes]:
-github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x1dab40148b00, {0x7ff6c6696628, 0x7ff6c6996ae0}, 0x420)
-	D:/go-pdf/internal/syntax/resolver.go:816 +0x33d
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireObjectStreamHeader(0x1dab40143b80, {0x7ff6c6696628, 0x7ff6c6996ae0}, 0x1dab3fedd900, {0x1dab4014b050, {0x1dab406232b0, 0x6, 0x6}, 0x0, 0x0, ...}, ...)
-	D:/go-pdf/internal/syntax/resolver.go:1550 +0x479
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(0x1dab3fcb9a00)
-	D:/go-pdf/internal/syntax/resolver_test.go:19393 +0xc3c
-testing.tRunner(0x1dab3fcb9a00, 0x7ff6c668db10)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-
-goroutine 300 [sync.Mutex.Lock, 2 minutes]:
-internal/sync.runtime_SemacquireMutex(0x1dab40141ed8?, 0xe8?, 0x3?)
-	C:/Program Files/Go/src/runtime/sema.go:95 +0x25
-internal/sync.(*Mutex).lockSlow(0x1dab401520d8)
-	C:/Program Files/Go/src/internal/sync/mutex.go:149 +0x15d
-internal/sync.(*Mutex).Lock(...)
-	C:/Program Files/Go/src/internal/sync/mutex.go:70
-sync.(*Mutex).Lock(...)
-	C:/Program Files/Go/src/sync/mutex.go:46
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).releaseDecodedObjectStream(0x1dab40143b80, {0x2a, 0x0}, 0x1dab40152080)
-	D:/go-pdf/internal/syntax/resolver.go:1815 +0x1b2
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream.(*ObjectResolver).decodedObjectStreamRelease.func8.1()
-	D:/go-pdf/internal/syntax/resolver.go:1787 +0x25
-sync.(*Once).doSlow(0x6?, 0x6?)
-	C:/Program Files/Go/src/sync/once.go:78 +0xac
-sync.(*Once).Do(0x0?, 0x0?)
-	C:/Program Files/Go/src/sync/once.go:69 +0x19
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream.(*ObjectResolver).decodedObjectStreamRelease.func8()
-	D:/go-pdf/internal/syntax/resolver.go:1787 +0x4a
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement.func1()
-	D:/go-pdf/internal/syntax/resolver_test.go:19358 +0x22
-created by github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement in goroutine 299
-	D:/go-pdf/internal/syntax/resolver_test.go:19357 +0x68b
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	180.138s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:13816:28: objectStreamHeaderReservationSize(1) (value of type int64) is not constant
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry (0.00s)
-    resolver_test.go:13669: header budget after replacement builder completion = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder (0.00s)
-    resolver_test.go:13767: header budget after builder completion = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease (0.00s)
-    resolver_test.go:13821: header budget while leases active = 1056, want 32
---- FAIL: TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerReleases (0.00s)
-    resolver_test.go:13943: resources while builder is paused after another lease release = (refs 1, data true, decoded 64, header 1056/0, building true, published reservation 0), want (1, retained, 64, 32/0, building, 0)
---- FAIL: TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters (0.00s)
-    resolver_test.go:14088: header budget after shared retry = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation (0.00s)
-    resolver_test.go:14225: header budget after retry chain = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers (0.00s)
-    resolver_test.go:14353: header budget after surviving consumers = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget (0.00s)
-    resolver_test.go:14809: header budget after header publication = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak (0.00s)
-    resolver_test.go:17837: header budget after cancellation = (1056 bytes, 0 waiters), want (32, 0)
---- FAIL: TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant (0.00s)
-    resolver_test.go:18243: published header state = (same header true, error <nil>, building false, reservation 1056), want (true, nil, nil, 32)
---- FAIL: TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery (0.00s)
-    resolver_test.go:18563: header state after waiter recovery = (building false, header true, error <nil>, reservation 1056), want (nil, published, nil, 32)
---- FAIL: TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation (0.00s)
-    resolver_test.go:19010: shared header after canceled lookup = (cached 0x1b85aadf8e00, reservation 1056, budget 1056, waiters 0), want (0x1b85aadf8e00, 32, 32, 0)
---- FAIL: TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClose (0.00s)
-    resolver_test.go:19131: resources after Close and cached lookup = (header 0x1b85aadf8f00/1056, header budget 1056/0, decoded budget 64/0), want (0x1b85aadf8f00/32, 32/0, 64/0)
---- FAIL: TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease (0.00s)
-    resolver_test.go:19287: resources while cached lookup waits = (refs 1, data true, header 0x1b85aadf9000/1056 budget 1056/0, decoded 64/0), want (1, retained, 0x1b85aadf9000/32 budget 32/0, 64/0)
-panic: test timed out after 3m0s
-	running tests:
-		TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement (2m47s)
-
-goroutine 9082 [running]:
-testing.(*M).startAlarm.func1()
-	C:/Program Files/Go/src/testing/testing.go:2802 +0x354
-created by time.goFunc
-	C:/Program Files/Go/src/time/sleep.go:215 +0x2d
-
-goroutine 1 [chan receive, 2 minutes]:
-testing.(*T).Run(0x1b85aa6e6200, {0x7ff67ff30c47?, 0x7ff67fc0f48e?}, 0x7ff67ff4db10)
-	C:/Program Files/Go/src/testing/testing.go:2109 +0x4c7
-testing.runTests.func1(0x1b85aa6e6200)
-	C:/Program Files/Go/src/testing/testing.go:2585 +0x3e
-testing.tRunner(0x1b85aa6e6200, 0x1b85aa7f9c58)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-testing.runTests({0x7ff67ff0f16e, 0x1c}, {0x7ff67ff1d414, 0x2c}, 0x1b85aa6ee0c0, {0x7ff68020a260, 0x281, 0x281}, {0xc2c5f52d14522e34, 0x29e8de27b1, ...})
-	C:/Program Files/Go/src/testing/testing.go:2583 +0x4f0
-testing.(*M).Run(0x1b85aa810140)
-	C:/Program Files/Go/src/testing/testing.go:2443 +0x6ac
-main.main()
-	_testmain.go:1364 +0x9b
-
-goroutine 9515 [select, 2 minutes]:
-github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x1b85aadf90c0, {0x7ff67ff56628, 0x7ff680256ae0}, 0x420)
-	D:/go-pdf/internal/syntax/resolver.go:816 +0x33d
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireObjectStreamHeader(0x1b85aaf1e500, {0x7ff67ff56628, 0x7ff680256ae0}, 0x1b85aaf1ab80, {0x1b85aaf20ab0, {0x1b85ab689880, 0x6, 0x6}, 0x0, 0x0, ...}, ...)
-	D:/go-pdf/internal/syntax/resolver.go:1550 +0x479
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(0x1b85aa891600)
-	D:/go-pdf/internal/syntax/resolver_test.go:19393 +0xc3c
-testing.tRunner(0x1b85aa891600, 0x7ff67ff4db10)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-
-goroutine 9516 [sync.Mutex.Lock, 2 minutes]:
-internal/sync.runtime_SemacquireMutex(0x1b85aaf1aa58?, 0xe8?, 0x3?)
-	C:/Program Files/Go/src/runtime/sema.go:95 +0x25
-internal/sync.(*Mutex).lockSlow(0x1b85aaf1ab58)
-	C:/Program Files/Go/src/internal/sync/mutex.go:149 +0x15d
-internal/sync.(*Mutex).Lock(...)
-	C:/Program Files/Go/src/internal/sync/mutex.go:70
-sync.(*Mutex).Lock(...)
-	C:/Program Files/Go/src/sync/mutex.go:46
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).releaseDecodedObjectStream(0x1b85aaf1e500, {0x2a, 0x0}, 0x1b85aaf1ab00)
-	D:/go-pdf/internal/syntax/resolver.go:1815 +0x1b2
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream.(*ObjectResolver).decodedObjectStreamRelease.func8.1()
-	D:/go-pdf/internal/syntax/resolver.go:1787 +0x25
-sync.(*Once).doSlow(0x6?, 0x6?)
-	C:/Program Files/Go/src/sync/once.go:78 +0xac
-sync.(*Once).Do(0x0?, 0x0?)
-	C:/Program Files/Go/src/sync/once.go:69 +0x19
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream.(*ObjectResolver).decodedObjectStreamRelease.func8()
-	D:/go-pdf/internal/syntax/resolver.go:1787 +0x4a
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement.func1()
-	D:/go-pdf/internal/syntax/resolver_test.go:19358 +0x22
-created by github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement in goroutine 9515
-	D:/go-pdf/internal/syntax/resolver_test.go:19357 +0x68b
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	180.071s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:13816:28: objectStreamHeaderReservationSize(1) (value of type int64) is not constant
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
