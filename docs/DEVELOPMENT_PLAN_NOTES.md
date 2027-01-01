@@ -142,3 +142,7 @@ go test ./internal/syntax -count=1 -timeout=120s
 ```
 
 Full-suite validation is warranted after the focused and syntax-package tests pass because this change affects the resolver's compressed-object path.
+
+## 1050 test follow-up — Target the post-validation checkpoint
+
+The first user-side run showed four context checks on the baseline compressed-object path. The fourth check is already the unconditional `ctx.Err()` immediately after `validateObjectStreamMetadata`; the test had incorrectly scheduled cancellation for check five, which never occurs on the invalid-metadata early-return path. The regression now cancels on the measured baseline count (check four), targeting the intended checkpoint without changing production code. Re-run the focused test, syntax package, and full suite before recording runtime validation as complete.
