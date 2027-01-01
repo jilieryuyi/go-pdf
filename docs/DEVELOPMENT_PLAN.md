@@ -1,3 +1,9 @@
+### 1037. Check cancellation immediately before content-container allocations
+
+- Recursive array and dictionary parsing, plus inline-image dictionary setup, allocated their initial containers immediately after object-budget accounting. Cancellation could become observable after the preceding lexer checkpoint but still allow those allocations to occur.
+- Add context checks immediately before each container allocation and deterministic regressions for arrays, dictionaries, and inline-image dictionaries. The tests assert cancellation is returned before a container is produced.
+- Validation: implementation and regression tests committed to `main`; runtime validation pending. Run the focused allocation-cancellation regression, `internal/content`, the full repository suite, and `go vet ./...`.
+
 ### 1036. Verify cancellation during nested content-dictionary parsing
 
 - The #1035 regression exercises cancellation while recursively building nested arrays, but dictionary operands use a separate key/value traversal path with duplicate-key checks and map insertion. Add a deterministic cancellation case during scanning of a long nested dictionary key after an earlier nested value has been built.

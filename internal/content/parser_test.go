@@ -487,6 +487,41 @@ func (c *parseCancelAfterChecksContext) Err() error {
 }
 
 
+
+func TestParserChecksCancellationBeforeContainerAllocations(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		token syntax.Token
+	}{
+		{name: "array", token: syntax.Token{Kind: syntax.TokenArrayStart}},
+		{name: "dictionary", token: syntax.Token{Kind: syntax.TokenDictStart}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 1}
+			p := parser{ctx: ctx, opts: normalizeOptions(Options{})}
+			value, err := p.value(tc.token, 0)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("value() = (%#v, %v), want context.Canceled before container allocation", value, err)
+			}
+			if value != nil || ctx.checks != 1 {
+				t.Fatalf("value() = %#v, context checks = %d; want nil and one check", value, ctx.checks)
+			}
+		})
+	}
+
+	t.Run("inline image dictionary", func(t *testing.T) {
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 1}
+		p := parser{lexer: syntax.NewLexer(nil, syntax.LexerOptions{}), ctx: ctx, opts: normalizeOptions(Options{})}
+		dictionary, data, err := p.inlineImage(0)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("inlineImage() = (%#v, %v bytes, %v), want context.Canceled before dictionary allocation", dictionary, len(data), err)
+		}
+		if dictionary != nil || data != nil || ctx.checks != 1 {
+			t.Fatalf("inlineImage() = (%#v, %v bytes), context checks = %d; want nil results and one check", dictionary, len(data), ctx.checks)
+		}
+	})
+}
+
 func TestAppendContentOperationContextChecksCancellationAfterGrowthCopy(t *testing.T) {
 	operations := make([]Operation, 1, 1)
 	operations[0] = Operation{Name: "existing", Offset: 7}

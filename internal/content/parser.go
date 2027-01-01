@@ -181,6 +181,13 @@ type parser struct {
 
 func (p *parser) next() (syntax.Token, error) { return p.lexer.NextContext(p.ctx) }
 
+func (p *parser) checkContext() error {
+	if p.ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	return p.ctx.Err()
+}
+
 func (p *parser) addObject(offset int) error {
 	p.objects++
 	if p.objects > p.opts.MaxObjects { return fmt.Errorf("content object limit exceeds %d at byte %d: %w", p.opts.MaxObjects, offset, ErrObjectLimit) }
@@ -189,6 +196,7 @@ func (p *parser) addObject(offset int) error {
 
 func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 	if err := p.addObject(offset); err != nil { return nil, nil, err }
+	if err := p.checkContext(); err != nil { return nil, nil, err }
 	dictionary := make(syntax.Dictionary)
 	for {
 		allowMissingSeparator := inlineImageAllowsMissingIDSeparator(dictionary)
@@ -267,6 +275,7 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 		default: return nil, fmt.Errorf("unexpected keyword %q in content object at byte %d", token.Raw, token.Offset)
 		}
 	case syntax.TokenArrayStart:
+		if err := p.checkContext(); err != nil { return nil, err }
 		values := make(syntax.Array, 0)
 		for {
 			next, err := p.next()
@@ -279,6 +288,7 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 			values = append(values, value)
 		}
 	case syntax.TokenDictStart:
+		if err := p.checkContext(); err != nil { return nil, err }
 		values := make(syntax.Dictionary)
 		for {
 			key, err := p.next()
