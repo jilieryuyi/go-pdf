@@ -133,3 +133,39 @@ func TestRawKeywordEqualsRejectsOversizedTokenWithoutConversion(t *testing.T) {
 		t.Fatalf("oversized keyword comparison allocated %v times, want 0", allocations)
 	}
 }
+
+
+func TestParserErrorMessagesBoundUntrustedTokenPreviews(t *testing.T) {
+	oversized := bytes.Repeat([]byte{'x'}, 1<<20)
+
+	t.Run("keyword", func(t *testing.T) {
+		p := NewParser(nil, ParserOptions{})
+		p.buf = []Token{{Kind: TokenKeyword, Raw: oversized, Offset: 17}}
+		_, err := p.parse(0)
+		if err == nil {
+			t.Fatal("parse() unexpectedly accepted an unknown keyword")
+		}
+		if got := len(err.Error()); got > 128 {
+			t.Fatalf("keyword error length = %d, want at most 128 bytes: %q", got, err.Error())
+		}
+	})
+
+	t.Run("duplicate-dictionary-key", func(t *testing.T) {
+		p := NewParser(nil, ParserOptions{})
+		p.buf = []Token{
+			{Kind: TokenDictStart},
+			{Kind: TokenName, Bytes: oversized},
+			{Kind: TokenNumber, Number: 1, Raw: []byte("1")},
+			{Kind: TokenName, Bytes: oversized},
+			{Kind: TokenNumber, Number: 2, Raw: []byte("2")},
+			{Kind: TokenDictEnd},
+		}
+		_, err := p.parse(0)
+		if err == nil {
+			t.Fatal("parse() unexpectedly accepted a duplicate dictionary key")
+		}
+		if got := len(err.Error()); got > 128 {
+			t.Fatalf("duplicate-key error length = %d, want at most 128 bytes: %q", got, err.Error())
+		}
+	})
+}
