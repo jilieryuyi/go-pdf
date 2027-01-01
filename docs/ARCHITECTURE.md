@@ -2854,12 +2854,22 @@ multiple revisions.
 
 ### XRef stream decompression retains bounded capacity
 
-Flate-decoded XRef stream data uses the bounded geometric reader shared with
-object-stream decoding instead of `io.ReadAll` over a `LimitReader`. The
-retained output capacity therefore stays within the decoded-byte ceiling,
-including the one-byte overflow probe used to distinguish an exactly-full
-budget from excess decoded data. Unfiltered streams allocate an exact-length
-copy after the same size check.
+Flate-decoded XRef stream data is read in bounded 32 KiB output chunks.
+The reader checks the caller context between chunks and enforces the exact
+decoded-byte ceiling, including overflow detection when a read crosses the
+remaining budget. Unfiltered streams reuse the parsed stream's immutable data
+slice after the same size check instead of allocating a second full-size copy.
+
+### Cancellation-aware XRef parsing
+
+The public `ParseXRefTableContext` and `ParseXRefStreamContext` entry points accept a
+caller context. Cancellation is propagated through Lexer and indirect-object
+parsing, XRef metadata and entry traversal, bounded Flate output reads, and
+trailer token/object detachment. A canceled parse returns a zero `XRefTable`
+rather than exposing a partially materialized index. The original
+`ParseXRefTable` and `ParseXRefStream` functions remain compatibility wrappers
+using `context.Background()`. File-level `ParseXRefAt` and revision-chain APIs do not
+yet expose context variants.
 
 ### XRef stream decode parameters require a filter
 
