@@ -125,17 +125,42 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 		}
 		if l.pos==start { return Token{},fmt.Errorf("cannot tokenize byte 0x%02x at %d",c,start) }
 		raw:=l.data[start:l.pos]
-		if isPDFNumber(raw) {
-			n,err:=strconv.ParseFloat(string(raw),64)
-			if err!=nil{return Token{},fmt.Errorf("invalid number at byte %d: %w",start,err)}
+		isNumber, err := isPDFNumberContext(ctx, raw)
+		if err != nil {
+			return Token{}, err
+		}
+		if isNumber {
+			// ParseFloat accepts a string, so check cancellation before its
+			// byte-to-string conversion and again after the indivisible parse.
+			if err := ctx.Err(); err != nil {
+				return Token{}, err
+			}
+			n, parseErr := strconv.ParseFloat(string(raw), 64)
+			if err := ctx.Err(); err != nil {
+				return Token{}, err
+			}
+			if parseErr != nil {
+				return Token{}, fmt.Errorf("invalid number at byte %d: %w", start, parseErr)
+			}
 			// ParseFloat can silently round a non-zero decimal to zero on
 			// underflow. Do not let an out-of-range PDF value become a valid
 			// zero, and keep non-finite values out of the object model.
-			if math.IsNaN(n) || math.IsInf(n,0) || (n==0 && hasNonZeroDigit(raw)) {
-				return Token{},fmt.Errorf("number is outside float64 range at byte %d",start)
+			if math.IsNaN(n) || math.IsInf(n, 0) {
+				return Token{}, fmt.Errorf("number is outside float64 range at byte %d", start)
 			}
-			if err:=ctx.Err(); err!=nil{return Token{},err}
-			return l.token(TokenNumber,start,nil,n),nil
+			if n == 0 {
+				nonZero, err := hasNonZeroDigitContext(ctx, raw)
+				if err != nil {
+					return Token{}, err
+				}
+				if nonZero {
+					return Token{}, fmt.Errorf("number is outside float64 range at byte %d", start)
+				}
+			}
+			if err := ctx.Err(); err != nil {
+				return Token{}, err
+			}
+			return l.token(TokenNumber, start, nil, n), nil
 		}
 		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenKeyword,start,nil,0),nil
@@ -333,24 +358,66 @@ func appendLexerByteContext(ctx context.Context, dst *[]byte, value byte, maxCap
 	return nil
 }
 
-func hasNonZeroDigit(b []byte) bool {
-	for _,c:=range b {
-		if c>='1' && c<='9' { return true }
+func hasNonZeroDigitContext(ctx context.Context, b []byte) (bool, error) {
+	if ctx == nil {
+		return false, fmt.Errorf("nil context")
 	}
-	return false
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	for i, c := range b {
+		if i&1023 == 0 {
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+		}
+		if c >= '1' && c <= '9' {
+			return true, nil
+		}
+	}
+	return false, ctx.Err()
 }
 
-func isPDFNumber(b []byte) bool {
-	if len(b)==0 { return false }
-	i:=0
-	if b[i]=='+' || b[i]=='-' { i++; if i==len(b){return false} }
-	digits:=0
-	for i<len(b) && b[i]>='0' && b[i]<='9' { i++; digits++ }
-	if i<len(b) && b[i]=='.' {
-		i++
-		for i<len(b) && b[i]>='0' && b[i]<='9' { i++; digits++ }
+func isPDFNumberContext(ctx context.Context, b []byte) (bool, error) {
+	if ctx == nil {
+		return false, fmt.Errorf("nil context")
 	}
-	return i==len(b) && digits>0
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if len(b) == 0 {
+		return false, nil
+	}
+	i := 0
+	if b[i] == '+' || b[i] == '-' {
+		i++
+		if i == len(b) {
+			return false, nil
+		}
+	}
+	digits := 0
+	for i < len(b) && b[i] >= '0' && b[i] <= '9' {
+		if i&1023 == 0 {
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+		}
+		i++
+		digits++
+	}
+	if i < len(b) && b[i] == '.' {
+		i++
+		for i < len(b) && b[i] >= '0' && b[i] <= '9' {
+			if i&1023 == 0 {
+				if err := ctx.Err(); err != nil {
+					return false, err
+				}
+			}
+			i++
+			digits++
+		}
+	}
+	return i == len(b) && digits > 0, ctx.Err()
 }
 
 func isWhiteSpace(c byte) bool {
