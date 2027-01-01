@@ -19973,6 +19973,13 @@ func TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState(t *test
 	}
 }
 
+	resolver.mu.Lock()
+	if got := resolver.inflight[ref].waiters; got != len(waiters) {
+		resolver.mu.Unlock()
+		t.Fatalf("registered in-flight waiters = %d, want %d", got, len(waiters))
+	}
+	resolver.mu.Unlock()
+
 func TestObjectResolverCanceledWaitersDoNotCancelProducer(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	readerStarted := make(chan struct{}, 1)

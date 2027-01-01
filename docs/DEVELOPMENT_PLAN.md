@@ -48323,3 +48323,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - The test checks the exact ownership transitions: eviction drops only the cache reference; Close drops the remaining cached entry's reference; the first object's parser-allocation reservation remains active until the independently retained caller reference is released. Repeated caller release must not double-release the parent reservation.
 - This verifies the shared owner/cache integration boundary, not a public leased-resolution API. Cache-hit admission, in-flight waiter accounting, producer handoff, uncached-result transfer, and cancellation still need coordinated implementation before that API can be exposed.
 - Required validation: `go test ./internal/syntax -run '^TestObjectResolverCacheOwnerLeaseSurvivesEvictionAndClose$' -count=1` and the corresponding `-race` command.
+
+
+### #1201 — Account for in-flight Resolver waiter claims
+
+- Added an explicit waiter count to each resolveCall. A caller increments the count atomically under ObjectResolver.mu when it joins the in-flight operation.
+- Every waiter now relinquishes its claim through deferred cleanup, covering successful delivery, producer-cancellation retry, caller cancellation, and panic paths. The decrement is safe whether the producer is still running or has already published and removed the call from the in-flight map.
+- Extended the deterministic producer/all-waiters-cancel regression to assert that all joining waiters are registered. This establishes the waiter-claim lifecycle needed by the next allocation-owner handoff change.
+- This commit does not yet transfer allocation-owner references through resolveCall and does not expose a leased public API.
+- Required validation: `go test ./internal/syntax -run '^TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState$' -count=1` and the corresponding `-race` command.

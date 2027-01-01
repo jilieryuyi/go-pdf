@@ -179,6 +179,9 @@ type resolveCall struct {
 	object           IndirectObject
 	err              error
 	producerCanceled bool
+	// waiters counts callers that joined this in-flight result and have not yet
+	// delivered or abandoned it. Claims are made under ObjectResolver.mu.
+	waiters int
 }
 
 type decodedObjectStreamCall struct {
@@ -345,6 +348,17 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	}
 }
 
+// releaseResolveWaiter drops one claim registered while joining an in-flight
+// resolution. A waiter may be canceled before or after the producer closes done.
+func (r *ObjectResolver) releaseResolveWaiter(call *resolveCall) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if call.waiters <= 0 {
+		panic("object resolver in-flight waiter released without a claim")
+	}
+	call.waiters--
+}
+
 func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Reference, admitted bool) (IndirectObject, error) {
 	if ctx == nil {
 		return IndirectObject{}, fmt.Errorf("nil context")
@@ -391,6 +405,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 			return
 		}
 		if existing, ok := r.inflight[ref]; ok {
+			existing.waiters++
 			waitCall = existing
 			return
 		}
@@ -418,6 +433,10 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		return cachedValue, nil
 	}
 	if waitCall != nil {
+		// Keep the in-flight result claimed until this waiter has either
+		// received it or abandoned the wait. Deferred cleanup covers every
+		// return and panic path.
+		defer r.releaseResolveWaiter(waitCall)
 		select {
 		case <-ctx.Done():
 			return IndirectObject{}, ctx.Err()
