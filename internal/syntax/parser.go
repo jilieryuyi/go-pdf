@@ -261,7 +261,7 @@ func (p *Parser) next() (Token, error) {
 		p.buf = p.buf[1:]
 		return t, nil
 	}
-	return p.lexer.Next()
+	return p.lexer.NextContext(p.ctx)
 }
 
 // StreamLengthResolver resolves an indirect /Length reference to a direct integer.
