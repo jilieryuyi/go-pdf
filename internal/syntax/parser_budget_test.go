@@ -77,3 +77,39 @@ func TestParserTokenPayloadCopiesObserveCancellation(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParserDictionaryKeyCopyObservesCancellation(t *testing.T) {
+	key := bytes.Repeat([]byte{'k'}, 32<<10)
+	tokens := []Token{
+		{Kind: TokenDictStart},
+		{Kind: TokenName, Bytes: key},
+		{Kind: TokenNumber, Number: 1, Raw: []byte("1")},
+		{Kind: TokenDictEnd},
+	}
+
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 6}
+	p := NewParser(nil, ParserOptions{})
+	p.ctx = ctx
+	p.buf = append(p.buf, tokens...)
+	if object, err := p.parse(0); !errors.Is(err, context.Canceled) || object != nil {
+		t.Fatalf("parse() = (%#v, %v), want (nil, context.Canceled)", object, err)
+	}
+	if ctx.checks != 6 {
+		t.Fatalf("context checks = %d, want cancellation during dictionary-key copy", ctx.checks)
+	}
+
+	p = NewParser(nil, ParserOptions{})
+	p.buf = append(p.buf, tokens...)
+	object, err := p.parse(0)
+	if err != nil {
+		t.Fatalf("parse() retry = (%#v, %v)", object, err)
+	}
+	dictionary, ok := object.(Dictionary)
+	if !ok {
+		t.Fatalf("parse() returned %T, want Dictionary", object)
+	}
+	if got, ok := dictionary[string(key)]; !ok || got != Number(1) {
+		t.Fatalf("dictionary value for long key = (%#v, %t), want (1, true)", got, ok)
+	}
+}
