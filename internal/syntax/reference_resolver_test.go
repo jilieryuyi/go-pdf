@@ -231,6 +231,49 @@ func TestReferenceResolverCancellationOverridesContainerNodeBudgetError(t *testi
 	}
 }
 
+func TestReferenceResolverCancellationOverridesTraversalLimitErrors(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{
+		MaxDepth:  1,
+		MaxObjects: 1,
+		MaxNodes:  1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		value Object
+		depth int
+		state referenceWalkState
+	}{
+		{name: "node budget", value: Null{}, state: referenceWalkState{nodes: 1}},
+		{name: "indirect reference depth", value: Reference{ObjectNumber: 1}, depth: 1},
+		{name: "array depth", value: Array{}, depth: 1},
+		{name: "dictionary depth", value: Dictionary{}, depth: 1},
+		{name: "stream depth", value: Stream{}, depth: 1},
+		{name: "indirect reference count", value: Reference{ObjectNumber: 1}, state: referenceWalkState{visited: 1}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := &cancelAfterErrChecksContext{
+				Context:     context.Background(),
+				cancelAfter: 1,
+			}
+			resolved, err := resolver.walkContext(ctx, tc.value, tc.depth, &tc.state)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("walkContext() error = %v, want context.Canceled", err)
+			}
+			if resolved != nil {
+				t.Fatalf("walkContext() returned partial object %#v after cancellation", resolved)
+			}
+			if ctx.checks != 2 {
+				t.Fatalf("context Err() checks = %d, want cancellation check at traversal-limit boundary (2)", ctx.checks)
+			}
+		})
+	}
+}
+
 func TestReferenceResolverChecksCancellationDuringTokenMetadataEntryCount(t *testing.T) {
 	tokens := make([]Token, 128)
 	integerTokens := make(map[string]Token, len(tokens))
