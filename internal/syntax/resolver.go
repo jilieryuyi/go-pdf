@@ -647,6 +647,9 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		}
 		if n == 0 {
 			releaseRead()
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, err
+			}
 			if readErr != nil {
 				return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
 			}
@@ -678,23 +681,41 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			}
 		}
 		releaseRead()
+		// Parsing and releasing the source window form a publication boundary
+		// for both successful objects and parser diagnostics. Cancellation that
+		// arrives during parsing must not be hidden by a structural error.
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, err
+		}
 		if parseErr == nil {
 			// ReaderAt may legally return all bytes needed by this object together
 			// with a non-EOF error when the requested window extends farther.
 			// A complete object is usable; the unused tail is irrelevant.
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
+				if err := ctx.Err(); err != nil {
+					return IndirectObject{}, err
+				}
 				return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
 			}
 			if uint64(object.End) > uint64(n) {
+				if err := ctx.Err(); err != nil {
+					return IndirectObject{}, err
+				}
 				return IndirectObject{}, fmt.Errorf("object %d parsed range exceeds read window", ref.ObjectNumber)
 			}
 			base := int(offset)
 			maxInt := int(^uint(0) >> 1)
 			if object.Offset > maxInt-base || object.End > maxInt-base {
+				if err := ctx.Err(); err != nil {
+					return IndirectObject{}, err
+				}
 				return IndirectObject{}, fmt.Errorf("object %d source range exceeds platform integer range", ref.ObjectNumber)
 			}
 			if stream, ok := object.Value.(Stream); ok {
 				if stream.DataOffset < 0 || stream.DataOffset > n || stream.DataOffset > maxInt-base {
+					if err := ctx.Err(); err != nil {
+						return IndirectObject{}, err
+					}
 					return IndirectObject{}, fmt.Errorf("object %d stream data offset exceeds source range", ref.ObjectNumber)
 				}
 				stream.DataOffset += base
@@ -712,6 +733,9 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		}
 
 		if readErr != nil && readErr != io.EOF {
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, err
+			}
 			return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
 		}
 
@@ -719,9 +743,15 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		// ended before its declared size; retrying with a larger window cannot
 		// recover the missing bytes.
 		if n < int(window) && readErr == io.EOF {
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, err
+			}
 			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
 		}
 		if window >= r.opts.MaxObjectBytes {
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, err
+			}
 			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d within %d-byte limit: %w", ref.ObjectNumber, offset, window, parseErr)
 		}
 
@@ -730,6 +760,9 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			next = r.opts.MaxObjectBytes
 		}
 		if next <= window {
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, err
+			}
 			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
 		}
 		window = next
