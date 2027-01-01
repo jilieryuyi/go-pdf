@@ -4003,6 +4003,49 @@ func TestObjectResolverReleasesParentReadBudgetLease(t *testing.T) {
 	}
 }
 
+// TestObjectResolverExternalReadReservationErrorReleasesReturnedLease verifies
+// that a parent callback's lease is returned even when the callback also
+// reports an admission error.
+func TestObjectResolverExternalReadReservationErrorReleasesReturnedLease(t *testing.T) {
+	reservationErr := errors.New("external read reservation rejected")
+	var reserveCalls, releaseCalls, readCalls int
+	resolver, err := NewObjectResolver(callbackReaderAt(func([]byte, int64) (int, error) {
+		readCalls++
+		return 0, nil
+	}), 16, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       8,
+		MaxObjectBytes:         8,
+		MaxConcurrentReadBytes: 8,
+		ReserveReadBytes: func(int64) (func(), error) {
+			reserveCalls++
+			return func() { releaseCalls++ }, reservationErr
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	data, n, readErr, release := resolver.readAtWindowContext(context.Background(), 8, 0, true)
+	release()
+	if !errors.Is(readErr, reservationErr) {
+		t.Fatalf("read error = %v, want external reservation error %v", readErr, reservationErr)
+	}
+	if data != nil || n != 0 {
+		t.Fatalf("read result = (%v, %d), want (nil, 0)", data, n)
+	}
+	if reserveCalls != 1 || releaseCalls != 1 || readCalls != 0 {
+		t.Fatalf("callback counts = reserve %d, release %d, ReaderAt %d; want 1/1/0", reserveCalls, releaseCalls, readCalls)
+	}
+
+	resolver.readBudget.mu.Lock()
+	used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+	queueNil := resolver.readBudget.waiters == nil
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 || !queueNil || len(resolver.readSlots) != 0 {
+		t.Fatalf("resources after external reservation error = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, waiters, queueNil, len(resolver.readSlots))
+	}
+}
+
 func TestObjectResolverCanceledDuringExternalReadReservationReleasesLease(t *testing.T) {
 	data := []byte("7 0 obj 42 endobj")
 	reservationEntered := make(chan struct{})
