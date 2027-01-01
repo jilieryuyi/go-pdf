@@ -474,6 +474,13 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		return nil, 0, err, func() {}
 	}
 	data := make([]byte, int(size))
+	// Allocation can be expensive for large windows. Recheck cancellation
+	// before entering external I/O so a cancellation during allocation does
+	// not start a source read unnecessarily.
+	if err := ctx.Err(); err != nil {
+		release()
+		return nil, 0, err, func() {}
+	}
 	n, err := r.source.ReadAt(data, offset)
 	completed = true
 	// ReaderAt is external code and may block before cancellation is observed.
