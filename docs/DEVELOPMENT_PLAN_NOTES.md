@@ -1001,3 +1001,18 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingSlotRe
 ```
 
 Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commit.
+
+
+## #1103 — Recheck cancellation after source-read budget admission fails
+
+A race remained between the source-read budget helper's final context check and the caller handling its returned admission error. Cancellation becoming observable in that interval could still be masked by the aggregate byte-budget diagnostic. After releasing the read slot on a failed budget admission, recheck the caller context before returning the budget error.
+
+Add a deterministic nonblocking-read regression that fills the aggregate budget and makes the context become canceled exactly at the caller's post-admission error boundary. Assert cancellation wins, no source read starts, the transient read slot is returned, and the pre-existing byte reservation remains untouched until explicitly released.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowBudgetRejectionPrefersLateCancellation$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commit.
