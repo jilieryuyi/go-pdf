@@ -91,6 +91,7 @@ type decodedObjectStreamCall struct {
 // ObjectResolver resolves indirect references using a previously parsed XRef.
 type ObjectResolver struct {
 	mu                        sync.Mutex
+	admissionMu               sync.Mutex
 	source                    io.ReaderAt
 	size                      int64
 	xref                      XRefTable
@@ -233,32 +234,74 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	if err := ctx.Err(); err != nil {
 		return IndirectObject{}, err
 	}
-	r.mu.Lock()
-	if r.closed && !admitted {
+
+	var (
+		admissionErr error
+		closed       bool
+		cached       bool
+		cachedObject IndirectObject
+		waitCall     *resolveCall
+		call         *resolveCall
+	)
+	// Serialize the caller-context admission checkpoint with publication, but
+	// never execute caller code while holding the resolver state mutex. This
+	// preserves the old admission/publication ordering for in-flight waiters
+	// without allowing a Context panic to strand r.mu.
+	r.admissionMu.Lock()
+	func() {
+		defer r.admissionMu.Unlock()
+		r.mu.Lock()
+		closed = r.closed && !admitted
 		r.mu.Unlock()
+		if closed {
+			return
+		}
+		if err := ctx.Err(); err != nil {
+			admissionErr = err
+			return
+		}
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.closed && !admitted {
+			closed = true
+			return
+		}
+		if element, ok := r.cache[ref]; ok {
+			cachedObject = element.Value.(cachedObject).object
+			r.lru.MoveToFront(element)
+			cached = true
+			return
+		}
+		if existing, ok := r.inflight[ref]; ok {
+			waitCall = existing
+			return
+		}
+		call = &resolveCall{done: make(chan struct{})}
+		r.inflight[ref] = call
+	}()
+	if admissionErr != nil {
+		return IndirectObject{}, admissionErr
+	}
+	if closed {
 		return IndirectObject{}, ErrObjectResolverClosed
 	}
-	if element, ok := r.cache[ref]; ok {
-		object := element.Value.(cachedObject).object
-		r.lru.MoveToFront(element)
-		r.mu.Unlock()
+	if cached {
 		// Context is caller-provided code; invoke it only after releasing the
 		// resolver mutex so a panic cannot strand the lock.
 		if err := ctx.Err(); err != nil {
 			return IndirectObject{}, err
 		}
-		return object, nil
+		return cachedObject, nil
 	}
-	if call, ok := r.inflight[ref]; ok {
-		r.mu.Unlock()
+	if waitCall != nil {
 		select {
 		case <-ctx.Done():
 			return IndirectObject{}, ctx.Err()
-		case <-call.done:
+		case <-waitCall.done:
 			if err := ctx.Err(); err != nil {
 				return IndirectObject{}, err
 			}
-			if call.producerCanceled {
+			if waitCall.producerCanceled {
 				// A producer's canceled context must not poison a waiter whose
 				// own context is still active. The canceled producer publishes no
 				// cache entry, so retry resolution under the waiter's context.
@@ -270,12 +313,9 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 			if err := ctx.Err(); err != nil {
 				return IndirectObject{}, err
 			}
-			return call.object, call.err
+			return waitCall.object, waitCall.err
 		}
 	}
-	call := &resolveCall{done: make(chan struct{})}
-	r.inflight[ref] = call
-	r.mu.Unlock()
 
 	var object IndirectObject
 	var cacheRelease func()
@@ -340,45 +380,48 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	}
 
 	var releases []func()
-	// Context is caller-provided code and may panic. Check it before taking
-	// the resolver mutex so panic recovery can safely reacquire the lock.
-	contextErr := ctx.Err()
-	r.mu.Lock()
-	// Publish the cache entry and in-flight result under one lock. The
-	// cancellation observation immediately before this lock is the publication
-	// checkpoint; no caller-provided Context method runs while the lock is held.
-	if contextErr != nil {
-		object = IndirectObject{}
-		resolveErr = contextErr
-		// Before cache reservation starts, a canceled producer may have
-		// abandoned the actual object read; active waiters can safely retry.
-		// Once the external cache reservation callback has started, preserve
-		// the established shared-call cancellation result for its waiters.
-		call.producerCanceled = !cacheReservationStarted
-	}
-	if resolveErr == nil && cacheReserveErr == nil {
-		if element, ok := r.cache[ref]; ok {
-			r.lru.MoveToFront(element)
-			object = element.Value.(cachedObject).object
-		} else if r.closed {
-			// Close won the race; this result remains caller-owned and uncached.
-		} else {
-			releases = r.cacheObjectLocked(ref, object, cacheRelease)
+	// Serialize publication with admission while keeping caller Context methods
+	// outside r.mu. Both locks are released by defers if Context.Err panics, so
+	// the producer panic-recovery path can safely reacquire resolver state.
+	r.admissionMu.Lock()
+	func() {
+		defer r.admissionMu.Unlock()
+		contextErr := ctx.Err()
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		// Publish the cache entry and in-flight result under one state lock.
+		if contextErr != nil {
+			object = IndirectObject{}
+			resolveErr = contextErr
+			// Before cache reservation starts, a canceled producer may have
+			// abandoned the actual object read; active waiters can safely retry.
+			// Once the external cache reservation callback has started, preserve
+			// the established shared-call cancellation result for its waiters.
+			call.producerCanceled = !cacheReservationStarted
+		}
+		if resolveErr == nil && cacheReserveErr == nil {
+			if element, ok := r.cache[ref]; ok {
+				r.lru.MoveToFront(element)
+				object = element.Value.(cachedObject).object
+			} else if r.closed {
+				// Close won the race; this result remains caller-owned and uncached.
+			} else {
+				releases = r.cacheObjectLocked(ref, object, cacheRelease)
+				cacheRelease = nil
+			}
+		}
+		if cacheRelease != nil {
+			releases = append(releases, cacheRelease)
+			// Ownership transfers to the detached release list. Clear the local
+			// lease before invoking callbacks so panic cleanup cannot release it twice.
 			cacheRelease = nil
 		}
-	}
-	if cacheRelease != nil {
-		releases = append(releases, cacheRelease)
-		// Ownership transfers to the detached release list. Clear the local
-		// lease before invoking callbacks so panic cleanup cannot release it twice.
-		cacheRelease = nil
-	}
-	call.object = object
-	call.err = resolveErr
-	delete(r.inflight, ref)
-	close(call.done)
-	completed = true
-	r.mu.Unlock()
+		call.object = object
+		call.err = resolveErr
+		delete(r.inflight, ref)
+		close(call.done)
+		completed = true
+	}()
 	runCacheReservationReleases(releases)
 	return object, resolveErr
 }
