@@ -48307,3 +48307,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - This is the ownership primitive only. It is not yet connected to Resolver cache entries, cache hits, in-flight waiter handoff, uncached results, cancellation, or Close, and no public leased-resolution API is exposed in this commit. The next implementation step must integrate those paths together before advertising caller-lifetime accounting.
 - The latest user-provided root `debug.log` reports `go vet ./...` and `go test ./... -timeout=300s` both exiting successfully. It is evidence from the supplied log, not a test run performed for this commit.
 - Required focused validation: `go test ./internal/syntax -run '^TestParserAllocationOwner' -count=1`, followed by its `-race` variant.
+
+### #1199 — Attach shared allocation owners to retained cache entries
+
+- Replaced the cache entry's direct release callback with a shared `parserAllocationOwner`. A retained entry now owns the owner's initial reference, and both LRU eviction and Resolver.Close detach that reference for release outside `r.mu`.
+- Oversized entries still bypass the cache and return their release callback through the existing uncached cleanup path; cache reservation and parser PAU callbacks retain their established aggregation and panic behavior.
+- This is the first production integration of the shared owner, but it deliberately does not claim caller-owned leases yet: cache hits still return ordinary values, and in-flight waiter/producer handoff remains the next coordinated change. Do not expose a leased public API until those paths retain and release references atomically with admission/publication.
+- The latest user-provided root `debug.log` is the only root `debug*.log` file. It reports `go vet ./...`, `go test ./... -timeout=300s`, and the focused `TestParserAllocationOwner` normal and Race commands all exiting successfully. These results verify the previous owner-primitive commit, not this cache integration.
+- Required focused regression coverage after this change: the existing cache eviction, Close, cache-reservation panic, and parser-allocation release tests in `internal/syntax`, followed by the full syntax package Race run.

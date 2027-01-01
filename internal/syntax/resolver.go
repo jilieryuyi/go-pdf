@@ -103,10 +103,10 @@ func resolverParserAllocationAdmission(admit func(uint64) (func(), error)) parse
 }
 
 type cachedObject struct {
-	ref     Reference
-	object  IndirectObject
-	size    int64
-	release func()
+	ref    Reference
+	object IndirectObject
+	size   int64
+	owner  *parserAllocationOwner
 }
 
 // parserAllocationOwner shares one parser-allocation reservation across cache
@@ -1336,6 +1336,13 @@ func (r *ObjectResolver) cacheObjectLocked(ref Reference, object IndirectObject,
 		}
 		return releases
 	}
+	// The newly created owner reference belongs to this cache entry. Future
+	// caller leases can retain the same owner before eviction or Close detaches
+	// the cache reference. The final callback remains outside r.mu.
+	var owner *parserAllocationOwner
+	if release != nil {
+		owner = newParserAllocationOwner(release)
+	}
 	for len(r.cache) >= r.opts.MaxCachedObjects || r.cacheBytes > r.opts.MaxCachedBytes-retained {
 		oldest := r.lru.Back()
 		if oldest == nil {
@@ -1345,11 +1352,11 @@ func (r *ObjectResolver) cacheObjectLocked(ref Reference, object IndirectObject,
 		delete(r.cache, cached.ref)
 		r.cacheBytes -= cached.size
 		r.lru.Remove(oldest)
-		if cached.release != nil {
-			releases = append(releases, cached.release)
+		if cached.owner != nil {
+			releases = append(releases, cached.owner.releaseReference)
 		}
 	}
-	item := cachedObject{ref: ref, object: object, size: retained, release: release}
+	item := cachedObject{ref: ref, object: object, size: retained, owner: owner}
 	r.cache[ref] = r.lru.PushFront(item)
 	r.cacheBytes += retained
 	return releases
@@ -1368,8 +1375,8 @@ func (r *ObjectResolver) Close() error {
 	for element := r.lru.Back(); element != nil; {
 		previous := element.Prev()
 		cached := element.Value.(cachedObject)
-		if cached.release != nil {
-			releases = append(releases, cached.release)
+		if cached.owner != nil {
+			releases = append(releases, cached.owner.releaseReference)
 		}
 		element = previous
 	}
