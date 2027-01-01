@@ -623,3 +623,17 @@ go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicDoesNotQueu
 ```
 
 - Then run `go test ./internal/syntax -count=1 -timeout=120s` and `go test ./... -count=1 -timeout=300s`. Runtime validation is pending a fresh user-provided root `debug*.log` run against this commit.
+
+
+### 1082. Release source-read slots when budget admission panics
+
+- `readAtWindowContext` acquired a resolver read-slot token before calling `sourceReadBudget.acquire` or `tryAcquire`. Those budget methods invoke caller-provided Context methods and correctly clean up their own waiter/reservation state on panic, but the panic bypassed the caller's ordinary budget-error branch. The already-acquired read-slot token could therefore remain occupied permanently.
+- Add a narrow deferred cleanup around budget admission. It returns the read slot only if admission exits by panic; normal success and error paths retain their existing lease ownership and release behavior.
+- Add `TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics`, which holds the aggregate byte budget, blocks a queued context in `Done()`, injects a panic, and verifies the slot is returned, the existing byte reservation remains intact, the waiter queue is empty, and a subsequent read succeeds.
+- Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics$' -count=1 -timeout=60s
+```
+
+- Then run `go test ./internal/syntax -count=1 -timeout=120s` and `go test ./... -count=1 -timeout=300s`. Runtime validation is pending a fresh user-provided root `debug*.log` run against this commit.
