@@ -1,6 +1,7 @@
 package content
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -104,24 +105,23 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 			if err := p.checkContext(); err != nil { return nil, err }
 			return operations, nil
 		case syntax.TokenKeyword:
-			word := string(token.Raw)
-			switch word {
-			case "true":
+			switch {
+			case bytes.Equal(token.Raw, []byte("true")):
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands, err = appendContentOperandContext(p.ctx, operands, syntax.Boolean(true), opts.MaxOperands)
 				if err != nil { return nil, err }
-			case "false":
+			case bytes.Equal(token.Raw, []byte("false")):
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands, err = appendContentOperandContext(p.ctx, operands, syntax.Boolean(false), opts.MaxOperands)
 				if err != nil { return nil, err }
-			case "null":
+			case bytes.Equal(token.Raw, []byte("null")):
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands, err = appendContentOperandContext(p.ctx, operands, syntax.Null{}, opts.MaxOperands)
 				if err != nil { return nil, err }
-			case "BI":
+			case bytes.Equal(token.Raw, []byte("BI")):
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d: %w", opts.MaxOperations, ErrOperationLimit) }
 				if len(operands) != 0 {
 					return nil, fmt.Errorf("inline image BI at byte %d has %d preceding operands", token.Offset, len(operands))
@@ -136,7 +136,11 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d: %w", opts.MaxOperations, ErrOperationLimit) }
 				// Transfer the operand slice to the completed operation. Reusing
 				// its backing array would mutate operands already stored above.
-				operations, err = appendContentOperationContext(p.ctx, operations, Operation{Name: word, Operands: operands, Offset: token.Offset}, opts.MaxOperations)
+				name, err := contentTokenStringContext(p.ctx, token.Raw)
+				if err != nil {
+					return nil, err
+				}
+				operations, err = appendContentOperationContext(p.ctx, operations, Operation{Name: name, Operands: operands, Offset: token.Offset}, opts.MaxOperations)
 				if err != nil {
 					return nil, err
 				}
@@ -189,20 +193,27 @@ func appendContentOperandContext(ctx context.Context, operands []syntax.Object, 
 
 // appendContentArrayContext grows a nested PDF array with cancellation
 // checkpoints around replacement allocation and copying.
-// contentDictionaryKeyContext checks cancellation around the byte-to-string
-// copy used for Go dictionary keys. The conversion itself is indivisible.
-func contentDictionaryKeyContext(ctx context.Context, key []byte) (string, error) {
+// contentTokenStringContext checks cancellation around the byte-to-string
+// copy used for retained operator names and dictionary keys. The conversion
+// itself is indivisible.
+func contentTokenStringContext(ctx context.Context, token []byte) (string, error) {
 	if ctx == nil {
 		return "", fmt.Errorf("nil context")
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	name := string(key)
+	value := string(token)
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	return name, nil
+	return value, nil
+}
+
+// contentDictionaryKeyContext retains the dictionary-specific call site while
+// sharing the cancellation-aware byte-to-string conversion.
+func contentDictionaryKeyContext(ctx context.Context, key []byte) (string, error) {
+	return contentTokenStringContext(ctx, key)
 }
 
 func appendContentArrayContext(ctx context.Context, values syntax.Array, value syntax.Object, maxElements int) (syntax.Array, error) {
@@ -332,7 +343,7 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 		if _, exists := dictionary[name]; exists { return nil, nil, fmt.Errorf("duplicate inline image dictionary key %q at byte %d", name, key.Offset) }
 		valueToken, err := p.next()
 		if err != nil { return nil, nil, err }
-		if valueToken.Kind == syntax.TokenEOF || valueToken.Kind == syntax.TokenKeyword && string(valueToken.Raw) == "ID" {
+		if valueToken.Kind == syntax.TokenEOF || valueToken.Kind == syntax.TokenKeyword && bytes.Equal(valueToken.Raw, []byte("ID")) {
 			return nil, nil, fmt.Errorf("inline image dictionary key %q has no value at byte %d", name, key.Offset)
 		}
 		// The inline-image dictionary is itself the root container, so its
@@ -364,8 +375,8 @@ func inlineImageAllowsMissingIDSeparator(dictionary syntax.Dictionary) bool {
 	default:
 		return false
 	}
-	switch string(first) {
-	case "AHx", "ASCIIHexDecode", "A85", "ASCII85Decode":
+	switch {
+	case bytes.Equal(first, []byte("AHx")), bytes.Equal(first, []byte("ASCIIHexDecode")), bytes.Equal(first, []byte("A85")), bytes.Equal(first, []byte("ASCII85Decode")):
 		return true
 	default:
 		return false
@@ -385,10 +396,10 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 	case syntax.TokenLiteralString, syntax.TokenHexString:
 		return syntax.String(token.Bytes), nil
 	case syntax.TokenKeyword:
-		switch string(token.Raw) {
-		case "true": return syntax.Boolean(true), nil
-		case "false": return syntax.Boolean(false), nil
-		case "null": return syntax.Null{}, nil
+		switch {
+		case bytes.Equal(token.Raw, []byte("true")): return syntax.Boolean(true), nil
+		case bytes.Equal(token.Raw, []byte("false")): return syntax.Boolean(false), nil
+		case bytes.Equal(token.Raw, []byte("null")): return syntax.Null{}, nil
 		default: return nil, fmt.Errorf("unexpected keyword %q in content object at byte %d", token.Raw, token.Offset)
 		}
 	case syntax.TokenArrayStart:
