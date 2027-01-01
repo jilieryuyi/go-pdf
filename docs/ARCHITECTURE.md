@@ -532,8 +532,24 @@ publication. The lease must be acquired while the source-window lease is still
 held, use non-blocking admission to avoid self-deadlock, and cover the parent
 document budget as well as the resolver-local aggregate. Compressed objects
 must be audited separately because their token storage can share the decoded
-object-stream payload's lease. Until this handoff exists, the limits described
-here are not a complete peak-memory bound for object resolution.
+object-stream payload's lease. The compressed-member audit confirms that the
+returned Name/String/Array/Dictionary values are independently allocated, while
+the shared decoded payload lease covers only the decoded source bytes. Parser
+allocations are incremental: decoded Name/String token buffers are copied again
+into retained values, dictionary keys are materialized as strings, and arrays,
+dictionaries, token buffers, and retained stream-token metadata allocate
+additional storage. Existing `MaxObjects`, `MaxArrayElements`, and
+`MaxDictEntries` are structural count limits, not byte reservations; in
+particular, per-container limits do not establish an aggregate byte bound for
+all maps, slices, and strings. A post-parse cache reservation cannot bound these
+allocations retroactively, and member source length alone is not a proven
+conservative estimate of Go heap capacity and container overhead. A complete
+fix therefore requires parser-level allocation admission (or an equivalently
+proven pre-parse bound) while the decoded-payload lease remains active, followed
+by a transient-object lease handoff through cache reservation/publication.
+Do not release or repurpose the shared decoded-payload lease to make room for
+per-member allocations. Until this handoff exists, the limits described here
+are not a complete peak-memory bound for object resolution.
 
 
 
