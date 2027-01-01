@@ -1469,6 +1469,12 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		return IndirectObject{}, fmt.Errorf("resolve object stream %d: %w", entry.ObjectStream, err)
 	}
 	stream, ok := streamObject.Value.(Stream)
+	// Resolving the container is a publication boundary even when its value
+	// has the wrong type. Prefer cancellation observed during resolution over
+	// returning a structural error to the caller.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return IndirectObject{}, ctxErr
+	}
 	if !ok {
 		return IndirectObject{}, fmt.Errorf("object stream %d is not a stream", entry.ObjectStream)
 	}
