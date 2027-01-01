@@ -442,3 +442,18 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingCancel
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1070 — Preserve queued byte-budget waiter priority for nested reads
+
+The nonblocking nested-read admission path uses sourceReadBudget.tryAcquire, which intentionally refuses new reservations whenever an older waiter is queued. This preserves FIFO backpressure: a small nested read must not consume currently available bytes and indefinitely delay an older request that needs a larger contiguous reservation.
+
+Added an integration regression that reserves four of eight bytes, queues an older five-byte request, then attempts a one-byte nonblocking nested read. The nested read must be rejected without calling ReaderAt or retaining its transient concurrency slot; the original reservation and queued waiter must remain unchanged. Releasing the original reservation must then grant the queued request, and final accounting must return to zero.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingAdmissionPreservesQueuedWaiter$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending the next user-provided root `debug*.log` results.
