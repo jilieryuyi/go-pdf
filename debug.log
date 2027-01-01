@@ -6,27 +6,25 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   48f9f1b2..8a89d83d  main       -> origin/main
-Updating 48f9f1b2..8a89d83d
+   1f1533ca..16e0c671  main       -> origin/main
+Updating 1f1533ca..16e0c671
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              | 16 +++++++++++++
- docs/DEVELOPMENT_PLAN_NOTES.md        | 26 ++++++++++++++++++++++
- internal/syntax/object_stream.go      | 20 ++++++++++++++++-
- internal/syntax/object_stream_test.go | 42 ++++++++++++++++++++++++++++++++---
- 4 files changed, 100 insertions(+), 4 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamMemberCountHasAbsoluteCeiling$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.767s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.271s
+ docs/DEVELOPMENT_PLAN.md       | 2 +-
+ docs/DEVELOPMENT_PLAN_NOTES.md | 7 +++++++
+ 2 files changed, 8 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.240s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStream.*(Cancel|Cancellation)' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.693s
 
 ===== exit 0 =====
