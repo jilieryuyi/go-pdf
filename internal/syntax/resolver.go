@@ -1288,7 +1288,15 @@ retry:
 				}
 				return nil, nil, func() {}, err
 			}
-			return call.data, call, r.decodedObjectStreamRelease(key, call), nil
+			// A completed shared decode is still a result publication to this
+			// waiter. Keep its lease while checking cancellation, and return the
+			// lease immediately if cancellation wins at the delivery boundary.
+			release := r.decodedObjectStreamRelease(key, call)
+			if err := ctx.Err(); err != nil {
+				release()
+				return nil, nil, func() {}, err
+			}
+			return call.data, call, release, nil
 		}
 	}
 	call := &decodedObjectStreamCall{done: make(chan struct{}), released: make(chan struct{}), refs: 1}
