@@ -1076,3 +1076,18 @@ go test ./internal/syntax -run '^TestReferenceResolver(CancellationOverridesCycl
 ```
 
 Then run `go test ./internal/syntax -count=1 -timeout=120s`. The change is committed directly to `main`; runtime validation is pending a fresh user-provided root `debug*.log` run.
+
+
+## #1107 — Prefer cancellation when an indirect-object lookup fails
+
+A follow-up audit of the ReferenceResolver.walkContext reference branch found that a failed ObjectResolver.ResolveContext call was immediately wrapped and returned. If caller cancellation became observable after the object resolver produced its lookup/read diagnostic but before the error crossed the reference-walk boundary, the resolver diagnostic could mask cancellation. After removing the reference from the active-cycle set, recheck ctx.Err() before wrapping the lookup error. Preserve the original wrapped diagnostic when the context remains active.
+
+Add a deterministic regression using a missing xref entry. First measure the context-check count for the ordinary lookup-error path, then cancel exactly at the additional post-lookup error-boundary check. Assert context.Canceled and no partial object.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesObjectLookupError$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, full repository suite, and go vet ./.... Runtime validation is pending a fresh user-provided root debug*.log run against the resulting main commit.
