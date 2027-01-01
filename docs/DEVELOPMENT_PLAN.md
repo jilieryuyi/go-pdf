@@ -47414,3 +47414,7 @@ The #1085 follow-up regression fixtures now target the distinct admission (secon
 ### #1090 — Validate object-stream header cancellation assertion correction
 
 The supplied root `debug.log` confirms that the four corrected Context.Err expectations (6, 9, 8, and 6) now pass. The focused header-cancellation regressions, uncached `internal/syntax` suite, uncached full repository suite across all seven packages, and `go vet ./...` all exit successfully after pulling `b9f2ac1`. The current `917130f` head only adds the test log. Detailed evidence is recorded in `DEVELOPMENT_PLAN_NOTES.md`.
+
+### #1091 — Preserve cancellation across Flate decoder initialization
+
+Add a post-`zlib.NewReader` cancellation checkpoint so cancellation observed during decoder initialization takes precedence over a Flate format error. Close any returned reader when cancellation wins. Add a deterministic invalid-zlib-header regression. Runtime validation is pending a fresh root `debug*.log` run.
