@@ -14,8 +14,11 @@ var ErrResourceLimit = errors.New("PDF parser resource limit exceeded")
 // detachTokenRaw gives a retained token independent ownership of its
 // original spelling. Token.Raw otherwise aliases the complete parser input.
 func detachTokenRaw(token Token) Token {
-	if len(token.Raw) != 0 {
+	if token.Raw != nil {
 		token.Raw = append([]byte(nil), token.Raw...)
+	}
+	if token.Bytes != nil {
+		token.Bytes = append([]byte(nil), token.Bytes...)
 	}
 	return token
 }
@@ -38,7 +41,7 @@ func detachTokenSliceMapRaw(tokens map[string][]Token) {
 }
 
 // detachTokenRawContext gives a retained token independent ownership of its
-// original spelling while observing cancellation during the copy.
+// original and decoded bytes while observing cancellation during the copies.
 func detachTokenRawContext(ctx context.Context, token Token) (Token, error) {
 	return detachTokenRawWithLeaseContext(ctx, token, nil)
 }
