@@ -47696,4 +47696,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - `ReadInlineImageDataAfterIDContext` validated the complete caller-supplied token against the source with one `bytes.Equal`. The token can be as large as the configured token limit, so this repeated full-range scan could delay cancellation even though the subsequent image-data scan and copy already poll the context.
 - Compare the token and source in 16 KiB chunks, checking the caller context between chunks and before returning a match.
 - Add a regression using a 32 KiB absorbed ID token. Cancel during the second comparison chunk, verify the lexer offset is unchanged, then retry and verify the image payload is read intact.
+- The supplied root `debug.log` confirms the focused token-comparison cancellation regression, the inline-image regression group, the uncached `internal/syntax` suite, the full `go test ./...` suite, and `go vet ./...` all exited 0 after the user's checkout pulled the implementation and test commits.
+
+
+### #1141 — Observe cancellation while classifying integer token spellings
+
+- Parser integer-token classification previously called `containsByte` over the complete raw token to reject decimal spellings. A very long, externally supplied numeric token that parses to an integral float (for example, many leading zeroes) could therefore keep parsing busy in a second full-token scan without observing context cancellation.
+- Replace the context-free check with `isIntegerTokenContext`, polling the parser context every 1 KiB while scanning the raw spelling. Use it consistently for number/reference recognition, top-level integer-token capture, and indirect-object number/generation validation.
+- Add a deterministic regression with a 4 KiB integer spelling that cancels during the raw-byte scan, then verify retry with a live context and decimal-spelling rejection.
 - Runtime validation is pending a fresh user-provided root `debug*.log`; no test or vet success is claimed for this change.
