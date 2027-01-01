@@ -806,17 +806,26 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			// A complete scalar object is valid even if ReaderAt also reports an
 			// error for the unused remainder of the requested window.
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
+				if err := ctx.Err(); err != nil {
+					return 0, err
+				}
 				return 0, fmt.Errorf("stream length object identity mismatch")
 			}
 			number, ok := object.Value.(Number)
 			numericLength := float64(number)
 			exactLength, tokenOK := exactUnsignedIntegerToken(object.ValueToken, math.MaxInt64)
 			if !ok || !tokenOK || number < 0 || math.Trunc(numericLength) != numericLength || numericLength >= float64(math.MaxInt64) || uint64(number) != exactLength {
+				if err := ctx.Err(); err != nil {
+					return 0, err
+				}
 				return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes)
 			}
 			// Compare integer values, not float64-converted limits: limits above
 			// 2^53 may round upward and otherwise admit a length beyond the budget.
 			if int64(number) > r.opts.MaxObjectBytes {
+				if err := ctx.Err(); err != nil {
+					return 0, err
+				}
 				return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes)
 			}
 			// Parsing and scalar validation are complete; do not publish a
