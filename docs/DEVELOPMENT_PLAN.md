@@ -1,3 +1,10 @@
+### 1149. Apply XRef metadata token limits to section preflight
+
+- The #1148 limit was applied inside ParseXRefStream, but ParseXRefAt first tokenized the section header with the caller's general lexer limit to distinguish classic tables from XRef streams. It also used the general lexer limit when reading an XRef stream's object identity after parsing.
+- An oversized XRef stream object-number token could therefore be scanned before the normalized parser was reached. Apply the normalized XRef lexer ceiling to both the section-classification lexer and the object-identity lexer; leave the general-purpose parser defaults unchanged.
+- Add regressions for both the direct identity helper and the file-level ParseXRefAt entry point using a token one byte beyond the XRef metadata ceiling.
+- Validation pending the focused preflight regressions and uncached syntax-package tests in the user's environment.
+
 ### 1148. Bound XRef stream metadata token sizes before numeric conversion
 
 - Review of the object-stream path confirmed its header lexer already applies a small token ceiling before numeric classification. The XRef stream path, however, normalized only the encoded stream-byte budget and inherited the general 16 MiB lexer token limit.
