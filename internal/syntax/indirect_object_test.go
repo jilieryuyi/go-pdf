@@ -45,7 +45,7 @@ func TestParseIndirectObjectDetachesRetainedTokenSpellings(t *testing.T) {
 	})
 
 	t.Run("stream dictionary tokens", func(t *testing.T) {
-		src := []byte("1 0 obj\n<< /Length 3 >>\nstream\nabc\nendstream\nendobj")
+		src := []byte("1 0 obj\n<< /Length 3 /Index [0 1] /DecodeParms << /Predictor 1 >> >>\nstream\nabc\nendstream\nendobj")
 		got, err := ParseIndirectObject(src, ParserOptions{})
 		if err != nil {
 			t.Fatal(err)
@@ -66,6 +66,33 @@ func TestParseIndirectObjectDetachesRetainedTokenSpellings(t *testing.T) {
 		if string(lengthToken.Raw) != "3" {
 			t.Fatalf("detached stream Length token changed with input: %q", lengthToken.Raw)
 		}
+
+		indexTokens := stream.ArrayIntegerTokens["Index"]
+		if len(indexTokens) != 2 || string(indexTokens[0].Raw) != "0" {
+			t.Fatalf("Index tokens = %#v", indexTokens)
+		}
+		indexOffset := bytes.Index(src, []byte("/Index [0")) + len("/Index [")
+		if indexOffset < 0 || &indexTokens[0].Raw[0] == &src[indexOffset] {
+			t.Fatal("stream Index token still aliases parser input")
+		}
+		src[indexOffset] = '9'
+		if string(indexTokens[0].Raw) != "0" {
+			t.Fatalf("detached stream Index token changed with input: %q", indexTokens[0].Raw)
+		}
+
+		predictorToken := stream.NestedIntegerTokens["DecodeParms.Predictor"]
+		if string(predictorToken.Raw) != "1" {
+			t.Fatalf("Predictor token = %q", predictorToken.Raw)
+		}
+		predictorOffset := bytes.Index(src, []byte("/Predictor 1")) + len("/Predictor ")
+		if predictorOffset < 0 || &predictorToken.Raw[0] == &src[predictorOffset] {
+			t.Fatal("nested Predictor token still aliases parser input")
+		}
+		src[predictorOffset] = '9'
+		if string(predictorToken.Raw) != "1" {
+			t.Fatalf("detached Predictor token changed with input: %q", predictorToken.Raw)
+		}
+
 		if string(stream.Data) != "abc" {
 			t.Fatalf("stream Data = %q, want original encoded bytes", stream.Data)
 		}
