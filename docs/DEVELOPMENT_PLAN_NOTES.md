@@ -595,3 +595,11 @@ go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicDoesNotQueu
 ```
 
 Runtime validation is pending fresh user-provided root `debug*.log` results.
+
+
+### 1079. Preserve waiter admission ordering and release granted budget on context panic
+
+- The #1078 attempt to call Context.Done() before queue admission prevented a panic leak, but it changed the observable ordering: custom contexts may block or signal from Done(), and existing cancellation-race tests rely on the waiter being queued before that callback is entered. The supplied debug.log showed six affected tests (including all 32 deadline-race iterations) timing out while observing zero queued waiters.
+- Restore queue-before-Done() ordering. If Done() panics, remove the queued waiter and re-run FIFO grants; if a concurrent release already granted it, release the granted byte reservation before re-panicking. Also make the post-grant Context.Err() check panic-safe so a panic cannot leak a granted reservation.
+- Add a regression for the post-grant Err() panic, retaining the existing Done() panic regression as a queue-cleanup test.
+- Validation: the supplied root debug.log confirms go vet ./... passed, the #1078 focused test passed, but the full syntax package failed in six waiter-ordering tests. The #1079 correction and regressions are committed to main; runtime validation is pending fresh user-provided root debug*.log results.
