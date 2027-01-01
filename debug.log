@@ -6,44 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   358cd65e..bc4599f0  main       -> origin/main
-Updating 358cd65e..bc4599f0
+   9ce03c04..5376ed3b  main       -> origin/main
+Updating 9ce03c04..5376ed3b
 Fast-forward
- docs/ARCHITECTURE.md                      |  11 +++
- docs/DEVELOPMENT_PLAN.md                  |   9 ++
- internal/syntax/parser_allocation.go      | 143 ++++++++++++++++++++++++++++++
- internal/syntax/parser_allocation_test.go | 140 +++++++++++++++++++++++++++++
- 4 files changed, 303 insertions(+)
- create mode 100644 internal/syntax/parser_allocation.go
- create mode 100644 internal/syntax/parser_allocation_test.go
+ docs/ARCHITECTURE.md                      |  5 ++
+ docs/DEVELOPMENT_PLAN.md                  | 16 ++++++
+ internal/syntax/parser_allocation.go      | 28 ++++++++--
+ internal/syntax/parser_allocation_test.go | 86 ++++++++++++++++++++++++++++++-
+ 4 files changed, 129 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\parser_allocation_test.go:20:67: undefined: math
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationLeaseReleaseDuringAdmission$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.740s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\parser_allocation_test.go:20:67: undefined: math
-ok  	github.com/jilieryuyi/go-pdf	22.856s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	3.325s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	14.556s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocationLease' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.407s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\parser_allocation_test.go:20:67: undefined: math
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.384s
 
-===== exit 1 =====
+===== exit 0 =====
