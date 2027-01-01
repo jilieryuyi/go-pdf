@@ -5,12 +5,17 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-pdf
+   4536aa0b..edc996ee  main       -> origin/main
+Updating 4536aa0b..edc996ee
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.007s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.399s
 
 ===== exit 0 =====
 
@@ -30,11 +35,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*Lease' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.211s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.141s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestObjectResolver.*Lease' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.242s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.236s
 
 ===== exit 0 =====
