@@ -1,3 +1,10 @@
+### 1153. Make retained indirect-object token detachment cancellation-aware
+
+- The #1152 parser ownership fix detached ValueToken.Raw and Stream integer-token metadata before returning, but those final copies used context-free helpers. A caller could cancel during a large retained-token copy and still receive a successful indirect object; cancellation was also not polled between metadata map entries.
+- Add context-aware token, map, and token-slice-map detachment using the parser chunked byte-copy helper. Propagate cancellation from every retained-token copy and perform a final publication check after all detachment is complete.
+- Add regressions for cancellation during chunked raw-token copies and token-slice metadata detachment, including successful retry/ownership checks.
+- Validation pending focused syntax tests, uncached syntax-package tests, and repository tests in the user environment.
+
 ### 1152. Reassess cross-revision object-generation validation
 
 - An initial blanket comparison of generations for overlapping entries was added, but the next root `debug.log` exposed five compatibility regressions in hybrid-reference revision fixtures. Those fixtures exercise the specified precedence between a current revision's classic table, its supplemental XRef stream, and entries inherited from /Prev.

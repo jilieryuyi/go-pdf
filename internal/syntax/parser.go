@@ -37,6 +37,65 @@ func detachTokenSliceMapRaw(tokens map[string][]Token) {
 	}
 }
 
+// detachTokenRawContext gives a retained token independent ownership of its
+// original spelling while observing cancellation during the copy.
+func detachTokenRawContext(ctx context.Context, token Token) (Token, error) {
+	if ctx == nil {
+		return Token{}, fmt.Errorf("nil context")
+	}
+	if len(token.Raw) == 0 {
+		if err := ctx.Err(); err != nil {
+			return Token{}, err
+		}
+		return token, nil
+	}
+	var err error
+	token.Raw, err = copyBytesContext(ctx, token.Raw)
+	if err != nil {
+		return Token{}, err
+	}
+	return token, nil
+}
+
+// detachTokenMapRawContext detaches retained token spellings with cancellation.
+func detachTokenMapRawContext(ctx context.Context, tokens map[string]Token) error {
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	for key, token := range tokens {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		token, err := detachTokenRawContext(ctx, token)
+		if err != nil {
+			return err
+		}
+		tokens[key] = token
+	}
+	return ctx.Err()
+}
+
+// detachTokenSliceMapRawContext detaches token slices with cancellation.
+func detachTokenSliceMapRawContext(ctx context.Context, tokens map[string][]Token) error {
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	for key, values := range tokens {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		for i := range values {
+			token, err := detachTokenRawContext(ctx, values[i])
+			if err != nil {
+				return err
+			}
+			values[i] = token
+		}
+		tokens[key] = values
+	}
+	return ctx.Err()
+}
+
 type ParserOptions struct {
 	Lexer            LexerOptions
 	MaxDepth         int
@@ -651,12 +710,27 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 	// Tokens expose their original spelling for exact numeric validation.
 	// Copy those short spellings before returning so a retained object does
 	// not keep the complete parser input alive through Token.Raw subslices.
-	valueToken = detachTokenRaw(valueToken)
+	valueToken, err = detachTokenRawContext(ctx, valueToken)
+	if err != nil {
+		return IndirectObject{}, err
+	}
 	if stream, ok := value.(Stream); ok {
-		detachTokenMapRaw(stream.IntegerTokens)
-		detachTokenSliceMapRaw(stream.ArrayIntegerTokens)
-		detachTokenMapRaw(stream.NestedIntegerTokens)
+		if err := detachTokenMapRawContext(ctx, stream.IntegerTokens); err != nil {
+			return IndirectObject{}, err
+		}
+		if err := detachTokenSliceMapRawContext(ctx, stream.ArrayIntegerTokens); err != nil {
+			return IndirectObject{}, err
+		}
+		if err := detachTokenMapRawContext(ctx, stream.NestedIntegerTokens); err != nil {
+			return IndirectObject{}, err
+		}
 		value = stream
+	}
+	// Detachment is part of parsing, not post-publication bookkeeping. Do not
+	// return an object if cancellation arrives during the final retained-token
+	// copies.
+	if err := ctx.Err(); err != nil {
+		return IndirectObject{}, err
 	}
 	return IndirectObject{
 		ObjectNumber: uint32(objectNumber.Number),

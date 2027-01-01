@@ -115,6 +115,52 @@ func TestParserDictionaryKeyCopyObservesCancellation(t *testing.T) {
 }
 
 
+
+func TestDetachTokenRawContextObservesCancellationDuringCopy(t *testing.T) {
+	raw := bytes.Repeat([]byte{'7'}, 64<<10)
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+
+	got, err := detachTokenRawContext(ctx, Token{Kind: TokenNumber, Raw: raw})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("detachTokenRawContext() error = %v, want context.Canceled", err)
+	}
+	if len(got.Raw) != 0 {
+		t.Fatalf("detachTokenRawContext() returned partial raw bytes: %d", len(got.Raw))
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("context checks = %d, want cancellation during chunked copy", ctx.checks)
+	}
+
+	got, err = detachTokenRawContext(context.Background(), Token{Kind: TokenNumber, Raw: raw})
+	if err != nil {
+		t.Fatalf("detachTokenRawContext() retry: %v", err)
+	}
+	if !bytes.Equal(got.Raw, raw) || &got.Raw[0] == &raw[0] {
+		t.Fatal("detached token does not own an identical independent raw spelling")
+	}
+}
+
+func TestDetachTokenSliceMapRawContextObservesCancellation(t *testing.T) {
+	raw := bytes.Repeat([]byte{'1'}, 64<<10)
+	tokens := map[string][]Token{"Index": {{Kind: TokenNumber, Raw: raw}}}
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+
+	if err := detachTokenSliceMapRawContext(ctx, tokens); !errors.Is(err, context.Canceled) {
+		t.Fatalf("detachTokenSliceMapRawContext() error = %v, want context.Canceled", err)
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("context checks = %d, want cancellation during token copy", ctx.checks)
+	}
+
+	if err := detachTokenSliceMapRawContext(context.Background(), tokens); err != nil {
+		t.Fatalf("detachTokenSliceMapRawContext() retry: %v", err)
+	}
+	got := tokens["Index"][0].Raw
+	if !bytes.Equal(got, raw) || &got[0] == &raw[0] {
+		t.Fatal("detached token slice does not own an identical independent spelling")
+	}
+}
+
 func TestRawKeywordEqualsRejectsOversizedTokenWithoutConversion(t *testing.T) {
 	if !rawKeywordEquals([]byte("stream"), "stream") {
 		t.Fatal("rawKeywordEquals() rejected an exact keyword")
