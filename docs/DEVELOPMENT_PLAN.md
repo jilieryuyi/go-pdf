@@ -1,3 +1,10 @@
+### 1150. Bound classic XRef table metadata tokens
+
+- The #1149 file-level preflight lexer applied the XRef token ceiling only while identifying the section kind. The subsequent ParseXRefTable call and its trailer Parser still received the caller's original lexer limit, so classic subsection metadata and trailer values could bypass the ceiling.
+- Normalize ParserOptions at the ParseXRefTable entry point, preserving caller limits that are already smaller and leaving general-purpose ParseObject defaults unchanged. This applies the existing XRef metadata ceiling consistently to classic subsection tokens and trailer values.
+- Add direct ParseXRefTable and file-level ParseXRefAt regressions with a subsection token one byte beyond the configured XRef metadata limit.
+- Validation pending the focused classic-table regressions and uncached syntax-package tests in the user's environment.
+
 ### 1149. Apply XRef metadata token limits to section preflight
 
 - The #1148 limit was applied inside ParseXRefStream, but ParseXRefAt first tokenized the section header with the caller's general lexer limit to distinguish classic tables from XRef streams. It also used the general lexer limit when reading an XRef stream's object identity after parsing.
