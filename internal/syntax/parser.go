@@ -84,14 +84,24 @@ func detachTokenSliceMapRawContext(ctx context.Context, tokens map[string][]Toke
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		if values == nil {
+			continue
+		}
+		// Copy into an exact-length backing array. Reusing the parser's
+		// over-capacity token slice would keep references in its unused tail
+		// alive, including Raw slices into the complete source read window.
+		detached := make([]Token, len(values))
 		for i := range values {
 			token, err := detachTokenRawContext(ctx, values[i])
 			if err != nil {
 				return err
 			}
-			values[i] = token
+			detached[i] = token
 		}
-		tokens[key] = values
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		tokens[key] = detached
 	}
 	return ctx.Err()
 }

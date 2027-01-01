@@ -226,3 +226,37 @@ func TestParserErrorMessagesBoundUntrustedTokenPreviews(t *testing.T) {
 		}
 	})
 }
+
+
+func TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity(t *testing.T) {
+	visibleRaw := []byte("123")
+	retainedTailRaw := bytes.Repeat([]byte{'9'}, 64<<10)
+	values := make([]Token, 1, 4)
+	values[0] = Token{Kind: TokenNumber, Raw: visibleRaw}
+	values[1] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
+	values[2] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
+	values[3] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
+	emptyWithCapacity := make([]Token, 0, 4)
+	tokens := map[string][]Token{
+		"Index": values,
+		"Empty": emptyWithCapacity,
+		"Nil":   nil,
+	}
+
+	if err := detachTokenSliceMapRawContext(context.Background(), tokens); err != nil {
+		t.Fatalf("detachTokenSliceMapRawContext() error = %v", err)
+	}
+	got := tokens["Index"]
+	if len(got) != 1 || cap(got) != len(got) {
+		t.Fatalf("detached Index slice len/cap = %d/%d, want 1/1", len(got), cap(got))
+	}
+	if !bytes.Equal(got[0].Raw, visibleRaw) || &got[0].Raw[0] == &visibleRaw[0] {
+		t.Fatal("visible token spelling was not detached into independent storage")
+	}
+	if empty := tokens["Empty"]; empty == nil || len(empty) != 0 || cap(empty) != 0 {
+		t.Fatalf("detached Empty slice = %#v (len=%d cap=%d), want non-nil empty exact-capacity slice", empty, len(empty), cap(empty))
+	}
+	if tokens["Nil"] != nil {
+		t.Fatal("detaching a nil token slice changed its nil value")
+	}
+}

@@ -1,3 +1,10 @@
+### 1155. Drop unused token-slice backing capacity when detaching retained metadata
+
+- Auditing parser token ownership found that context-aware detachment copied each visible Token.Raw but reused the original []Token backing array. Parser-built metadata slices can have capacity larger than length; unused tail elements may still contain Raw slices into the full source buffer, keeping that entire input allocation alive even though every visible token was detached.
+- Change slice-map detachment to build an exact-length backing array and publish it only after every visible token copy and final context check succeed. Preserve nil slices and non-nil empty slices.
+- Add a regression with deliberately populated unused-capacity tail entries and assert the retained slice has exact capacity, visible Raw bytes are independent, and nil/empty semantics are preserved.
+- Validation pending focused token-detachment tests, the uncached syntax package, and repository tests in the user's environment.
+
 ### 1154. Verify indirect-object publication is canceled during retained-token detachment
 
 - The #1153 helper regressions prove chunked token copies and token-slice-map copies observe cancellation, but they do not exercise the complete indirect-object parser return path. Add end-to-end cancellation tests that first measure a successful parse's context checkpoints, then cancel specifically during the final large ValueToken.Raw copy and during Stream integer-token metadata map iteration.
