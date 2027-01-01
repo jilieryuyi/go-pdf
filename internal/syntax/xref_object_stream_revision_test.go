@@ -1065,3 +1065,61 @@ func TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream(t
 		})
 	}
 }
+
+func TestObjectResolverReadCompressedObjectChecksCancellationBeforePublication(t *testing.T) {
+	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
+	newResolver := func(t *testing.T) (*ObjectResolver, XRefEntry) {
+		t.Helper()
+		xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
+		if err != nil {
+			t.Fatalf("ParseXRefChain() error = %v", err)
+		}
+		entry, ok := xref.Entries[5]
+		if !ok || entry.Kind != XRefCompressed {
+			t.Fatalf("compressed member entry = %#v, present=%v", entry, ok)
+		}
+		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
+			MaxDecodedObjectStreamBytes:          1024,
+			MaxConcurrentDecodedObjectStreamBytes: 1024,
+		})
+		if err != nil {
+			t.Fatalf("NewObjectResolver() error = %v", err)
+		}
+		return resolver, entry
+	}
+
+	baselineResolver, entry := newResolver(t)
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	object, err := baselineResolver.readCompressedObject(baselineCtx, Reference{ObjectNumber: 5}, entry)
+	if err != nil {
+		t.Fatalf("baseline readCompressedObject: %v", err)
+	}
+	if object.ObjectNumber != 5 || object.Generation != 0 || object.Value != Number(42) {
+		t.Fatalf("baseline compressed object = %#v, want object 5 generation 0 value 42", object)
+	}
+	if got := len(baselineResolver.decodedObjectStreams); got != 0 {
+		t.Fatalf("baseline decoded object-stream calls after release = %d, want 0", got)
+	}
+
+	canceledResolver, canceledEntry := newResolver(t)
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
+	object, err = canceledResolver.readCompressedObject(canceledCtx, Reference{ObjectNumber: 5}, canceledEntry)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("readCompressedObject error = %v, want context.Canceled at final publication check", err)
+	}
+	if object.ObjectNumber != 0 || object.Value != nil {
+		t.Fatalf("readCompressedObject returned partial object %#v after cancellation", object)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact final check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+	canceledResolver.decodedObjectStreamBudget.mu.Lock()
+	used, waiters := canceledResolver.decodedObjectStreamBudget.used, len(canceledResolver.decodedObjectStreamBudget.waiters)
+	canceledResolver.decodedObjectStreamBudget.mu.Unlock()
+	canceledResolver.mu.Lock()
+	remainingCalls := len(canceledResolver.decodedObjectStreams)
+	canceledResolver.mu.Unlock()
+	if used != 0 || waiters != 0 || remainingCalls != 0 {
+		t.Fatalf("resources after canceled compressed-object publication = (%d bytes, %d waiters, %d calls), want (0, 0, 0)", used, waiters, remainingCalls)
+	}
+}
