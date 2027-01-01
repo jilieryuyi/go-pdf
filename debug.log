@@ -6,31 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b81cf6bf..f1369bd8  main       -> origin/main
-Updating b81cf6bf..f1369bd8
+   2c224377..c00b751f  main       -> origin/main
+Updating 2c224377..c00b751f
 Fast-forward
  docs/DEVELOPMENT_PLAN.md                   |  6 ++++
- internal/syntax/reference_resolver_test.go | 50 ++++++++++++++++++++++--------
- 2 files changed, 43 insertions(+), 13 deletions(-)
+ internal/syntax/reference_resolver_test.go | 57 ++++++++++++++++++++++++++++++
+ 2 files changed, 63 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.819s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.036s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.774s
-ok  	github.com/jilieryuyi/go-pdf/display	0.076s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.234s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.748s
+ok  	github.com/jilieryuyi/go-pdf	8.232s
+ok  	github.com/jilieryuyi/go-pdf/display	0.080s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.054s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.248s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.074s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.226s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverBoundsEachTokenMetadataCollectionAtExactBudget$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.073s
 
 ===== exit 0 =====
