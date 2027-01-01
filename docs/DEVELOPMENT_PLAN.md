@@ -47737,3 +47737,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Limit those diagnostic previews to 32 bytes and append an ellipsis when truncated. Preserve complete previews for short tokens and keep byte offsets and token kinds in the error.
 - Add 1 MiB keyword and duplicate-dictionary-key regressions that assert the resulting error text remains bounded.
 - Runtime validation is pending the next user-provided root `debug*.log`.
+
+
+### #1146 — Make numeric-token byte-to-string conversion cancellation-aware
+
+- Numeric lexing validated the raw PDF number with periodic context checks, but then converted the complete untrusted byte slice with `string(raw)` in one uninterruptible copy before calling `strconv.ParseFloat`.
+- Build the required string with a pre-sized `strings.Builder` in 16 KiB chunks, polling cancellation between chunks and immediately before/after the indivisible standard-library parse.
+- Add a deterministic 64 KiB numeric-token regression that cancels during the conversion copy and verifies ordinary decimal parsing remains unchanged.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; no test or vet success is claimed for this change.
