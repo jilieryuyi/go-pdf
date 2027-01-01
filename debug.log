@@ -6,36 +6,30 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   fe77823d..aaee32de  main       -> origin/main
-Updating fe77823d..aaee32de
+   16129fd8..64d29ece  main       -> origin/main
+Updating 16129fd8..64d29ece
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              | 4 ++--
- internal/syntax/object_stream_test.go | 6 +++---
- 2 files changed, 5 insertions(+), 5 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ docs/DEVELOPMENT_PLAN.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.443s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.541s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.992s
-ok  	github.com/jilieryuyi/go-pdf/display	0.090s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.245s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.080s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.052s
+ok  	github.com/jilieryuyi/go-pdf	8.171s
+ok  	github.com/jilieryuyi/go-pdf/display	0.094s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.071s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.246s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.077s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.949s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedData|TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.065s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
