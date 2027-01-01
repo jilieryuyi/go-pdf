@@ -1453,15 +1453,24 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	// in-use-container check below. A compressed object cannot also be its
 	// own in-use object-stream container.
 	if entry.ObjectStream == ref.ObjectNumber {
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, err
+		}
 		return IndirectObject{}, fmt.Errorf("compressed object %d cannot contain itself", ref.ObjectNumber)
 	}
 	streamEntry, ok := r.xref.Entries[entry.ObjectStream]
 	if !ok || streamEntry.Kind != XRefInUse {
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, err
+		}
 		return IndirectObject{}, fmt.Errorf("object stream %d is not a normal in-use object", entry.ObjectStream)
 	}
 	// A type-2 xref entry identifies an object stream by object number only;
 	// PDF object-stream containers must have generation zero.
 	if streamEntry.Generation != 0 {
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, err
+		}
 		return IndirectObject{}, fmt.Errorf("object stream %d must have generation zero, got %d", entry.ObjectStream, streamEntry.Generation)
 	}
 	streamObject, err := r.resolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, true)
