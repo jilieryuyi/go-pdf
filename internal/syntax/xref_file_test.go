@@ -1893,12 +1893,12 @@ func TestParseXRefChainRejectsGenerationRegressionAcrossRevisions(t *testing.T) 
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			prefix := []byte("%PDF-1.7\\n")
+			prefix := []byte("%PDF-1.7\n")
 			olderOffset := len(prefix)
-			older := "xref\\n0 2\\n0000000000 65535 f\\n" + tc.olderEntry + "\\ntrailer << /Size 2 >>\\n"
+			older := "xref\n0 2\n0000000000 65535 f\n" + tc.olderEntry + "\ntrailer << /Size 2 >>\n"
 			data := append(append([]byte(nil), prefix...), []byte(older)...)
 			newerOffset := len(data)
-			newer := fmt.Sprintf("xref\\n1 1\\n%s\\ntrailer << /Size 2 /Prev %d >>\\n", tc.newerEntry, olderOffset)
+			newer := fmt.Sprintf("xref\n1 1\n%s\ntrailer << /Size 2 /Prev %d >>\n", tc.newerEntry, olderOffset)
 			data = append(data, []byte(newer)...)
 
 			_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newerOffset), XRefFileOptions{})
