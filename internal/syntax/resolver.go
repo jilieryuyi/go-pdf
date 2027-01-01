@@ -49,7 +49,10 @@ type ResolverOptions struct {
 	// a nested read can wait for the slot or local capacity held by the outer
 	// operation. The returned release callback runs after both local resources
 	// have been returned, without the resolver mutex held, and may re-enter
-	// resolver methods.
+	// resolver methods. If acquisition returns both a release callback and an
+	// error, the callback is invoked to roll back the partial parent reservation;
+	// the read fails with the acquisition error. A release-callback panic is
+	// propagated after resolver-owned capacity and the read slot are returned.
 	ReserveReadBytes func(int64) (func(), error)
 	// ReserveDecodedBytes runs before the shared decoded-object-stream call is
 	// published. It must not synchronously call Resolve or ResolveContext on
@@ -57,7 +60,11 @@ type ResolverOptions struct {
 	// callback has not returned, and a different-key call may wait for the
 	// aggregate decoded-byte budget held by the outer operation. Its returned
 	// release callback runs after the final lease is detached and may re-enter
-	// resolver methods, including acquiring the same object-stream key.
+	// resolver methods, including acquiring the same object-stream key. If
+	// acquisition returns a release callback and an error, the callback rolls
+	// back the partial parent reservation and the decode fails with that error.
+	// A release-callback panic is propagated after resolver-owned capacity is
+	// returned and shared-call waiters are unblocked.
 	ReserveDecodedBytes func(int64) (func(), error)
 	// ReserveCachedBytes optionally accounts retained cache entries in a parent budget.
 	// The reservation callback runs without the resolver mutex held and may inspect
@@ -66,6 +73,10 @@ type ResolverOptions struct {
 	// If it closes the resolver, the current resolution is returned uncached and its
 	// reservation is released. The returned release function also runs without the
 	// mutex held, after publication or cache detachment, and may re-enter resolver methods.
+	// If acquisition returns both a release callback and an error, the callback is
+	// invoked to roll back the partial reservation and the object is returned uncached;
+	// cache-budget rejection does not fail object resolution. A panic while releasing
+	// detached cache leases is propagated after all callbacks in that batch are attempted.
 	ReserveCachedBytes func(int64) (func(), error)
 }
 
