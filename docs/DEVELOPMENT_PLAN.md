@@ -48223,6 +48223,7 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 
 - Implemented lease-aware detachment for indirect-object `ValueToken.Raw` and `ValueToken.Bytes`, plus retained stream-token Raw/Bytes spellings. Every owned byte copy reserves its exact length before allocation.
 - Exact-length replacement storage for `ArrayIntegerTokens` reserves Token-slot PAU before `make`; unused tail slots are intentionally omitted from the returned slice so their source-window references do not escape.
+- Nested stream-token metadata composite keys (for example `Outer.Inner`) now reserve their owned string bytes before `strings.Builder` allocation; existing top-level key strings remain shared rather than being charged twice.
 - The Resolver now reserves PAU before copying `Stream.Data`. The copy is completed while the ReaderAt source-window lease is still held, so source and destination capacity overlap in the admission peak. The same transient parser lease remains live through cache admission/publication and follows the existing cache eviction/Close ownership path.
 - Removed redundant second copies of ValueToken and stream-token metadata from the Resolver boundary: the parser has already detached and budgeted those fields. The Resolver still makes the necessary independent Stream.Data copy.
 - Added regressions for Raw/Bytes pre-copy reservations, exact replacement-slice capacity, admission-failure rollback, non-stream ValueToken admission rejection, and Stream.Data source/destination overlap plus post-read source mutation.
