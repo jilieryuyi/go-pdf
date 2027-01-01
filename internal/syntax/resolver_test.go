@@ -20741,3 +20741,82 @@ func TestObjectResolverStreamLengthValueValidationPrefersCancellation(t *testing
 		})
 	}
 }
+
+
+// TestObjectResolverStreamLengthReadErrorsPreferCancellation verifies that
+// cancellation observed after releasing a read window wins over zero-byte I/O
+// failures and parser diagnostics accompanied by a non-EOF read error.
+func TestObjectResolverStreamLengthReadErrorsPreferCancellation(t *testing.T) {
+	readFailure := errors.New("injected stream-length read failure")
+	tests := []struct {
+		name     string
+		source   io.ReaderAt
+		size     int64
+		wantBase error
+	}{
+		{
+			name:     "zero-byte read without error",
+			source:   invalidReadCountReaderAt{n: 0},
+			size:     1,
+			wantBase: io.ErrUnexpectedEOF,
+		},
+		{
+			name:     "zero-byte read with error",
+			source:   dataAndErrorReaderAt{err: readFailure},
+			size:     1,
+			wantBase: readFailure,
+		},
+		{
+			name: "partial parse with non-EOF read error",
+			source: dataAndErrorReaderAt{
+				data: []byte("8 0 obj ["),
+				err:  readFailure,
+			},
+			size: int64(len("8 0 obj [")),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newResolver := func() *ObjectResolver {
+				resolver, err := NewObjectResolver(tt.source, tt.size, XRefTable{
+					Entries: map[uint32]XRefEntry{
+						8: {Kind: XRefInUse, Offset: 0, Generation: 0},
+					},
+				}, ResolverOptions{})
+				if err != nil {
+					t.Fatalf("NewObjectResolver() error = %v", err)
+				}
+				return resolver
+			}
+
+			ref := Reference{ObjectNumber: 8, Generation: 0}
+			baselineCtx := &cancelAtResolverErrContext{
+				Context:  context.Background(),
+				cancelAt: int(^uint(0) >> 1),
+			}
+			_, baselineErr := newResolver().resolveStreamLengthContext(baselineCtx, ref)
+			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+				t.Fatalf("baseline stream-length error = %v, want I/O or parser diagnostic", baselineErr)
+			}
+			if tt.wantBase != nil && !errors.Is(baselineErr, tt.wantBase) {
+				t.Fatalf("baseline stream-length error = %v, want %v", baselineErr, tt.wantBase)
+			}
+
+			canceledCtx := &cancelAtResolverErrContext{
+				Context:  context.Background(),
+				cancelAt: baselineCtx.checks + 1,
+			}
+			length, err := newResolver().resolveStreamLengthContext(canceledCtx, ref)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("resolveStreamLengthContext() error = %v, want context.Canceled", err)
+			}
+			if length != 0 {
+				t.Fatalf("resolveStreamLengthContext() returned %v after cancellation, want zero", length)
+			}
+			if canceledCtx.checks != canceledCtx.cancelAt {
+				t.Fatalf("context checks = %d, want exact read-error checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
+			}
+		})
+	}
+}
