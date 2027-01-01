@@ -6,18 +6,18 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   70ad7654..1db2d887  main       -> origin/main
-Updating 70ad7654..1db2d887
+   e23abc62..c4415ed0  main       -> origin/main
+Updating e23abc62..c4415ed0
 Fast-forward
- docs/ARCHITECTURE.md           | 5 +++++
- docs/DEVELOPMENT_PLAN_NOTES.md | 7 +++++++
- internal/syntax/resolver.go    | 5 ++++-
- 3 files changed, 16 insertions(+), 1 deletion(-)
+ docs/ARCHITECTURE.md           | 2 +-
+ docs/DEVELOPMENT_PLAN_NOTES.md | 5 +++++
+ internal/syntax/resolver.go    | 6 +++---
+ 3 files changed, 9 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.802s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.719s
 
 ===== exit 0 =====
 
@@ -26,12 +26,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.802s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.724s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.515s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
