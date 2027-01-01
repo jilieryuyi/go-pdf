@@ -460,6 +460,23 @@ func rawKeywordEquals(raw []byte, keyword string) bool {
 	return true
 }
 
+// copyBytesWithLeaseContext reserves retained object bytes before copying.
+func copyBytesWithLeaseContext(ctx context.Context, source []byte, lease *parserAllocationLease) ([]byte, error) {
+	if err := lease.acquire(ctx, parserAllocationUnits(len(source))); err != nil {
+		return nil, err
+	}
+	return copyBytesContext(ctx, source)
+}
+
+// copyStringWithLeaseContext reserves retained dictionary-key bytes before
+// growing the string builder.
+func copyStringWithLeaseContext(ctx context.Context, source []byte, lease *parserAllocationLease) (string, error) {
+	if err := lease.acquire(ctx, parserAllocationUnits(len(source))); err != nil {
+		return "", err
+	}
+	return copyStringContext(ctx, source)
+}
+
 // copyBytesContext duplicates token payloads without making a large
 // attacker-controlled copy an uninterruptible parser operation.
 func copyBytesContext(ctx context.Context, source []byte) ([]byte, error) {
@@ -585,6 +602,49 @@ func (p *Parser) reserveParserMetadataMapEntry(initialized *bool) error {
 // appendParserDirectToken grows the retained top-level-array token capture
 // under the parse lease. The lease remains live through Resolver detachment;
 // old backing capacity is released only after the replacement is installed.
+// appendParserArrayValue grows retained Array backing storage under the
+// parse lease. The replacement is admitted before allocation, and the old
+// reservation is returned only after the replacement has been installed.
+func (p *Parser) appendParserArrayValue(values Array, reservedCapacity int, reservation *func(), value Object) (Array, int, error) {
+	if reservation == nil {
+		return values, reservedCapacity, fmt.Errorf("nil array reservation")
+	}
+	nextCapacity, err := nextParserAllocationCapacity(reservedCapacity, len(values)+1, p.opts.MaxArrayElements)
+	if err != nil {
+		return values, reservedCapacity, err
+	}
+	if nextCapacity != reservedCapacity {
+		units, err := parserAllocationUnitsForCapacity(nextCapacity, parserPAUArraySlot)
+		if err != nil {
+			return values, reservedCapacity, err
+		}
+		reserve, err := p.allocation.acquireTemporary(p.ctx, units)
+		if err != nil {
+			return values, reservedCapacity, err
+		}
+		installed := false
+		defer func() {
+			if !installed {
+				reserve()
+			}
+		}()
+		grown := make(Array, len(values), nextCapacity)
+		copy(grown, values)
+		if err := p.ctx.Err(); err != nil {
+			return values, reservedCapacity, err
+		}
+		oldReservation := *reservation
+		*reservation = reserve
+		reservedCapacity = nextCapacity
+		values = grown
+		installed = true
+		if oldReservation != nil {
+			oldReservation()
+		}
+	}
+	return append(values, value), reservedCapacity, nil
+}
+
 func (p *Parser) appendParserDirectToken(tokens []Token, reservedCapacity int, reservation *func(), token Token) ([]Token, int, error) {
 	if reservation == nil {
 		return nil, reservedCapacity, fmt.Errorf("nil direct-token reservation")
