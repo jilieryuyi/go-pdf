@@ -104,10 +104,10 @@ func (p *Parser) parse(depth int) (Object, error) {
 	}
 	switch tok.Kind {
 	case TokenNumber:
-			isInteger, err := isIntegerTokenContext(p.ctx, tok)
-			if err != nil {
-				return nil, err
-			}
+		isInteger, err := isIntegerTokenContext(p.ctx, tok)
+		if err != nil {
+			return nil, err
+		}
 		if isInteger {
 			second, e := p.peek(0)
 			if e != nil {
