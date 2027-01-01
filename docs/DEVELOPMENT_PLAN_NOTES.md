@@ -1672,3 +1672,11 @@ of the finalization check.
 No test or vet command was run in this session. Fresh focused object-stream
 tests, the uncached syntax package suite, and vet remain pending a user-provided
 root `debug*.log` run.
+
+
+Fixture calibration follow-up for #1129: the bounded reader performs context
+checks after each read as well as before growth. Accounted for those existing
+checks when selecting the deterministic cancellation points: check 9 now
+cancels at the second 16 KiB copy-chunk checkpoint, after the first chunk has
+been copied; check 10 cancels at the post-copy checkpoint. No production
+behavior changed in this correction.

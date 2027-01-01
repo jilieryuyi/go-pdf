@@ -47587,5 +47587,5 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 
 - The bounded object-stream reader checked cancellation immediately before and after growing its retained output buffer, but copied the entire previous buffer in one operation. A large decoded stream could therefore delay cancellation for the duration of that copy.
 - Replace the monolithic growth copy with 16 KiB chunks and check the caller context before each chunk.
-- Add deterministic regressions that cancel at the second chunk checkpoint and at the post-copy checkpoint, proving both in-copy cancellation and unchanged finalization behavior.
+- Add deterministic regressions that cancel at the second chunk checkpoint and at the post-copy checkpoint, proving both in-copy cancellation and unchanged finalization behavior. Calibrate the injected check counts to the complete read/growth checkpoint sequence.
 - Runtime validation is pending fresh user-provided root `debug*.log` results; no local Go test or vet result is claimed.
