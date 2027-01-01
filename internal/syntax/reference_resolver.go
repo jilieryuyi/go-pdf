@@ -77,7 +77,17 @@ func (r *ReferenceResolver) ResolveObjectContext(ctx context.Context, obj Object
 	state := referenceWalkState{
 		active: make(map[Reference]struct{}),
 	}
-	return r.walkContext(ctx, obj, 0, &state)
+	resolved, err := r.walkContext(ctx, obj, 0, &state)
+	if err != nil {
+		return nil, err
+	}
+	// A successful recursive walk is not publishable until cancellation is
+	// checked once more. In particular, primitive leaves and the final child
+	// of a container may finish immediately before cancellation is observed.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return resolved, nil
 }
 
 type referenceWalkState struct {
