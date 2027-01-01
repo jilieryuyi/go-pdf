@@ -46,8 +46,10 @@ type Lexer struct {
 }
 
 func NewLexer(data []byte, opts LexerOptions) *Lexer {
-	if opts.MaxTokenBytes <= 0 { opts.MaxTokenBytes = 16 << 20 }
-	return &Lexer{data:data, opts:opts}
+	if opts.MaxTokenBytes <= 0 {
+		opts.MaxTokenBytes = 16 << 20
+	}
+	return &Lexer{data: data, opts: opts}
 }
 
 // newLexerWithAllocationLease is used by internal parser owners that retain
@@ -90,51 +92,90 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 		return Token{}, err
 	}
 	start := l.pos
-	if start >= len(l.data) { return Token{Kind:TokenEOF, Offset:start, End:start}, nil }
-	if err := l.checkTokenStart(start); err != nil { return Token{}, err }
+	if start >= len(l.data) {
+		return Token{Kind: TokenEOF, Offset: start, End: start}, nil
+	}
+	if err := l.checkTokenStart(start); err != nil {
+		return Token{}, err
+	}
 	c := l.data[l.pos]
 	switch c {
-	case '[': l.pos++; return l.token(TokenArrayStart,start,nil,0),nil
-	case ']': l.pos++; return l.token(TokenArrayEnd,start,nil,0),nil
+	case '[':
+		l.pos++
+		return l.token(TokenArrayStart, start, nil, 0), nil
+	case ']':
+		l.pos++
+		return l.token(TokenArrayEnd, start, nil, 0), nil
 	case '(':
 		b, err := l.literalStringContext(ctx)
-		if err != nil { return Token{},err }
-		if err:=ctx.Err(); err!=nil{return Token{},err}
-		return l.token(TokenLiteralString,start,b,0),nil
+		if err != nil {
+			return Token{}, err
+		}
+		if err := ctx.Err(); err != nil {
+			return Token{}, err
+		}
+		return l.token(TokenLiteralString, start, b, 0), nil
 	case '/':
 		l.pos++
-		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) { l.pos++; if err:=l.checkLength(start); err!=nil{return Token{},err}; if err:=checkLexerContext(ctx,l.pos); err!=nil{return Token{},err} }
-		raw:=l.data[start:l.pos]
-		decoded,err:=decodeNameWithLeaseContext(ctx, raw[1:], l.opts.MaxTokenBytes-1, l.allocation)
-		if err!=nil{return Token{},fmt.Errorf("PDF name at byte %d: %w",start,err)}
-		if err:=ctx.Err(); err!=nil{return Token{},err}
-		return l.token(TokenName,start,decoded,0),nil
-	case '<':
-		if l.pos+1<len(l.data) && l.data[l.pos+1]=='<' {
-			l.pos+=2
-			if err:=l.checkLength(start); err!=nil{return Token{},err}
-			return l.token(TokenDictStart,start,nil,0),nil
-		}
-		b,err:=l.hexStringContext(ctx)
-		if err!=nil{return Token{},err}
-		if err:=ctx.Err(); err!=nil{return Token{},err}
-		return l.token(TokenHexString,start,b,0),nil
-	case '>':
-		if l.pos+1<len(l.data) && l.data[l.pos+1]=='>' {
-			l.pos+=2
-			if err:=l.checkLength(start); err!=nil{return Token{},err}
-			return l.token(TokenDictEnd,start,nil,0),nil
-		}
-		return Token{},fmt.Errorf("unexpected '>' at byte %d",start)
-	case ')','{','}':
-		return Token{},fmt.Errorf("unexpected delimiter %q at byte %d",c,start)
-	default:
-		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) {
+		for l.pos < len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) {
 			l.pos++
-			if err:=l.checkLength(start); err!=nil{return Token{},err}; if err:=checkLexerContext(ctx,l.pos); err!=nil{return Token{},err}
+			if err := l.checkLength(start); err != nil {
+				return Token{}, err
+			}
+			if err := checkLexerContext(ctx, l.pos); err != nil {
+				return Token{}, err
+			}
 		}
-		if l.pos==start { return Token{},fmt.Errorf("cannot tokenize byte 0x%02x at %d",c,start) }
-		raw:=l.data[start:l.pos]
+		raw := l.data[start:l.pos]
+		decoded, err := decodeNameWithLeaseContext(ctx, raw[1:], l.opts.MaxTokenBytes-1, l.allocation)
+		if err != nil {
+			return Token{}, fmt.Errorf("PDF name at byte %d: %w", start, err)
+		}
+		if err := ctx.Err(); err != nil {
+			return Token{}, err
+		}
+		return l.token(TokenName, start, decoded, 0), nil
+	case '<':
+		if l.pos+1 < len(l.data) && l.data[l.pos+1] == '<' {
+			l.pos += 2
+			if err := l.checkLength(start); err != nil {
+				return Token{}, err
+			}
+			return l.token(TokenDictStart, start, nil, 0), nil
+		}
+		b, err := l.hexStringContext(ctx)
+		if err != nil {
+			return Token{}, err
+		}
+		if err := ctx.Err(); err != nil {
+			return Token{}, err
+		}
+		return l.token(TokenHexString, start, b, 0), nil
+	case '>':
+		if l.pos+1 < len(l.data) && l.data[l.pos+1] == '>' {
+			l.pos += 2
+			if err := l.checkLength(start); err != nil {
+				return Token{}, err
+			}
+			return l.token(TokenDictEnd, start, nil, 0), nil
+		}
+		return Token{}, fmt.Errorf("unexpected '>' at byte %d", start)
+	case ')', '{', '}':
+		return Token{}, fmt.Errorf("unexpected delimiter %q at byte %d", c, start)
+	default:
+		for l.pos < len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) {
+			l.pos++
+			if err := l.checkLength(start); err != nil {
+				return Token{}, err
+			}
+			if err := checkLexerContext(ctx, l.pos); err != nil {
+				return Token{}, err
+			}
+		}
+		if l.pos == start {
+			return Token{}, fmt.Errorf("cannot tokenize byte 0x%02x at %d", c, start)
+		}
+		raw := l.data[start:l.pos]
 		isNumber, err := isPDFNumberContext(ctx, raw)
 		if err != nil {
 			return Token{}, err
@@ -172,11 +213,12 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 			}
 			return l.token(TokenNumber, start, nil, n), nil
 		}
-		if err:=ctx.Err(); err!=nil{return Token{},err}
-		return l.token(TokenKeyword,start,nil,0),nil
+		if err := ctx.Err(); err != nil {
+			return Token{}, err
+		}
+		return l.token(TokenKeyword, start, nil, 0), nil
 	}
 }
-
 
 // parseFloatContext makes the byte-to-string copy interruptible. ParseFloat
 // itself remains an indivisible standard-library operation, so cancellation
@@ -213,8 +255,8 @@ func parseFloatContext(ctx context.Context, raw []byte) (float64, error) {
 	return n, err
 }
 
-func (l *Lexer) token(k TokenKind,start int,b []byte,n float64) Token {
-	return Token{Kind:k,Raw:l.data[start:l.pos],Bytes:b,Number:n,Offset:start,End:l.pos}
+func (l *Lexer) token(k TokenKind, start int, b []byte, n float64) Token {
+	return Token{Kind: k, Raw: l.data[start:l.pos], Bytes: b, Number: n, Offset: start, End: l.pos}
 }
 
 func (l *Lexer) skipSpaceAndComments() {
@@ -222,11 +264,22 @@ func (l *Lexer) skipSpaceAndComments() {
 }
 
 func (l *Lexer) skipSpaceAndCommentsContext(ctx context.Context) error {
-	for l.pos<len(l.data) {
-		c:=l.data[l.pos]
-		if isWhiteSpace(c) { l.pos++; if err:=checkLexerContext(ctx,l.pos); err!=nil{return err}; continue }
-		if c=='%' {
-			for l.pos<len(l.data) && l.data[l.pos]!='\r' && l.data[l.pos]!='\n' { l.pos++; if err:=checkLexerContext(ctx,l.pos); err!=nil{return err} }
+	for l.pos < len(l.data) {
+		c := l.data[l.pos]
+		if isWhiteSpace(c) {
+			l.pos++
+			if err := checkLexerContext(ctx, l.pos); err != nil {
+				return err
+			}
+			continue
+		}
+		if c == '%' {
+			for l.pos < len(l.data) && l.data[l.pos] != '\r' && l.data[l.pos] != '\n' {
+				l.pos++
+				if err := checkLexerContext(ctx, l.pos); err != nil {
+					return err
+				}
+			}
 			continue
 		}
 		break
@@ -234,134 +287,220 @@ func (l *Lexer) skipSpaceAndCommentsContext(ctx context.Context) error {
 	return ctx.Err()
 }
 
-func (l *Lexer) literalString() ([]byte,error) { return l.literalStringContext(context.Background()) }
+func (l *Lexer) literalString() ([]byte, error) { return l.literalStringContext(context.Background()) }
 
-func (l *Lexer) literalStringContext(ctx context.Context) ([]byte,error) {
-	start:=l.pos
+func (l *Lexer) literalStringContext(ctx context.Context) ([]byte, error) {
+	start := l.pos
 	l.pos++
 	maxDecodedBytes := l.opts.MaxTokenBytes - 2
 	if maxDecodedBytes < 0 {
 		maxDecodedBytes = 0
 	}
 	out, reservation, err := newLexerDecodedBuffer(ctx, l.allocation, maxDecodedBytes)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	_ = reservation // retained by the lease while decoded token bytes may be reachable
-	depth:=1
-	for l.pos<len(l.data) {
-		c:=l.data[l.pos]; l.pos++
-		if err:=checkLexerContext(ctx,l.pos); err!=nil{return nil,err}
+	depth := 1
+	for l.pos < len(l.data) {
+		c := l.data[l.pos]
+		l.pos++
+		if err := checkLexerContext(ctx, l.pos); err != nil {
+			return nil, err
+		}
 		switch c {
 		case '(':
-			depth++; if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, c, maxDecodedBytes); err != nil { return nil, err }
+			depth++
+			if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, c, maxDecodedBytes); err != nil {
+				return nil, err
+			}
 		case ')':
 			depth--
-			if depth==0 {
+			if depth == 0 {
 				// The closing delimiter is part of the source token too. Check
 				// before returning so empty strings and boundary-sized strings
 				// cannot bypass MaxTokenBytes.
-				if l.pos-start>l.opts.MaxTokenBytes {
-					return nil,fmt.Errorf("literal string exceeds token limit at byte %d",start)
+				if l.pos-start > l.opts.MaxTokenBytes {
+					return nil, fmt.Errorf("literal string exceeds token limit at byte %d", start)
 				}
-				return out,nil
+				return out, nil
 			}
-			if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, c, maxDecodedBytes); err != nil { return nil, err }
+			if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, c, maxDecodedBytes); err != nil {
+				return nil, err
+			}
 		case '\\':
-			if l.pos>=len(l.data) { return nil,fmt.Errorf("unterminated escape in literal string at byte %d",start) }
-			e:=l.data[l.pos]; l.pos++
+			if l.pos >= len(l.data) {
+				return nil, fmt.Errorf("unterminated escape in literal string at byte %d", start)
+			}
+			e := l.data[l.pos]
+			l.pos++
 			switch e {
-			case 'n': if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\n', maxDecodedBytes); err != nil { return nil, err }
-			case 'r': if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\r', maxDecodedBytes); err != nil { return nil, err }
-			case 't': if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\t', maxDecodedBytes); err != nil { return nil, err }
-			case 'b': if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\b', maxDecodedBytes); err != nil { return nil, err }
-			case 'f': if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\f', maxDecodedBytes); err != nil { return nil, err }
-			case '(',')','\\': if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, e, maxDecodedBytes); err != nil { return nil, err }
+			case 'n':
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\n', maxDecodedBytes); err != nil {
+					return nil, err
+				}
+			case 'r':
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\r', maxDecodedBytes); err != nil {
+					return nil, err
+				}
+			case 't':
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\t', maxDecodedBytes); err != nil {
+					return nil, err
+				}
+			case 'b':
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\b', maxDecodedBytes); err != nil {
+					return nil, err
+				}
+			case 'f':
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\f', maxDecodedBytes); err != nil {
+					return nil, err
+				}
+			case '(', ')', '\\':
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, e, maxDecodedBytes); err != nil {
+					return nil, err
+				}
 			case '\n': // line continuation: consume no bytes
-			case '\r': if l.pos<len(l.data) && l.data[l.pos]=='\n' { l.pos++ }
+			case '\r':
+				if l.pos < len(l.data) && l.data[l.pos] == '\n' {
+					l.pos++
+				}
 			default:
-				if e>='0' && e<='7' {
-					v:=int(e-'0')
-					for i:=0;i<2 && l.pos<len(l.data) && l.data[l.pos]>='0' && l.data[l.pos]<='7';i++ { v=v*8+int(l.data[l.pos]-'0'); l.pos++ }
-					if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, byte(v), maxDecodedBytes); err != nil { return nil, err }
-				} else { if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, e, maxDecodedBytes); err != nil { return nil, err } }
+				if e >= '0' && e <= '7' {
+					v := int(e - '0')
+					for i := 0; i < 2 && l.pos < len(l.data) && l.data[l.pos] >= '0' && l.data[l.pos] <= '7'; i++ {
+						v = v*8 + int(l.data[l.pos]-'0')
+						l.pos++
+					}
+					if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, byte(v), maxDecodedBytes); err != nil {
+						return nil, err
+					}
+				} else {
+					if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, e, maxDecodedBytes); err != nil {
+						return nil, err
+					}
+				}
 			}
 		default:
 			if c == '\r' {
-				if l.pos < len(l.data) && l.data[l.pos] == '\n' { l.pos++ }
-				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\n', maxDecodedBytes); err != nil { return nil, err }
+				if l.pos < len(l.data) && l.data[l.pos] == '\n' {
+					l.pos++
+				}
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\n', maxDecodedBytes); err != nil {
+					return nil, err
+				}
 			} else if c == '\n' {
-				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\n', maxDecodedBytes); err != nil { return nil, err }
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, '\n', maxDecodedBytes); err != nil {
+					return nil, err
+				}
 			} else {
-				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, c, maxDecodedBytes); err != nil { return nil, err }
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, c, maxDecodedBytes); err != nil {
+					return nil, err
+				}
 			}
 		}
-		if l.pos-start>l.opts.MaxTokenBytes { return nil,fmt.Errorf("literal string exceeds token limit at byte %d",start) }
+		if l.pos-start > l.opts.MaxTokenBytes {
+			return nil, fmt.Errorf("literal string exceeds token limit at byte %d", start)
+		}
 	}
-	return nil,fmt.Errorf("unterminated literal string at byte %d",start)
+	return nil, fmt.Errorf("unterminated literal string at byte %d", start)
 }
 
-func (l *Lexer) hexString() ([]byte,error) { return l.hexStringContext(context.Background()) }
+func (l *Lexer) hexString() ([]byte, error) { return l.hexStringContext(context.Background()) }
 
-func (l *Lexer) hexStringContext(ctx context.Context) ([]byte,error) {
-	start:=l.pos
+func (l *Lexer) hexStringContext(ctx context.Context) ([]byte, error) {
+	start := l.pos
 	l.pos++
 	maxDecodedBytes := 0
 	if l.opts.MaxTokenBytes > 2 {
 		maxDecodedBytes = (l.opts.MaxTokenBytes - 1) / 2
 	}
 	out, reservation, err := newLexerDecodedBuffer(ctx, l.allocation, maxDecodedBytes)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	_ = reservation // retained by the lease while decoded token bytes may be reachable
 	var high byte
-	hasHigh:=false
-	for l.pos<len(l.data) {
-		c:=l.data[l.pos]
+	hasHigh := false
+	for l.pos < len(l.data) {
+		c := l.data[l.pos]
 		l.pos++
-		if err:=checkLexerContext(ctx,l.pos); err!=nil{return nil,err}
+		if err := checkLexerContext(ctx, l.pos); err != nil {
+			return nil, err
+		}
 		// Count every source byte, including ignored whitespace. Otherwise an
 		// attacker can make a hex token scan arbitrarily far without adding digits.
-		if l.pos-start>l.opts.MaxTokenBytes {
-			return nil,fmt.Errorf("hex string exceeds token limit at byte %d",start)
+		if l.pos-start > l.opts.MaxTokenBytes {
+			return nil, fmt.Errorf("hex string exceeds token limit at byte %d", start)
 		}
-		if c=='>' {
-			if hasHigh { if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, high<<4, maxDecodedBytes); err != nil { return nil, err } }
-			return out,nil
+		if c == '>' {
+			if hasHigh {
+				if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, high<<4, maxDecodedBytes); err != nil {
+					return nil, err
+				}
+			}
+			return out, nil
 		}
-		if isWhiteSpace(c) { continue }
-		v,ok:=hexValue(c)
-		if !ok { return nil,fmt.Errorf("invalid hex string byte 0x%02x at %d",c,l.pos-1) }
+		if isWhiteSpace(c) {
+			continue
+		}
+		v, ok := hexValue(c)
+		if !ok {
+			return nil, fmt.Errorf("invalid hex string byte 0x%02x at %d", c, l.pos-1)
+		}
 		if !hasHigh {
-			high=v
-			hasHigh=true
+			high = v
+			hasHigh = true
 		} else {
-			if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, high<<4|v, maxDecodedBytes); err != nil { return nil, err }
-			hasHigh=false
+			if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, high<<4|v, maxDecodedBytes); err != nil {
+				return nil, err
+			}
+			hasHigh = false
 		}
 	}
-	return nil,fmt.Errorf("unterminated hex string at byte %d",start)
+	return nil, fmt.Errorf("unterminated hex string at byte %d", start)
 }
 
-func decodeName(src []byte) ([]byte,error) { return decodeNameContext(context.Background(),src,len(src)) }
+func decodeName(src []byte) ([]byte, error) {
+	return decodeNameContext(context.Background(), src, len(src))
+}
 
-func decodeNameContext(ctx context.Context,src []byte,maxDecodedBytes int) ([]byte,error) {
+func decodeNameContext(ctx context.Context, src []byte, maxDecodedBytes int) ([]byte, error) {
 	return decodeNameWithLeaseContext(ctx, src, maxDecodedBytes, nil)
 }
 
-func decodeNameWithLeaseContext(ctx context.Context, src []byte, maxDecodedBytes int, lease *parserAllocationLease) ([]byte,error) {
+func decodeNameWithLeaseContext(ctx context.Context, src []byte, maxDecodedBytes int, lease *parserAllocationLease) ([]byte, error) {
 	if maxDecodedBytes < 0 {
 		maxDecodedBytes = 0
 	}
 	out, reservation, err := newLexerDecodedBuffer(ctx, lease, maxDecodedBytes)
-	if err != nil { return nil, err }
-	_ = reservation // retained by the lease while decoded token bytes may be reachable
-	for i:=0;i<len(src);i++ {
-		if err:=checkLexerContext(ctx,i); err!=nil{return nil,err}
-		if src[i]!='#' { if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, src[i], maxDecodedBytes); err != nil { return nil, err }; continue }
-		if i+2>=len(src) { return nil,fmt.Errorf("incomplete #xx escape") }
-		a,ok1:=hexValue(src[i+1]); b,ok2:=hexValue(src[i+2])
-		if !ok1 || !ok2 { return nil,fmt.Errorf("invalid #xx escape") }
-		if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, a<<4|b, maxDecodedBytes); err != nil { return nil, err }; i+=2
+	if err != nil {
+		return nil, err
 	}
-	return out,nil
+	_ = reservation // retained by the lease while decoded token bytes may be reachable
+	for i := 0; i < len(src); i++ {
+		if err := checkLexerContext(ctx, i); err != nil {
+			return nil, err
+		}
+		if src[i] != '#' {
+			if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, src[i], maxDecodedBytes); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		if i+2 >= len(src) {
+			return nil, fmt.Errorf("incomplete #xx escape")
+		}
+		a, ok1 := hexValue(src[i+1])
+		b, ok2 := hexValue(src[i+2])
+		if !ok1 || !ok2 {
+			return nil, fmt.Errorf("invalid #xx escape")
+		}
+		if err := appendLexerByteWithLeaseContext(ctx, &out, &reservation, l.allocation, a<<4|b, maxDecodedBytes); err != nil {
+			return nil, err
+		}
+		i += 2
+	}
+	return out, nil
 }
 
 // initialLexerDecodedCapacity keeps the eager allocation within the decoded
@@ -380,12 +519,21 @@ func initialLexerDecodedCapacity(maxDecodedBytes int) int {
 // The reservation remains owned by the parse lease because returned Tokens can
 // retain decoded bytes beyond the lexer call.
 func newLexerDecodedBuffer(ctx context.Context, lease *parserAllocationLease, maxCapacity int) ([]byte, func(), error) {
-	if ctx == nil { return nil, nil, fmt.Errorf("nil context") }
+	if ctx == nil {
+		return nil, nil, fmt.Errorf("nil context")
+	}
 	capacity := initialLexerDecodedCapacity(maxCapacity)
-	if capacity == 0 { return []byte{}, func() {}, nil }
+	if capacity == 0 {
+		return []byte{}, func() {}, nil
+	}
 	reservation, err := lease.acquireTemporary(ctx, parserAllocationUnits(capacity))
-	if err != nil { return nil, nil, err }
-	if err := ctx.Err(); err != nil { reservation(); return nil, nil, err }
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		reservation()
+		return nil, nil, err
+	}
 	return make([]byte, 0, capacity), reservation, nil
 }
 
@@ -393,35 +541,63 @@ func newLexerDecodedBuffer(ctx context.Context, lease *parserAllocationLease, ma
 // allocating it. The old capacity remains charged through copy and is released
 // only after the new backing array has been installed.
 func appendLexerByteWithLeaseContext(ctx context.Context, dst *[]byte, reservation *func(), lease *parserAllocationLease, value byte, maxCapacity int) error {
-	if ctx == nil { return fmt.Errorf("nil context") }
-	if maxCapacity < 0 || len(*dst) >= maxCapacity { return fmt.Errorf("decoded token exceeds byte limit") }
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	if maxCapacity < 0 || len(*dst) >= maxCapacity {
+		return fmt.Errorf("decoded token exceeds byte limit")
+	}
 	if len(*dst) == cap(*dst) {
-		if err := ctx.Err(); err != nil { return err }
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		nextCapacity := maxCapacity
 		if cap(*dst) <= maxCapacity/2 {
 			nextCapacity = cap(*dst) * 2
-			if nextCapacity < 32 { nextCapacity = 32 }
-			if nextCapacity > maxCapacity { nextCapacity = maxCapacity }
+			if nextCapacity < 32 {
+				nextCapacity = 32
+			}
+			if nextCapacity > maxCapacity {
+				nextCapacity = maxCapacity
+			}
 		}
-		if nextCapacity <= len(*dst) { return fmt.Errorf("decoded token buffer capacity overflow") }
+		if nextCapacity <= len(*dst) {
+			return fmt.Errorf("decoded token buffer capacity overflow")
+		}
 		newReservation, err := lease.acquireTemporary(ctx, parserAllocationUnits(nextCapacity))
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		installed := false
-		defer func() { if !installed { newReservation() } }()
+		defer func() {
+			if !installed {
+				newReservation()
+			}
+		}()
 		grown := make([]byte, len(*dst), nextCapacity)
 		for offset := 0; offset < len(*dst); {
-			if offset > 0 { if err := ctx.Err(); err != nil { return err } }
+			if offset > 0 {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+			}
 			end := offset + 16<<10
-			if end > len(*dst) { end = len(*dst) }
+			if end > len(*dst) {
+				end = len(*dst)
+			}
 			copy(grown[offset:end], (*dst)[offset:end])
 			offset = end
 		}
-		if err := ctx.Err(); err != nil { return err }
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		oldReservation := *reservation
 		*dst = grown
 		*reservation = newReservation
 		installed = true
-		if oldReservation != nil { oldReservation() }
+		if oldReservation != nil {
+			oldReservation()
+		}
 	}
 	*dst = append(*dst, value)
 	return nil
@@ -543,14 +719,32 @@ func isPDFNumberContext(ctx context.Context, b []byte) (bool, error) {
 }
 
 func isWhiteSpace(c byte) bool {
-	switch c { case 0,9,10,12,13,32: return true }; return false
+	switch c {
+	case 0, 9, 10, 12, 13, 32:
+		return true
+	}
+	return false
 }
 func isDelimiterOrSpace(c byte) bool {
-	if isWhiteSpace(c) { return true }
-	switch c { case '(',')','<','>','[',']','{','}','/','%': return true }; return false
+	if isWhiteSpace(c) {
+		return true
+	}
+	switch c {
+	case '(', ')', '<', '>', '[', ']', '{', '}', '/', '%':
+		return true
+	}
+	return false
 }
-func hexValue(c byte) (byte,bool) {
-	switch { case c>='0'&&c<='9': return c-'0',true; case c>='a'&&c<='f': return c-'a'+10,true; case c>='A'&&c<='F': return c-'A'+10,true }; return 0,false
+func hexValue(c byte) (byte, bool) {
+	switch {
+	case c >= '0' && c <= '9':
+		return c - '0', true
+	case c >= 'a' && c <= 'f':
+		return c - 'a' + 10, true
+	case c >= 'A' && c <= 'F':
+		return c - 'A' + 10, true
+	}
+	return 0, false
 }
 func checkLexerContext(ctx context.Context, offset int) error {
 	if offset&1023 == 0 {
@@ -559,14 +753,22 @@ func checkLexerContext(ctx context.Context, offset int) error {
 	return nil
 }
 
-func (l *Lexer) checkLength(start int) error { if l.pos-start>l.opts.MaxTokenBytes { return fmt.Errorf("token exceeds limit at byte %d",start) }; return nil }
+func (l *Lexer) checkLength(start int) error {
+	if l.pos-start > l.opts.MaxTokenBytes {
+		return fmt.Errorf("token exceeds limit at byte %d", start)
+	}
+	return nil
+}
 func (l *Lexer) checkTokenStart(start int) error {
-	if l.opts.MaxTokenBytes<=0 { return nil }
-	if start<0 || start>len(l.data) { return fmt.Errorf("invalid lexer position") }
+	if l.opts.MaxTokenBytes <= 0 {
+		return nil
+	}
+	if start < 0 || start > len(l.data) {
+		return fmt.Errorf("invalid lexer position")
+	}
 	return nil
 }
 
- 
 // NextInlineImageID recognizes the ID operator directly from the source before
 // ordinary tokenization can absorb an unseparated ASCII image payload into an
 // oversized keyword token. It is only used while parsing an inline-image
@@ -818,4 +1020,4 @@ func (l *Lexer) readInlineImageDataContext(ctx context.Context, maxBytes int, al
 
 // EqualBytes compares a decoded token payload without converting arbitrary PDF
 // bytes to UTF-8.
-func (t Token) EqualBytes(v []byte) bool { return bytes.Equal(t.Bytes,v) }
+func (t Token) EqualBytes(v []byte) bool { return bytes.Equal(t.Bytes, v) }

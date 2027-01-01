@@ -6,42 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   951c2147..e7f8369b  main       -> origin/main
-Updating 951c2147..e7f8369b
+   345079b5..b49fecca  main       -> origin/main
+Updating 345079b5..b49fecca
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  | 15 +++++++
- internal/syntax/parser.go                 | 72 +++++++++++++++++++++++++++++++
- internal/syntax/parser_allocation_test.go | 40 +++++++++++++++++
- 3 files changed, 127 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                  |   9 +++
+ internal/syntax/lexer.go                  | 118 ++++++++++++++++++++++++------
+ internal/syntax/parser.go                 |   1 +
+ internal/syntax/parser_allocation_test.go |  67 +++++++++++++++++
+ 4 files changed, 171 insertions(+), 24 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	12.197s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/lexer.go internal/syntax/parser.go internal/syntax/parser_allocation_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.539s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers)' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\lexer.go:485:71: undefined: l
+internal\syntax\lexer.go:498:70: undefined: l
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.362s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers)' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\lexer.go:485:71: undefined: l
+internal\syntax\lexer.go:498:70: undefined: l
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/parser.go internal/syntax/parser_allocation_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserLookahead' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.865s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserLookahead' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.571s
-
-===== exit 0 =====
+===== exit 1 =====

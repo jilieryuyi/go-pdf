@@ -24,12 +24,22 @@ func TestLexerTokenDecodedBuffersUseAllocationLease(t *testing.T) {
 			})
 			lexer := newLexerWithAllocationLease([]byte(input), LexerOptions{}, lease)
 			token, err := lexer.NextContext(context.Background())
-			if err != nil { t.Fatal(err) }
-			if len(token.Bytes) == 0 { t.Fatal("decoded token bytes are empty") }
-			if len(admitted) == 0 { t.Fatal("decoded buffer was not admitted") }
-			if released != len(admitted)-1 { t.Fatalf("early releases = %d, admissions = %d", released, len(admitted)) }
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(token.Bytes) == 0 {
+				t.Fatal("decoded token bytes are empty")
+			}
+			if len(admitted) == 0 {
+				t.Fatal("decoded buffer was not admitted")
+			}
+			if released != len(admitted)-1 {
+				t.Fatalf("early releases = %d, admissions = %d", released, len(admitted))
+			}
 			lease.Release()
-			if released != len(admitted) { t.Fatalf("final releases = %d, admissions = %d", released, len(admitted)) }
+			if released != len(admitted) {
+				t.Fatalf("final releases = %d, admissions = %d", released, len(admitted))
+			}
 		})
 	}
 }
@@ -42,8 +52,12 @@ func TestLexerDecodedBufferReservesInitialCapacityAndGrowth(t *testing.T) {
 		return func() { released = append(released, units) }, nil
 	})
 	got, err := decodeNameWithLeaseContext(context.Background(), []byte("abcdefghijklmnopqrstuvwxyz0123456789"), 64, lease)
-	if err != nil { t.Fatal(err) }
-	if string(got) != "abcdefghijklmnopqrstuvwxyz0123456789" { t.Fatalf("decoded = %q", got) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "abcdefghijklmnopqrstuvwxyz0123456789" {
+		t.Fatalf("decoded = %q", got)
+	}
 	if want := []parserAllocationUnits{32, 64}; !reflect.DeepEqual(admitted, want) {
 		t.Fatalf("admitted capacities = %v, want %v", admitted, want)
 	}
@@ -62,18 +76,28 @@ func TestLexerDecodedBufferAdmissionFailureDoesNotAllocateGrowth(t *testing.T) {
 	var released int
 	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
 		calls++
-		if calls == 2 { return nil, wantErr }
+		if calls == 2 {
+			return nil, wantErr
+		}
 		return func() { released++ }, nil
 	})
 	out, reservation, err := newLexerDecodedBuffer(context.Background(), lease, 64)
-	if err != nil { t.Fatal(err) }
-	for i := 0; i < cap(out); i++ { out = append(out, 'x') }
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < cap(out); i++ {
+		out = append(out, 'x')
+	}
 	if err := appendLexerByteWithLeaseContext(context.Background(), &out, &reservation, lease, 'y', 64); !errors.Is(err, wantErr) {
 		t.Fatalf("growth error = %v, want %v", err, wantErr)
 	}
-	if cap(out) != 32 { t.Fatalf("capacity after rejected growth = %d, want 32", cap(out)) }
+	if cap(out) != 32 {
+		t.Fatalf("capacity after rejected growth = %d, want 32", cap(out))
+	}
 	lease.Release()
-	if released != 1 { t.Fatalf("released reservations = %d, want 1", released) }
+	if released != 1 {
+		t.Fatalf("released reservations = %d, want 1", released)
+	}
 }
 
 func TestParserLookaheadReservesGrowthBeforeReplacingBuffer(t *testing.T) {
