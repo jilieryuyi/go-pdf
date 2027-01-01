@@ -47670,3 +47670,16 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Reserve an additional 1 KiB per header build while retaining the 32-byte per-member allowance. The reservation remains leased with the shared decoded-stream call until its final consumer releases it.
 - Update resolver lifecycle, cancellation, parse-failure, panic, and close test fixtures to use `objectStreamHeaderReservationSize` rather than stale 32/64-byte literals.
 - The first user run after this change exposed stale fixture budgets across `resolver_test.go` and `resolver_context_panic_mutex_test.go`; `go vet ./...` and the narrow six-test subset passed, but the complete `internal/syntax` suite failed before reaching several intended lifecycle paths. The next user run pulled the fixture-budget corrections, and `go vet ./...` passed, but both the focused header-lifecycle command and full `internal/syntax` suite still failed: several assertions expected the former 32-byte reservation instead of 1,056 bytes, and the same-key replacement test could not admit two simultaneously live headers because its aggregate budget allowed only one reservation. Updated the affected assertions to use `objectStreamHeaderReservationSize(1)` and raised only that concurrency test's budget to two reservations. The next user run exposed a compile-time test error: `headerReservation` was declared with `const` even though `objectStreamHeaderReservationSize(1)` is a function call and therefore not a constant expression. The declaration is now a local variable. Fresh focused header-lifecycle tests, the uncached syntax suite, and vet remain pending.
+
+### #1137 — Observe cancellation while copying content operator names
+
+- Guard the content-operator name copy with periodic context checks so a large operator token cannot force an uninterruptible copy after lexical scanning.
+- Add deterministic cancellation coverage for the copy path and preserve retry/offset behavior.
+- The previously supplied root `debug.log` recorded the focused content test, uncached `internal/content` suite, full repository test suite, and `go vet ./...` exiting successfully. This entry records that supplied runtime evidence.
+
+### #1138 — Make numeric-token validation cancellation-aware
+
+- Add periodic context checks to the numeric grammar classification and underflow non-zero scan, both of which revisit the complete raw token after the lexer has already scanned its source bytes.
+- Check cancellation immediately before and after `strconv.ParseFloat`; the standard-library conversion itself remains indivisible.
+- Add deterministic regressions that cancel during both repeated scans.
+- The latest supplied root `debug.log` showed that the new cancellation tests did not compile because the existing numeric-grammar test still referenced the removed `isPDFNumber` helper. Updated that test to call `isPDFNumberContext` and handle its error. The log also recorded a passing `internal/content` suite (4.348s); the focused syntax tests, full suite, and vet failed at compilation before this correction. Runtime validation of the correction remains pending a fresh user run.
