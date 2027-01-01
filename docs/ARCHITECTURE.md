@@ -525,6 +525,16 @@ until an in-flight detached-object reservation is implemented. Cache rejection
 also deliberately returns an uncached caller-owned object; that memory is
 outside the resolver's retained-cache accounting.
 
+The source-window budget gap is not closed by the cache estimator: cache
+admission occurs after detachment. A future fix must carry a transient
+detached-object lease from the read/parse path through cache reservation and
+publication. The lease must be acquired while the source-window lease is still
+held, use non-blocking admission to avoid self-deadlock, and cover the parent
+document budget as well as the resolver-local aggregate. Compressed objects
+must be audited separately because their token storage can share the decoded
+object-stream payload's lease. Until this handoff exists, the limits described
+here are not a complete peak-memory bound for object resolution.
+
 
 
 Indirect stream-length lookups occur while the containing object's read-window
