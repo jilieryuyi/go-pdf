@@ -6,39 +6,47 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3533e054..864a37b7  main       -> origin/main
-Updating 3533e054..864a37b7
+   a174b009..0d9da507  main       -> origin/main
+Updating a174b009..0d9da507
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                |  14 ++++
- internal/syntax/indirect_object_test.go |  91 +++++++++++++++++++++++++-
- internal/syntax/parser.go               | 110 ++++++++++++++++++++++++++++++++
- internal/syntax/parser_budget_test.go   |  46 +++++++++++++
- internal/syntax/xref.go                 |   5 +-
- 5 files changed, 261 insertions(+), 5 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestDetachTokenRawContextObservesCancellationDuringCopy|TestDetachTokenSliceMapRawContextObservesCancellation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.622s
+ docs/DEVELOPMENT_PLAN.md                        |   6 ++
+ internal/syntax/indirect_object_context_test.go | 106 ++++++++++++++++++++++++
+ 2 files changed, 112 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.489s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.449s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.144s
-ok  	github.com/jilieryuyi/go-pdf/display	0.244s
+ok  	github.com/jilieryuyi/go-pdf	8.353s
+ok  	github.com/jilieryuyi/go-pdf/display	0.235s
 ok  	github.com/jilieryuyi/go-pdf/geometry	0.218s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.432s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.235s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.222s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.762s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.475s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.243s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.223s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.030s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	7.824s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.827s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseIndirectObjectContextCancelsDuringValueTokenDetachment|TestParseIndirectObjectContextCancelsDuringStreamTokenMetadataDetachment' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.176s
 
 ===== exit 0 =====
