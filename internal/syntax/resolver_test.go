@@ -22749,15 +22749,16 @@ func TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction(t *testing.T
 		t.Fatalf("resolve first object: %v", err)
 	}
 	firstActive := admitted - released
-	if firstActive != uint64(parserPAUObjectNode) {
-		t.Fatalf("first cached object PAU = %d, want %d", firstActive, parserPAUObjectNode)
+	wantObjectPAU := uint64(parserPAUObjectNode + parserPAUByte*parserAllocationUnits(len("null")))
+	if firstActive != wantObjectPAU {
+		t.Fatalf("first cached object PAU = %d, want object node plus retained ValueToken.Raw bytes (%d)", firstActive, wantObjectPAU)
 	}
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil {
 		t.Fatalf("resolve second object: %v", err)
 	}
 	secondActive := admitted - released
-	if secondActive != uint64(parserPAUObjectNode) {
-		t.Fatalf("active PAU after cache eviction = %d, want only second object's %d", secondActive, parserPAUObjectNode)
+	if secondActive != wantObjectPAU {
+		t.Fatalf("active PAU after cache eviction = %d, want only second object's retained PAU %d", secondActive, wantObjectPAU)
 	}
 	if resolver.CachedObjects() != 1 {
 		t.Fatalf("cached objects after eviction = %d, want 1", resolver.CachedObjects())

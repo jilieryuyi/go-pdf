@@ -1,3 +1,10 @@
+### #1193 — Align Resolver cache-eviction PAU test with retained token bytes
+
+- The supplied root `debug.log` shows the focused lookahead/token-detachment tests pass in both normal and Race modes. The package-wide normal and Race runs each fail only at `TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction`, which expected 32 PAU but measured 36.
+- Confirmed the 32 units are the parsed Null object node, while the additional 4 units are the retained four-byte `ValueToken.Raw` copy (`null`) charged by source-window token detachment. This is expected retained-cache ownership, not a leaked reservation.
+- Updated the test to expect the object-node charge plus the exact retained raw-token byte charge, and to assert the same complete charge remains after the first cache entry is evicted in favor of the second.
+- The supplied log predates this assertion correction. Rerun the focused eviction test, its Race variant, and both package-wide commands before marking the resolver parser-lease regression green.
+
 ### #1191 — Account numeric conversion scratch and inline-image payload copies
 
 - Numeric token conversion now reserves PAU for the temporary byte-to-string backing storage before `strings.Builder.Grow`, and releases that reservation immediately after `strconv.ParseFloat` returns. Public lexer behavior remains unchanged when no internal lease is supplied.
