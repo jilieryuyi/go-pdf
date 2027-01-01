@@ -1,3 +1,9 @@
+### 1156. Fix the unused-capacity detachment regression fixture
+
+- The supplied root `debug.log` confirms that the #1155 regression test panicked before exercising the detachment helper: it indexed elements beyond the slice length while only reserving capacity. The focused syntax test and both syntax/full-repository test commands consequently failed; `go vet ./...` exited 0.
+- Reslice the test fixture to its full capacity before populating the intentionally hidden tail entries. This preserves the intended len=1/cap=4 input and makes the backing-array retention regression executable without changing production behavior.
+- Fresh validation of the focused regression, syntax package, and repository suite is pending the next user-provided root `debug*.log`.
+
 ### 1155. Drop unused token-slice backing capacity when detaching retained metadata
 
 - Auditing parser token ownership found that context-aware detachment copied each visible Token.Raw but reused the original []Token backing array. Parser-built metadata slices can have capacity larger than length; unused tail elements may still contain Raw slices into the full source buffer, keeping that entire input allocation alive even though every visible token was detached.

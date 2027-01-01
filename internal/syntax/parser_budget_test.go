@@ -233,9 +233,10 @@ func TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity(t *testing.T) {
 	retainedTailRaw := bytes.Repeat([]byte{'9'}, 64<<10)
 	values := make([]Token, 1, 4)
 	values[0] = Token{Kind: TokenNumber, Raw: visibleRaw}
-	values[1] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
-	values[2] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
-	values[3] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
+	backing := values[:cap(values)]
+	backing[1] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
+	backing[2] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
+	backing[3] = Token{Kind: TokenNumber, Raw: retainedTailRaw}
 	emptyWithCapacity := make([]Token, 0, 4)
 	tokens := map[string][]Token{
 		"Index": values,
