@@ -47395,6 +47395,9 @@ The detailed continuation beyond the historical task sequence in this file is ma
 
 #1084 covers the matching indirect stream-length lease panic boundary. #1085 removes caller Context method calls from resolver state-mutex critical sections. The first supplied run for #1085 confirms the focused panic regressions and `go vet ./...` pass, but exposes a resolver admission-ordering regression in the syntax and full suites. A follow-up adds a separate admission mutex to serialize the context admission checkpoint with result publication while keeping caller code outside the state mutex; this correction is committed to `main` and awaits fresh user-provided `debug*.log` validation.
 
+
+
+#1087 fixes a compile blocker exposed by the supplied root `debug.log`: a local `cachedObject` result variable shadowed the package-level cache-entry type, breaking both cache-hit and publication type assertions. The local is renamed to `cachedValue` without changing resolver behavior. Runtime validation of the corrected main head is pending a fresh user-provided `debug*.log` run.
 The #1085 follow-up regression fixtures now target the distinct admission (second Err), cache-hit delivery (third Err), and publication checkpoints separately. The publication-panic test also performs a subsequent Resolve before Close, proving both the admission gate and resolver state mutex are reusable after panic cleanup. These test refinements are committed to `main`; runtime validation remains pending.
 
 
