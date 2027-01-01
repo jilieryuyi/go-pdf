@@ -77,6 +77,57 @@ func detachXRefTrailerIntegerTokens(table *XRefTable) {
 	detachTokenMapRaw(table.TrailerIntegerTokens)
 }
 
+// detachXRefTrailerObjectBytes gives returned trailer values independent
+// ownership of parser input windows. Name and String byte slices can otherwise
+// keep an entire bounded xref section alive through a small trailer value.
+func detachXRefTrailerObjectBytes(table *XRefTable) {
+	if table == nil || table.Trailer == nil {
+		return
+	}
+	for key, value := range table.Trailer {
+		table.Trailer[key] = detachXRefObjectBytes(value)
+	}
+}
+
+func detachXRefObjectBytes(object Object) Object {
+	switch value := object.(type) {
+	case Name:
+		if value == nil {
+			return Name(nil)
+		}
+		copied := make(Name, len(value))
+		copy(copied, value)
+		return copied
+	case String:
+		if value == nil {
+			return String(nil)
+		}
+		copied := make(String, len(value))
+		copy(copied, value)
+		return copied
+	case Array:
+		if value == nil {
+			return Array(nil)
+		}
+		copied := make(Array, len(value))
+		for i, item := range value {
+			copied[i] = detachXRefObjectBytes(item)
+		}
+		return copied
+	case Dictionary:
+		if value == nil {
+			return Dictionary(nil)
+		}
+		copied := make(Dictionary, len(value))
+		for key, item := range value {
+			copied[key] = detachXRefObjectBytes(item)
+		}
+		return copied
+	default:
+		return object
+	}
+}
+
 // normalizeXRefParserOptions keeps XRef stream input bounded before the
 // indirect-object parser copies its declared stream payload. The extra 64 KiB
 // accommodates normal DEFLATE framing overhead at the maximum decoded budget.
@@ -98,6 +149,7 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		return XRefTable{}, err
 	}
 	detachXRefTrailerIntegerTokens(&table)
+	detachXRefTrailerObjectBytes(&table)
 	return table, nil
 }
 
@@ -459,6 +511,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 				}
 			}
 			detachXRefTrailerIntegerTokens(&result)
+			detachXRefTrailerObjectBytes(&result)
 			return result, nil
 		}
 		startObject, parseErr := parseXRefUint32Token(tok)

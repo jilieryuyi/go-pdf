@@ -1,3 +1,9 @@
+### 1161. Detach nested xref trailer values from input windows
+
+- The public classic-table and xref-stream parsers detached trailer integer Token.Raw slices, but returned Name and String values (including values nested in trailer Arrays and Dictionaries) could still reference the original parser input. File-level xref parsing reads bounded windows, so a small retained trailer value could keep the entire xref window alive.
+- Recursively copy Name and String byte slices and rebuild trailer Arrays and Dictionaries with exact-length storage before returning public parse results. Add classic-table and xref-stream regressions covering nested names/strings and source mutation.
+- Validation is pending focused xref tests and the syntax package tests in the user's environment.
+
 ### 1160. Account for unused-capacity Stream token metadata
 
 - Continued auditing the cache estimator after #1159 and found that ArrayIntegerTokens accounting included the full Token backing-array capacity but inspected Raw/Bytes capacities only for visible slice elements. A shortened token slice can therefore retain large byte buffers in unused backing slots without those buffers being charged to the cache estimate.

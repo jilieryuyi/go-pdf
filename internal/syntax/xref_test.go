@@ -285,6 +285,79 @@ func TestParseXRefPublicParsersDetachTrailerIntegerTokens(t *testing.T) {
 	})
 }
 
+func TestParseXRefPublicParsersDetachTrailerObjectBytes(t *testing.T) {
+	assertDetached := func(t *testing.T, object Object) {
+		t.Helper()
+		switch value := object.(type) {
+		case Name:
+			if cap(value) != len(value) {
+				t.Fatalf("trailer Name capacity = %d, want exact length %d", cap(value), len(value))
+			}
+		case String:
+			if cap(value) != len(value) {
+				t.Fatalf("trailer String capacity = %d, want exact length %d", cap(value), len(value))
+			}
+		case Array:
+			if cap(value) != len(value) {
+				t.Fatalf("trailer Array capacity = %d, want exact length %d", cap(value), len(value))
+			}
+			for _, item := range value {
+				assertDetached(t, item)
+			}
+		case Dictionary:
+			for _, item := range value {
+				assertDetached(t, item)
+			}
+		}
+	}
+
+	t.Run("classic table nested trailer values", func(t *testing.T) {
+		prefix := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /CustomName /Example /ID [<010203> << /NestedName /DeepName /NestedString (abc) >>] >>\n")
+		src := append(prefix, bytes.Repeat([]byte("% retained-window-padding\n"), 1024)...)
+		table, err := ParseXRefTable(src, XRefOptions{})
+		if err != nil {
+			t.Fatalf("ParseXRefTable() error = %v", err)
+		}
+		assertDetached(t, table.Trailer["CustomName"])
+		assertDetached(t, table.Trailer["ID"])
+		id := table.Trailer["ID"].(Array)
+		nested := id[1].(Dictionary)
+		name := nested["NestedName"].(Name)
+		str := nested["NestedString"].(String)
+		if string(name) != "DeepName" || string(str) != "abc" {
+			t.Fatalf("nested trailer values changed: name=%q string=%q", name, str)
+		}
+		src[bytes.Index(src, []byte("DeepName"))] = 'X'
+		src[bytes.Index(src, []byte("(abc)"))+1] = 'X'
+		if string(name) != "DeepName" || string(str) != "abc" {
+			t.Fatalf("trailer values still alias input: name=%q string=%q", name, str)
+		}
+	})
+
+	t.Run("xref stream nested trailer values", func(t *testing.T) {
+		records := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 1, 0, 0}
+		prefix := []byte(fmt.Sprintf("1 0 obj << /Type /XRef /Size 2 /W [1 4 2] /CustomName /Example /ID [<010203> << /NestedName /DeepName /NestedString (abc) >>] /Length %d >> stream\n", len(records)))
+		src := append(prefix, records...)
+		src = append(src, []byte("\nendstream endobj\n")...)
+		src = append(src, bytes.Repeat([]byte("% retained-window-padding\n"), 1024)...)
+		table, err := ParseXRefStream(src, XRefOptions{})
+		if err != nil {
+			t.Fatalf("ParseXRefStream() error = %v", err)
+		}
+		assertDetached(t, table.Trailer["CustomName"])
+		assertDetached(t, table.Trailer["ID"])
+		id := table.Trailer["ID"].(Array)
+		nested := id[1].(Dictionary)
+		name := nested["NestedName"].(Name)
+		str := nested["NestedString"].(String)
+		src[bytes.Index(src, []byte("DeepName"))] = 'X'
+		src[bytes.Index(src, []byte("(abc)"))+1] = 'X'
+		if string(name) != "DeepName" || string(str) != "abc" {
+			t.Fatalf("trailer values still alias input: name=%q string=%q", name, str)
+		}
+	})
+}
+
 func TestParseXRefStreamBasic(t *testing.T) {
 	raw := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 123, 0, 0, 2, 0, 0, 0, 5, 0, 1}
 	src := []byte(fmt.Sprintf("9 0 obj\n<< /Type /XRef /Size 6 /Index [0 3] /W [1 4 2] /Root 1 0 R /Length %d >>\nstream\n", len(raw)))
