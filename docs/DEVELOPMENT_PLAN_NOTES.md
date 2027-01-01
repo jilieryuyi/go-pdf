@@ -894,3 +894,11 @@ Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverCheck
 The next user-provided `debug.log` confirms the missing `reflect` dependency is fixed and `go vet ./...` passes, but the focused regression still fails because it receives nil instead of `context.Canceled`. The cancellation test context returns `context.Canceled` only when its Err-call count is greater than `cancelAfter`. The baseline count already includes the final publication check, so setting `cancelAfter` to `baseline.checks` cancels one check too late. Set it to `baseline.checks - 1`, and assert the canceled run stops exactly at `baseline.checks`. This corrects the fixture to cancel on the final publication checkpoint; production behavior remains unchanged. The new run must verify the focused test and full suite.
 
 Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph$' -count=1 -timeout=30s`.
+
+## #1096 — Preserve cancellation precedence on container node-budget failures
+
+Reviewing the adjacent `ReferenceResolver.walkContext` paths found that Array and Dictionary branches returned `ensureChildNodeBudget` errors immediately. If the caller canceled after the walk-entry check but before the preflight failure was returned, the resource-limit diagnostic could mask cancellation. On a failed container preflight, recheck `ctx.Err()` and return cancellation when observable; otherwise preserve the original budget error. Add deterministic Array and Dictionary regressions that cancel precisely at this error boundary and assert a nil result.
+
+Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesContainerNodeBudgetError$' -count=1 -timeout=30s`.
+
+Runtime validation is pending the next user-provided root `debug*.log` run.
