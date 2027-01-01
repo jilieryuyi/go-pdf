@@ -71,8 +71,12 @@ func TestParseIndirectObjectDetachesRetainedTokenSpellings(t *testing.T) {
 		if len(indexTokens) != 2 || string(indexTokens[0].Raw) != "0" {
 			t.Fatalf("Index tokens = %#v", indexTokens)
 		}
-		indexOffset := bytes.Index(src, []byte("/Index [0")) + len("/Index [")
-		if indexOffset < 0 || &indexTokens[0].Raw[0] == &src[indexOffset] {
+		indexMarker := bytes.Index(src, []byte("/Index [0"))
+		if indexMarker < 0 {
+			t.Fatal("test Index token not found in source")
+		}
+		indexOffset := indexMarker + len("/Index [")
+		if &indexTokens[0].Raw[0] == &src[indexOffset] {
 			t.Fatal("stream Index token still aliases parser input")
 		}
 		src[indexOffset] = '9'
@@ -84,8 +88,12 @@ func TestParseIndirectObjectDetachesRetainedTokenSpellings(t *testing.T) {
 		if string(predictorToken.Raw) != "1" {
 			t.Fatalf("Predictor token = %q", predictorToken.Raw)
 		}
-		predictorOffset := bytes.Index(src, []byte("/Predictor 1")) + len("/Predictor ")
-		if predictorOffset < 0 || &predictorToken.Raw[0] == &src[predictorOffset] {
+		predictorMarker := bytes.Index(src, []byte("/Predictor 1"))
+		if predictorMarker < 0 {
+			t.Fatal("test Predictor token not found in source")
+		}
+		predictorOffset := predictorMarker + len("/Predictor ")
+		if &predictorToken.Raw[0] == &src[predictorOffset] {
 			t.Fatal("nested Predictor token still aliases parser input")
 		}
 		src[predictorOffset] = '9'
