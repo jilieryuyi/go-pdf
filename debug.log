@@ -6,78 +6,52 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c9026d4b..d5d2a345  main       -> origin/main
-Updating c9026d4b..d5d2a345
+   e9f0cbbf..06b0d229  main       -> origin/main
+Updating e9f0cbbf..06b0d229
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md             |  8 ++++++++
- internal/syntax/reference_resolver.go      |  3 +++
- internal/syntax/reference_resolver_test.go | 33 ++++++++++++++++++++++++++++++
- 3 files changed, 44 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md        | 13 +++++++++++++
+ internal/syntax/reference_resolver.go |  3 +++
+ 2 files changed, 16 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError (0.00s)
-    --- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError/dictionary (0.00s)
-        reference_resolver_test.go:222: ResolveObjectContext() error = object graph node count exceeds limit 2, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.502s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.309s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.272s
-ok  	github.com/jilieryuyi/go-pdf/display	0.073s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.169s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.224s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.184s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.172s
---- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError (0.00s)
-    --- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError/dictionary (0.00s)
-        reference_resolver_test.go:222: ResolveObjectContext() error = object graph node count exceeds limit 2, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.321s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	10.312s
+ok  	github.com/jilieryuyi/go-pdf/display	0.075s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.218s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.067s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.355s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesContainerNodeBudgetError$' -count=1 -timeout=30s =====
---- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError (0.00s)
-    --- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError/dictionary (0.00s)
-        reference_resolver_test.go:222: ResolveObjectContext() error = object graph node count exceeds limit 2, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError (0.00s)
-    --- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError/dictionary (0.00s)
-        reference_resolver_test.go:222: ResolveObjectContext() error = object graph node count exceeds limit 2, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.216s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.099s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.933s
-ok  	github.com/jilieryuyi/go-pdf/display	0.198s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.346s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.191s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.175s
---- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError (0.00s)
-    --- FAIL: TestReferenceResolverCancellationOverridesContainerNodeBudgetError/dictionary (0.00s)
-        reference_resolver_test.go:222: ResolveObjectContext() error = object graph node count exceeds limit 2, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.161s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	7.629s
+ok  	github.com/jilieryuyi/go-pdf/display	0.101s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.055s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.230s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.068s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.477s
 
-===== exit 1 =====
+===== exit 0 =====
