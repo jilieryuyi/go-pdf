@@ -1,3 +1,9 @@
+### 1112. Preserve cancellation priority when object-stream container resolution fails
+
+- `readCompressedObject` now rechecks the caller context when resolving the referenced object-stream container fails, before wrapping and returning the nested lookup/read error. This ensures cancellation that becomes observable at the outer propagation boundary takes precedence over the structural diagnostic.
+- Add `TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation` with an in-use container entry whose source offset is out of range. Measure the uncanceled nested-error path, then cancel at the exact outer propagation checkpoint and assert `context.Canceled`, a zero object, and the expected check count.
+- Validation: the current root `debug.log` records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s`, `go vet ./...`, and `go test ./... -timeout=300s` across all seven packages. Some full-suite packages used Go's test cache; those successful cached results count as PASS under the project's validation convention. The log's pull ends at `62e912e`; current `main` is `b5f297f`, whose only change relative to that tested code state is this log update. #1112 is therefore runtime-validated for the current code.
+
 ### 1085. Never invoke caller Context methods while holding the resolver mutex
 
 - `resolveContextAttempt` invoked `ctx.Err()` while holding `r.mu` during operation admission, cache-hit delivery, and final cache/in-flight publication. Context is caller-provided code and may panic; admission/cache-hit panics could strand the resolver mutex, while a publication panic could deadlock the existing panic-recovery path when it attempted to reacquire that mutex.
