@@ -21452,3 +21452,89 @@ func TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock(t *tes
 		t.Fatalf("retained read slots after under-lock cancellation = %d, want 0", slots)
 	}
 }
+
+
+// TestObjectResolverReadAtWindowNonblockingAdmissionPreservesQueuedWaiter
+// verifies that a nested read cannot bypass an older request that is waiting
+// for aggregate byte-budget capacity, even when the nested request would fit.
+func TestObjectResolverReadAtWindowNonblockingAdmissionPreservesQueuedWaiter(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 4); err != nil {
+		t.Fatal(err)
+	}
+	reserved := true
+	defer func() {
+		if reserved {
+			budget.release(4)
+		}
+	}()
+
+	waiterCtx, cancelWaiter := context.WithCancel(context.Background())
+	defer cancelWaiter()
+	waiterResult := make(chan error, 1)
+	go func() {
+		waiterResult <- budget.acquire(waiterCtx, 5)
+	}()
+
+	deadline := time.After(time.Second)
+	for {
+		budget.mu.Lock()
+		used, queued := budget.used, len(budget.waiters)
+		budget.mu.Unlock()
+		if used == 4 && queued == 1 {
+			break
+		}
+		select {
+		case <-deadline:
+			t.Fatalf("large request did not queue: budget = (%d bytes, %d waiters), want (4, 1)", used, queued)
+		default:
+			time.Sleep(time.Millisecond)
+		}
+	}
+
+	resolver := &ObjectResolver{
+		source: callbackReaderAt(func([]byte, int64) (int, error) {
+			t.Fatal("ReaderAt called after nested admission was rejected")
+			return 0, nil
+		}),
+		readSlots:  make(chan struct{}, 1),
+		readBudget: budget,
+	}
+	data, n, readErr, release := resolver.readAtWindowContext(context.Background(), 1, 0, false)
+	release()
+	if readErr == nil {
+		t.Fatal("nested read unexpectedly bypassed the queued byte-budget waiter")
+	}
+	if data != nil || n != 0 {
+		t.Fatalf("nested read result = (%v, %d), want (nil, 0)", data, n)
+	}
+	if slots := len(resolver.readSlots); slots != 0 {
+		t.Fatalf("retained read slots after queued-waiter rejection = %d, want 0", slots)
+	}
+
+	budget.mu.Lock()
+	used, queued := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 4 || queued != 1 {
+		t.Fatalf("budget after nested rejection = (%d bytes, %d waiters), want (4, 1)", used, queued)
+	}
+
+	budget.release(4)
+	reserved = false
+	select {
+	case err := <-waiterResult:
+		if err != nil {
+			t.Fatalf("queued large request failed after capacity was released: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("queued large request was not granted after capacity was released")
+	}
+	budget.release(5)
+
+	budget.mu.Lock()
+	used, queued = budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 {
+		t.Fatalf("final budget = (%d bytes, %d waiters), want (0, 0)", used, queued)
+	}
+}
