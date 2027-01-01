@@ -743,3 +743,26 @@ The resolver admission-ordering correction restores the second Context.Err call 
 - Add deterministic regressions for both publication paths. The decoded-stream test injects a panic at the former in-lock checkpoint and requires successful completion without an extra Context call. The header test measures the normal checkpoint count, injects a panic at the final pre-lock checkpoint, and verifies the builder marker and header-memory reservation are cleaned up.
 - Correct an existing admission-panic regression assertion whose expected panic string did not match its injected message; the previous assertion would fail even when the intended panic propagated correctly.
 - Validation: source and test changes committed to main; local runtime validation is pending. The available execution container has Go 1.23.2 (the repository requires Go 1.26) and no checkout; git clone https://github.com/jilieryuyi/go-pdf.git /tmp/go-pdf failed because the container could not resolve github.com. No test or vet pass is claimed. Run the focused resolver panic tests, the internal/syntax package, the full suite, and go vet ./... from the repository checkout with Go 1.26 or newer.
+
+
+## #1087 — Restore compilation after resolver cache variable shadowing
+
+The supplied root `debug.log` was enumerated as the only root-level `debug*.log` file and read in full. The latest run attempted `go vet ./...`, the focused resolver panic regressions, the complete `internal/syntax` package, and `go test ./...`; all were blocked at compilation by two errors in `resolver.go`: the local result variable `cachedObject` shadowed the package-level `cachedObject` cache-entry type, making the type assertion invalid at both cache-hit and publication paths.
+
+Rename the local result variable to `cachedValue`, retaining the cache-entry type assertion and all resolver behavior. This is a compile-only name-resolution correction; it does not alter admission, publication, cancellation, or cache ownership semantics.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringCacheHit|DuringPublication)|TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex|TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup)$' -count=1 -timeout=60s
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+go test ./... -count=1 -timeout=300s
+go vet ./...
+```
+
+The source correction is committed to `main`; runtime validation remains pending a fresh user-provided root `debug*.log` run against the corrected commit.
