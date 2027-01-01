@@ -666,3 +666,60 @@ func TestReferenceResolverChecksCancellationBeforeContainerAllocation(t *testing
 		})
 	}
 }
+
+func TestReferenceResolverBoundsEachTokenMetadataCollectionAtExactBudget(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	token := Token{Raw: []byte("7"), Bytes: []byte("7")}
+	for _, tc := range []struct {
+		name   string
+		stream Stream
+	}{
+		{
+			name:   "integer tokens",
+			stream: Stream{Dictionary: Dictionary{}, IntegerTokens: map[string]Token{"Length": token}},
+		},
+		{
+			name:   "array integer tokens",
+			stream: Stream{Dictionary: Dictionary{}, ArrayIntegerTokens: map[string][]Token{"Values": {token}}},
+		},
+		{
+			name:   "nested integer tokens",
+			stream: Stream{Dictionary: Dictionary{}, NestedIntegerTokens: map[string]Token{"DecodeParms.Predictor": token}},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			exact, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 2})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := exact.ResolveObject(tc.stream); err != nil {
+				t.Fatalf("resolve at exact two-entry budget: %v", err)
+			}
+
+			under, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 1})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := under.ResolveObject(tc.stream); err == nil || !strings.Contains(err.Error(), "stream token metadata entry budget exceeded") {
+				t.Fatalf("one-entry budget error = %v, want metadata entry limit", err)
+			}
+		})
+	}
+
+	aggregate, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := Array{
+		Stream{Dictionary: Dictionary{}, IntegerTokens: map[string]Token{"Length": token}},
+		Stream{Dictionary: Dictionary{}, ArrayIntegerTokens: map[string][]Token{"Values": {token}}},
+		Stream{Dictionary: Dictionary{}, NestedIntegerTokens: map[string]Token{"DecodeParms.Predictor": token}},
+	}
+	state := referenceWalkState{}
+	if _, err := aggregate.walkContext(context.Background(), input, 0, &state); err == nil || !strings.Contains(err.Error(), "stream token metadata entry budget exceeded") {
+		t.Fatalf("mixed collection aggregate budget error = %v, want metadata entry limit", err)
+	}
+	if state.tokenMetadataEntries != 4 {
+		t.Fatalf("reserved mixed-collection metadata entries = %d, want 4", state.tokenMetadataEntries)
+	}
+}
