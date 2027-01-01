@@ -22123,3 +22123,41 @@ func TestSourceReadBudgetRollsBackGrantOnPostAdmissionCancellation(t *testing.T)
 		})
 	}
 }
+
+
+// TestSourceReadBudgetAcquirePostAdmissionContextPanicRemovesWaiter verifies
+// a panic from Context.Err after queue admission cannot strand the waiter.
+func TestSourceReadBudgetAcquirePostAdmissionContextPanicRemovesWaiter(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+	ctx := &panicAtErrResolverContext{Context: context.Background(), panicAt: 2}
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		_ = budget.acquire(ctx, 8)
+	}()
+	select {
+	case recovered := <-result:
+		if recovered != "object-stream header parser panic" {
+			t.Fatalf("post-admission panic = %v, want injected Context.Err panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("post-admission Context.Err panic did not return")
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("Context.Err checks = %d, want 2", ctx.checks)
+	}
+	budget.mu.Lock()
+	used, waiters, queueNil := budget.used, len(budget.waiters), budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 8 || waiters != 0 || !queueNil {
+		t.Fatalf("budget after post-admission panic = (%d bytes, %d waiters, queue nil %t), want (8, 0, true)", used, waiters, queueNil)
+	}
+	budget.release(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatalf("follow-up acquire after panic cleanup = %v, want nil", err)
+	}
+	budget.release(8)
+}
