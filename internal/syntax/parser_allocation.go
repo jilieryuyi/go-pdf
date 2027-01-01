@@ -1,0 +1,144 @@
+package syntax
+
+import (
+	"context"
+	"fmt"
+	"math"
+	"sync"
+)
+
+// parserAllocationUnits is a deterministic weighted accounting unit. It is
+// deliberately not a measurement of Go heap bytes.
+type parserAllocationUnits uint64
+
+const (
+	parserPAUByte       parserAllocationUnits = 1
+	parserPAUTokenSlot  parserAllocationUnits = 64
+	parserPAUArraySlot  parserAllocationUnits = 32
+	parserPAUObjectNode parserAllocationUnits = 32
+	parserPAUMapHeader  parserAllocationUnits = 64
+	parserPAUMapEntry   parserAllocationUnits = 96
+)
+
+// parserAllocationAdmission must perform a non-blocking reservation. Resolver
+// invokes it while source-window or decoded-payload leases may be held.
+type parserAllocationAdmission func(parserAllocationUnits) (release func(), err error)
+
+// parserAllocationLease owns all incremental reservations for one parse and
+// its resolver-side detachment/cache-admission handoff.
+type parserAllocationLease struct {
+	admit parserAllocationAdmission
+
+	mu       sync.Mutex
+	releases []func()
+	released bool
+	once     sync.Once
+}
+
+func newParserAllocationLease(admit parserAllocationAdmission) *parserAllocationLease {
+	return &parserAllocationLease{admit: admit}
+}
+
+// acquire reserves units before the corresponding allocation. If admission
+// fails or panics, all earlier reservations owned by this lease are rolled
+// back. A callback returning both a release function and an error is rolled
+// back immediately.
+func (l *parserAllocationLease) acquire(ctx context.Context, units parserAllocationUnits) (err error) {
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	if units == 0 {
+		return ctx.Err()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if l == nil || l.admit == nil {
+		return nil
+	}
+
+	l.mu.Lock()
+	if l.released {
+		l.mu.Unlock()
+		return fmt.Errorf("parser allocation lease already released")
+	}
+	l.mu.Unlock()
+
+	var release func()
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			if release != nil {
+				release()
+			}
+			l.Release()
+			panic(recovered)
+		}
+	}()
+
+	release, err = l.admit(units)
+	if err != nil {
+		if release != nil {
+			release()
+		}
+		l.Release()
+		return err
+	}
+	if release == nil {
+		l.Release()
+		return fmt.Errorf("parser allocation admission returned no release function")
+	}
+	if err := ctx.Err(); err != nil {
+		release()
+		l.Release()
+		return err
+	}
+
+	l.mu.Lock()
+	if l.released {
+		l.mu.Unlock()
+		release()
+		return fmt.Errorf("parser allocation lease released during admission")
+	}
+	l.releases = append(l.releases, release)
+	l.mu.Unlock()
+	return nil
+}
+
+// Release returns all acquired reservations exactly once. It is safe to call
+// from multiple cleanup paths.
+func (l *parserAllocationLease) Release() {
+	if l == nil {
+		return
+	}
+	l.once.Do(func() {
+		l.mu.Lock()
+		l.released = true
+		releases := l.releases
+		l.releases = nil
+		l.mu.Unlock()
+		for i := len(releases) - 1; i >= 0; i-- {
+			releases[i]()
+		}
+	})
+}
+
+func addParserAllocationUnits(a, b parserAllocationUnits) (parserAllocationUnits, error) {
+	if uint64(a) > math.MaxUint64-uint64(b) {
+		return 0, ErrResourceLimit
+	}
+	return a + b, nil
+}
+
+func multiplyParserAllocationUnits(count, weight parserAllocationUnits) (parserAllocationUnits, error) {
+	if count != 0 && uint64(weight) > math.MaxUint64/uint64(count) {
+		return 0, ErrResourceLimit
+	}
+	return count * weight, nil
+}
+
+func parserAllocationUnitsForCapacity(capacity int, weight parserAllocationUnits) (parserAllocationUnits, error) {
+	if capacity < 0 {
+		return 0, ErrResourceLimit
+	}
+	return multiplyParserAllocationUnits(parserAllocationUnits(capacity), weight)
+}
