@@ -13665,8 +13665,8 @@ func TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry(t *testing.T) {
 	used := resolver.objectStreamHeaderBudget.used
 	queued := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != headerReservation || queued != 0 {
-		t.Fatalf("header budget after replacement builder completion = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
+		t.Fatalf("header budget after replacement builder completion = (%d bytes, %d waiters), want (%d, 0)", used, queued, objectStreamHeaderReservationSize(1))
 	}
 }
 
@@ -13763,8 +13763,8 @@ func TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder(t *testing.
 	used := resolver.objectStreamHeaderBudget.used
 	queued := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != headerReservation || queued != 0 {
-		t.Fatalf("header budget after builder completion = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
+		t.Fatalf("header budget after builder completion = (%d bytes, %d waiters), want (%d, 0)", used, queued, objectStreamHeaderReservationSize(1))
 	}
 }
 
@@ -13813,7 +13813,7 @@ func TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease(t *testing.T) {
 		releaseFirst()
 		t.Fatalf("parsed header = %#v, want one indexed object", header)
 	}
-	const headerReservation = int64(32)
+	const headerReservation = objectStreamHeaderReservationSize(1)
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	used := resolver.objectStreamHeaderBudget.used
 	resolver.objectStreamHeaderBudget.mu.Unlock()
@@ -13939,8 +13939,8 @@ func TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerRelease
 	building := call.headerBuilding
 	reservation := call.headerReservation
 	call.headerMu.Unlock()
-	if refs != 1 || retainedData == nil || decodedUsed != 64 || headerUsed != 32 || headerWaiters != 0 || building == nil || reservation != 0 {
-		t.Fatalf("resources while builder is paused after another lease release = (refs %d, data %v, decoded %d, header %d/%d, building %v, published reservation %d), want (1, retained, 64, 32/0, building, 0)",
+	if refs != 1 || retainedData == nil || decodedUsed != 64 || headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 || building == nil || reservation != 0 {
+		t.Fatalf("resources while builder is paused after another lease release = (refs %d, data %v, decoded %d, header %d/%d, building %v, published reservation %d), want (1, retained, 64, %d/0, building, 0), objectStreamHeaderReservationSize(1)",
 			refs, retainedData != nil, decodedUsed, headerUsed, headerWaiters, building != nil, reservation)
 	}
 
@@ -14084,8 +14084,8 @@ func TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters(t *testing.T) {
 	used := resolver.objectStreamHeaderBudget.used
 	queued := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != headerReservation || queued != 0 {
-		t.Fatalf("header budget after shared retry = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
+		t.Fatalf("header budget after shared retry = (%d bytes, %d waiters), want (%d, 0)", used, queued, objectStreamHeaderReservationSize(1))
 	}
 }
 
@@ -14221,8 +14221,8 @@ func TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation(t *te
 	used := resolver.objectStreamHeaderBudget.used
 	queued := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != headerReservation || queued != 0 {
-		t.Fatalf("header budget after retry chain = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
+		t.Fatalf("header budget after retry chain = (%d bytes, %d waiters), want (%d, 0)", used, queued, objectStreamHeaderReservationSize(1))
 	}
 }
 
@@ -14349,8 +14349,8 @@ func TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers(t *testing.
 	used := resolver.objectStreamHeaderBudget.used
 	queued = len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != headerReservation || queued != 0 {
-		t.Fatalf("header budget after surviving consumers = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
+		t.Fatalf("header budget after surviving consumers = (%d bytes, %d waiters), want (%d, 0)", used, queued, objectStreamHeaderReservationSize(1))
 	}
 }
 
@@ -14805,7 +14805,7 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget(t *
 	used = resolver.objectStreamHeaderBudget.used
 	queued = len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != headerReservation || queued != 0 {
+	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
 		t.Fatalf("header budget after header publication = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
 	}
 
@@ -17831,10 +17831,10 @@ func TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak(t *testing.T)
 		releaseFirst()
 		t.Fatalf("canceled second call header state = (header %p, error %v, building %v, reservation %d), want empty state", secondHeader, secondErr, secondBuilding, secondReservation)
 	}
-	if used != 32 || queued != 0 {
+	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
 		releaseSecond()
 		releaseFirst()
-		t.Fatalf("header budget after cancellation = (%d bytes, %d waiters), want (32, 0)", used, queued)
+		t.Fatalf("header budget after cancellation = (%d bytes, %d waiters), want (%d, 0)", used, queued, objectStreamHeaderReservationSize(1))
 	}
 
 	releaseFirst()
@@ -17860,9 +17860,9 @@ func TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak(t *testing.T)
 	used = resolver.objectStreamHeaderBudget.used
 	queued = len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != 32 || queued != 0 {
+	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
 		releaseSecond()
-		t.Fatalf("header budget after retry = (%d bytes, %d waiters), want (32, 0)", used, queued)
+		t.Fatalf("header budget after retry = (%d bytes, %d waiters), want (%d, 0)", used, queued, objectStreamHeaderReservationSize(1))
 	}
 
 	releaseSecond()
@@ -18239,15 +18239,15 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant(t *testi
 	building := call.headerBuilding
 	reservation := call.headerReservation
 	call.headerMu.Unlock()
-	if cachedHeader != header || cachedErr != nil || building != nil || reservation != 32 {
-		t.Fatalf("published header state = (same header %v, error %v, building %v, reservation %d), want (true, nil, nil, 32)", cachedHeader == header, cachedErr, building != nil, reservation)
+	if cachedHeader != header || cachedErr != nil || building != nil || reservation != objectStreamHeaderReservationSize(1) {
+		t.Fatalf("published header state = (same header %v, error %v, building %v, reservation %d), want (true, nil, nil, %d)", cachedHeader == header, cachedErr, building != nil, reservation, objectStreamHeaderReservationSize(1))
 	}
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	headerUsed := resolver.objectStreamHeaderBudget.used
 	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if headerUsed != 32 || headerWaiters != 0 {
-		t.Fatalf("header budget while decoded lease remains = (%d bytes, %d waiters), want (32, 0)", headerUsed, headerWaiters)
+	if headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 {
+		t.Fatalf("header budget while decoded lease remains = (%d bytes, %d waiters), want (%d, 0)", headerUsed, headerWaiters, objectStreamHeaderReservationSize(1))
 	}
 
 	releaseLease()
@@ -18559,15 +18559,15 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 	headerErr := call.headerErr
 	reservation := call.headerReservation
 	call.headerMu.Unlock()
-	if building != nil || header == nil || header != published || headerErr != nil || reservation != 32 {
-		t.Fatalf("header state after waiter recovery = (building %v, header %v, error %v, reservation %d), want (nil, published, nil, 32)", building != nil, header != nil, headerErr, reservation)
+	if building != nil || header == nil || header != published || headerErr != nil || reservation != objectStreamHeaderReservationSize(1) {
+		t.Fatalf("header state after waiter recovery = (building %v, header %v, error %v, reservation %d), want (nil, published, nil, %d)", building != nil, header != nil, headerErr, reservation, objectStreamHeaderReservationSize(1))
 	}
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	headerUsed := resolver.objectStreamHeaderBudget.used
 	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if headerUsed != 32 || headerWaiters != 0 {
-		t.Fatalf("header budget after waiter recovery = (%d bytes, %d waiters), want (32, 0)", headerUsed, headerWaiters)
+	if headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 {
+		t.Fatalf("header budget after waiter recovery = (%d bytes, %d waiters), want (%d, 0)", headerUsed, headerWaiters, objectStreamHeaderReservationSize(1))
 	}
 
 	releaseLease()
@@ -19004,19 +19004,19 @@ func TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation(t *testin
 	headerUsed := resolver.objectStreamHeaderBudget.used
 	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if cached != header || reservation != 32 || headerUsed != 32 || headerWaiters != 0 {
+	if cached != header || reservation != objectStreamHeaderReservationSize(1) || headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 {
 		releaseSecond()
 		releaseFirst()
-		t.Fatalf("shared header after canceled lookup = (cached %p, reservation %d, budget %d, waiters %d), want (%p, 32, 32, 0)", cached, reservation, headerUsed, headerWaiters, header)
+		t.Fatalf("shared header after canceled lookup = (cached %p, reservation %d, budget %d, waiters %d), want (%p, %d, %d, 0)", cached, objectStreamHeaderReservationSize(1), objectStreamHeaderReservationSize(1), headerWaiters, header)
 	}
 
 	releaseFirst()
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	headerUsed = resolver.objectStreamHeaderBudget.used
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if headerUsed != 32 {
+	if headerUsed != objectStreamHeaderReservationSize(1) {
 		releaseSecond()
-		t.Fatalf("header budget after one of two leases released = %d, want 32", headerUsed)
+		t.Fatalf("header budget after one of two leases released = %d, want %d", headerUsed, objectStreamHeaderReservationSize(1))
 	}
 	call.headerMu.Lock()
 	cached = call.header
@@ -19125,10 +19125,10 @@ func TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClos
 	decodedUsed := resolver.decodedObjectStreamBudget.used
 	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if cached != header || reservation != 32 || headerUsed != 32 || headerWaiters != 0 || decodedUsed != 64 || decodedWaiters != 0 {
+	if cached != header || reservation != objectStreamHeaderReservationSize(1) || headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 || decodedUsed != 64 || decodedWaiters != 0 {
 		releaseSecond()
 		releaseFirst()
-		t.Fatalf("resources after Close and cached lookup = (header %p/%d, header budget %d/%d, decoded budget %d/%d), want (%p/32, 32/0, 64/0)", cached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters, header)
+		t.Fatalf("resources after Close and cached lookup = (header %p/%d, header budget %d/%d, decoded budget %d/%d), want (%p/%d, %d/0, 64/0)", cached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters, header, objectStreamHeaderReservationSize(1), objectStreamHeaderReservationSize(1))
 	}
 
 	releaseFirst()
@@ -19138,9 +19138,9 @@ func TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClos
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	headerUsed = resolver.objectStreamHeaderBudget.used
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if cached != header || headerUsed != 32 {
+	if cached != header || headerUsed != objectStreamHeaderReservationSize(1) {
 		releaseSecond()
-		t.Fatalf("cached resources after first lease release = (header %p, budget %d), want (%p, 32)", cached, headerUsed, header)
+		t.Fatalf("cached resources after first lease release = (header %p, budget %d), want (%p, %d)", cached, headerUsed, header, objectStreamHeaderReservationSize(1))
 	}
 
 	releaseSecond()
@@ -19283,8 +19283,8 @@ func TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease(t *testing
 	decodedUsed := resolver.decodedObjectStreamBudget.used
 	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if refs != 1 || retainedData == nil || stillCached != cached || reservation != 32 || headerUsed != 32 || headerWaiters != 0 || decodedUsed != 64 || decodedWaiters != 0 {
-		t.Fatalf("resources while cached lookup waits = (refs %d, data %v, header %p/%d budget %d/%d, decoded %d/%d), want (1, retained, %p/32 budget 32/0, 64/0)",
+	if refs != 1 || retainedData == nil || stillCached != cached || reservation != objectStreamHeaderReservationSize(1) || headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 || decodedUsed != 64 || decodedWaiters != 0 {
+		t.Fatalf("resources while cached lookup waits = (refs %d, data %v, header %p/%d budget %d/%d, decoded %d/%d), want (1, retained, %p/%d budget %d/0, 64/0)",
 			refs, retainedData != nil, stillCached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters, cached)
 	}
 
@@ -19326,7 +19326,7 @@ func TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes: 2 * objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19409,9 +19409,9 @@ func TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(t *testing.T) {
 	decodedUsed := resolver.decodedObjectStreamBudget.used
 	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if mappedCall != newCall || headerUsed != 64 || headerWaiters != 0 || decodedUsed != 128 || decodedWaiters != 0 {
-		t.Fatalf("state before old cleanup resumes = (map %p, header %d/%d, decoded %d/%d), want (%p, 64/0, 128/0)",
-			mappedCall, headerUsed, headerWaiters, decodedUsed, decodedWaiters, newCall)
+	if mappedCall != newCall || headerUsed != 2*objectStreamHeaderReservationSize(1) || headerWaiters != 0 || decodedUsed != 128 || decodedWaiters != 0 {
+		t.Fatalf("state before old cleanup resumes = (map %p, header %d/%d, decoded %d/%d), want (%p, %d/0, 128/0)",
+			mappedCall, headerUsed, headerWaiters, decodedUsed, decodedWaiters, newCall, 2*objectStreamHeaderReservationSize(1))
 	}
 
 	oldCall.headerMu.Unlock()
@@ -19441,7 +19441,7 @@ func TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(t *testing.T) {
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	decodedUsed = resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if oldCached != nil || oldReservation != 0 || newCached != newHeader || newReservation != 32 || mappedCall != newCall || newRefs != 1 || !bytes.Equal(newPayload, newDecoded) || headerUsed != 32 || decodedUsed != 64 {
+	if oldCached != nil || oldReservation != 0 || newCached != newHeader || newReservation != objectStreamHeaderReservationSize(1) || mappedCall != newCall || newRefs != 1 || !bytes.Equal(newPayload, newDecoded) || headerUsed != objectStreamHeaderReservationSize(1) || decodedUsed != 64 {
 		t.Fatalf("state after old cleanup = (old %p/%d, new %p/%d, map %p, refs %d, payload %v, budgets %d/%d), want old cleared and replacement intact",
 			oldCached, oldReservation, newCached, newReservation, mappedCall, newRefs, bytes.Equal(newPayload, newDecoded), headerUsed, decodedUsed)
 	}
@@ -19540,7 +19540,7 @@ func TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock(t *
 	used := resolver.objectStreamHeaderBudget.used
 	waiters := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if stillCached != cached || reservation != 32 || used != 32 || waiters != 0 {
+	if stillCached != cached || reservation != objectStreamHeaderReservationSize(1) || used != objectStreamHeaderReservationSize(1) || waiters != 0 {
 		t.Fatalf("shared header after canceled cache hit = (%p, reservation %d, budget %d, waiters %d), want (%p, 32, 32, 0)", stillCached, reservation, used, waiters, cached)
 	}
 }
@@ -22474,8 +22474,8 @@ func TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease(t *testing.T) 
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	used, waiters = resolver.objectStreamHeaderBudget.used, len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != 32 || waiters != 0 {
-		t.Fatalf("header budget after successful retry = (%d bytes, %d waiters), want (32, 0)", used, waiters)
+	if used != objectStreamHeaderReservationSize(1) || waiters != 0 {
+		t.Fatalf("header budget after successful retry = (%d bytes, %d waiters), want (%d, 0)", used, waiters, objectStreamHeaderReservationSize(1))
 	}
 }
 
