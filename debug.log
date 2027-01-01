@@ -6,14 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   850f8b9c..01c0fc2c  main       -> origin/main
-Updating 850f8b9c..01c0fc2c
+   09dc9d1e..ac5f2271  main       -> origin/main
+Updating 09dc9d1e..ac5f2271
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  5 +++++
- docs/DEVELOPMENT_PLAN_NOTES.md        | 11 +++++++++
- internal/syntax/object_stream.go      |  6 +++++
- internal/syntax/object_stream_test.go | 42 +++++++++++++++++++++++++++++++++++
- 4 files changed, 64 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md        | 11 +++++++++++
+ internal/syntax/object_stream_test.go |  6 +++---
+ 2 files changed, 14 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,16 +20,21 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.263s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose (0.00s)
-    object_stream_test.go:1115: decode error = decode object stream: zlib: invalid checksum, want context.Canceled at post-close checkpoint
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	15.997s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.932s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
