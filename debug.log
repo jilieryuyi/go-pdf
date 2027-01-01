@@ -6,33 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   78ae5da1..f2b4cfc1  main       -> origin/main
-Updating 78ae5da1..f2b4cfc1
+   e114e827..31bf9aa9  main       -> origin/main
+Updating e114e827..31bf9aa9
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                     |  23 +++++
- internal/syntax/parser.go                    |  83 +++++++++++++++++-
- internal/syntax/parser_allocation_test.go    |  17 ++++
- internal/syntax/parser_direct_tokens_test.go | 126 +++++++++++++++++++++++++++
- internal/syntax/resolver_test.go             |   3 +-
- 5 files changed, 249 insertions(+), 3 deletions(-)
- create mode 100644 internal/syntax/parser_direct_tokens_test.go
+ docs/DEVELOPMENT_PLAN.md                     |  8 +++++
+ internal/syntax/parser.go                    |  4 +--
+ internal/syntax/parser_direct_tokens_test.go | 48 ++++++++++++++++++++++++++++
+ 3 files changed, 58 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice|TestParserRetainsBudgetedDirectTokensForTopLevelArray)$' -count=1 -timeout=60s =====
---- FAIL: TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice (0.00s)
-    parser_direct_tokens_test.go:84: failed growth changed capture: len=0 cap=1 tokens=[]syntax.Token(nil)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.593s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice|TestParserRetainsBudgetedDirectTokensForTopLevelArray|TestParserDirectTokenCaptureRetainsSliceWhenGrowthIsCanceled)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.917s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice|TestParserRetainsBudgetedDirectTokensForTopLevelArray)$' -count=1 -timeout=60s =====
---- FAIL: TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice (0.00s)
-    parser_direct_tokens_test.go:84: failed growth changed capture: len=0 cap=1 tokens=[]syntax.Token(nil)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.385s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice|TestParserRetainsBudgetedDirectTokensForTopLevelArray|TestParserDirectTokenCaptureRetainsSliceWhenGrowthIsCanceled)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.280s
 
-===== exit 1 =====
+===== exit 0 =====
