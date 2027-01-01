@@ -21048,7 +21048,7 @@ func TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt(t *t
 	data := []byte("data")
 	ctx := &cancelAfterErrContext{
 		Context:  context.Background(),
-		cancelAt: 5, // Budget admission (2), pre-allocation checks (2), then post-allocation.
+		cancelAt: 4, // Budget admission (2), pre-allocation check (1), then post-allocation.
 		done:     make(chan struct{}),
 	}
 	var readCalls int
