@@ -96,8 +96,8 @@ func TestObjectStreamHeaderRequiresExactIntegerTokens(t *testing.T) {
 
 func TestObjectStreamHeaderBoundsIntegerTokenLength(t *testing.T) {
 	// A header integer needs at most ten decimal digits for uint32. Permit a
-	// small amount of harmless sign/zero padding, but never inherit a much
-	// larger general parser token limit for this allocation-sensitive path.
+	// room for extended-precision spellings used by exact-integer validation,
+	// but never inherit a much larger general parser token limit here.
 	header := strings.Repeat("0", maxObjectStreamHeaderTokenBytes) + "5 0 "
 	decoded := []byte(header + "42")
 	stream := Stream{Dictionary: Dictionary{
