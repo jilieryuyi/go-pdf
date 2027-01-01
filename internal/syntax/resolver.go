@@ -109,6 +109,71 @@ type cachedObject struct {
 	release func()
 }
 
+// parserAllocationOwner shares one parser-allocation reservation across cache
+// ownership and independent caller leases. It starts with one producer-owned
+// reference; every additional owner must retain before the current owner drops
+// its reference. The final callback always runs outside the owner mutex.
+type parserAllocationOwner struct {
+	mu       sync.Mutex
+	refs     int
+	release  func()
+	released bool
+}
+
+func newParserAllocationOwner(release func()) *parserAllocationOwner {
+	return &parserAllocationOwner{refs: 1, release: release}
+}
+
+// retain adds one reference unless final release has already begun.
+func (o *parserAllocationOwner) retain() bool {
+	if o == nil {
+		return false
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.released || o.refs <= 0 || o.refs == int(^uint(0)>>1) {
+		return false
+	}
+	o.refs++
+	return true
+}
+
+// lease creates an independently idempotent release handle.
+func (o *parserAllocationOwner) lease() (func(), bool) {
+	if !o.retain() {
+		return nil, false
+	}
+	var once sync.Once
+	return func() {
+		once.Do(o.releaseReference)
+	}, true
+}
+
+// releaseReference relinquishes one previously acquired reference. The
+// final callback is marked consumed before it is invoked, so a callback panic
+// cannot cause a later cleanup path to invoke it a second time.
+func (o *parserAllocationOwner) releaseReference() {
+	if o == nil {
+		return
+	}
+	o.mu.Lock()
+	if o.refs <= 0 {
+		o.mu.Unlock()
+		panic("parser allocation owner released without a reference")
+	}
+	o.refs--
+	var release func()
+	if o.refs == 0 {
+		o.released = true
+		release = o.release
+		o.release = nil
+	}
+	o.mu.Unlock()
+	if release != nil {
+		release()
+	}
+}
+
 type resolveCall struct {
 	done             chan struct{}
 	object           IndirectObject

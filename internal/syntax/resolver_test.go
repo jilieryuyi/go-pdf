@@ -22833,3 +22833,71 @@ func TestObjectResolverBudgetsStreamDataCopyWhileReadWindowIsHeld(t *testing.T) 
 		t.Fatalf("parser allocation releases = %d, admissions = %d", released, admitted)
 	}
 }
+
+// TestParserAllocationOwnerSharesAndReleasesReferences verifies that the
+// producer, cache, and caller can independently own the same parser lease.
+func TestParserAllocationOwnerSharesAndReleasesReferences(t *testing.T) {
+	var mu sync.Mutex
+	releases := 0
+	owner := newParserAllocationOwner(func() {
+		mu.Lock()
+		releases++
+		mu.Unlock()
+	})
+
+	const callers = 32
+	handles := make([]func(), callers)
+	for i := range handles {
+		handle, ok := owner.lease()
+		if !ok {
+			t.Fatalf("lease %d: retain failed", i)
+		}
+		handles[i] = handle
+	}
+	// Drop the producer's reference. The independent caller leases must keep
+	// the underlying parser reservation alive.
+	owner.releaseReference()
+	mu.Lock()
+	if releases != 0 {
+		t.Fatalf("reservation released with %d caller leases outstanding", releases)
+	}
+	mu.Unlock()
+
+	var wg sync.WaitGroup
+	for _, handle := range handles {
+		handle := handle
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			handle()
+			handle()
+		}()
+	}
+	wg.Wait()
+
+	mu.Lock()
+	defer mu.Unlock()
+	if releases != 1 {
+		t.Fatalf("reservation release count = %d, want 1", releases)
+	}
+	if owner.retain() {
+		t.Fatal("retain succeeded after final release")
+	}
+}
+
+// TestParserAllocationOwnerFinalReleaseRunsOutsideLock verifies that the
+// final callback may safely re-enter owner inspection paths without deadlock.
+func TestParserAllocationOwnerFinalReleaseRunsOutsideLock(t *testing.T) {
+	var owner *parserAllocationOwner
+	called := false
+	owner = newParserAllocationOwner(func() {
+		called = true
+		if owner.retain() {
+			t.Fatal("retain succeeded from final release callback")
+		}
+	})
+	owner.releaseReference()
+	if !called {
+		t.Fatal("final release callback was not invoked")
+	}
+}
