@@ -725,6 +725,21 @@ func releaseReadPreservingPanic(release func()) {
 	release()
 }
 
+ // contextErrPreservingReadLease ensures a caller-provided Context.Err panic
+ // cannot strand a read window that has already been acquired.
+func contextErrPreservingReadLease(ctx context.Context, release func()) (err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			func() {
+				defer func() { _ = recover() }()
+				release()
+			}()
+			panic(recovered)
+		}
+	}()
+	return ctx.Err()
+}
+
 func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset uint64) (IndirectObject, error) {
 	window := r.opts.InitialReadBytes
 	for {
@@ -732,7 +747,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			return IndirectObject{}, err
 		}
 		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(offset), true)
-		if err := ctx.Err(); err != nil {
+		if err := contextErrPreservingReadLease(ctx, releaseRead); err != nil {
 			releaseRead()
 			return IndirectObject{}, err
 		}
