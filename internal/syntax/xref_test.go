@@ -639,10 +639,31 @@ func TestXRefUnsignedIntegerTokenRejectsOversizedDecimalSpellings(t *testing.T) 
 }
 
 func TestParseClassicXRefRejectsOversizedOffsetSpelling(t *testing.T) {
-	offset := strings.Repeat("0", 1<<20)
+	// Keep this token within the XRef lexer budget so the decimal-width
+	// validator, rather than the earlier lexical budget, rejects it.
+	offset := strings.Repeat("0", 21)
 	src := []byte("xref\n1 1\n" + offset + " 00000 n\ntrailer << /Size 2 >>")
 	if _, err := ParseXRefTable(src, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "decimal token exceeds uint64 width") {
 		t.Fatalf("ParseXRefTable() error = %v, want oversized decimal-width rejection", err)
+	}
+}
+
+func TestParseClassicXRefRejectsOffsetTokenBeyondXRefLimit(t *testing.T) {
+	offset := strings.Repeat("0", maxXRefTokenBytes+1)
+	src := []byte("xref\\n1 1\\n" + offset + " 00000 n\\ntrailer << /Size 2 >>")
+	for _, parse := range []struct {
+		name string
+		fn   func([]byte) error
+	}{
+		{name: "table", fn: func(data []byte) error { _, err := ParseXRefTable(data, XRefOptions{}); return err }},
+		{name: "file", fn: func(data []byte) error { _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); return err }},
+	} {
+		t.Run(parse.name, func(t *testing.T) {
+			err := parse.fn(src)
+			if err == nil || !strings.Contains(err.Error(), "token exceeds limit") {
+				t.Fatalf("parse error = %v, want XRef lexical token-limit rejection", err)
+			}
+		})
 	}
 }
 
