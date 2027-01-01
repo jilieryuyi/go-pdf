@@ -47404,3 +47404,6 @@ The #1085 follow-up regression fixtures now target the distinct admission (secon
 
 
 #1086 adds panic-safe publication boundaries for shared decoded object streams and their parsed header indexes. Caller Context methods are now checked immediately before acquiring the corresponding publication mutexes, not while holding them. Deterministic panic-cleanup regressions and a correction to the #1085 admission panic assertion were added. Runtime validation remains pending a fresh root debug*.log run against the new main head; the current execution container only has Go 1.23.2 and cannot resolve GitHub for a local checkout.
+
+
+#1089 corrects four object-stream-header cancellation tests to expect the two actual publication Context checkpoints (pre-contention and post-contention), and makes the decoded-stream panic regression expect the injected final-checkpoint panic while proving panic cleanup can reacquire the resolver mutex. The supplied run had `go vet ./...` pass but exposed these five incorrect test expectations; this test-only correction awaits fresh root `debug*.log` validation.
