@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c0d26110..fa262408  main       -> origin/main
-Updating c0d26110..fa262408
+   ea9cc506..141732ce  main       -> origin/main
+Updating ea9cc506..141732ce
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 24 ++++++++++++
- internal/syntax/resolver.go      |  9 +++++
- internal/syntax/resolver_test.go | 81 ++++++++++++++++++++++++++++++++++++++--
- 3 files changed, 111 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 19 +++++++++++++++
+ internal/syntax/resolver.go      |  6 +++++
+ internal/syntax/resolver_test.go | 52 ++++++++++++++++++++++++++++++++++++++--
+ 3 files changed, 75 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,18 +20,18 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamProducerCancellationOverridesDecodeError|TestObjectResolverCompressedContainerTypePrefersCancellation|TestObjectResolverStreamLengthXRefValidationPrefersCancellation)$' -count=1 -timeout=60s =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverStreamLengthXRefValidationPrefersCancellation|TestObjectResolverStreamLengthParseErrorPrefersCancellation|TestObjectResolverStreamLengthChecksCancellationBeforePublication|TestDecodedObjectStreamProducerCancellationOverridesDecodeError|TestObjectResolverCompressedContainerTypePrefersCancellation)$' -count=1 -timeout=60s =====
 --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation (0.00s)
     --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/missing_entry (0.00s)
-        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+        resolver_test.go:20609: resolveStreamLengthContext() error = stream length object 7 is not in use, want context.Canceled
     --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/entry_is_not_in_use (0.00s)
-        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+        resolver_test.go:20609: resolveStreamLengthContext() error = stream length object 7 is not in use, want context.Canceled
     --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/generation_mismatch (0.00s)
-        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+        resolver_test.go:20609: resolveStreamLengthContext() error = stream length object 7 generation mismatch, want context.Canceled
     --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/offset_outside_source (0.00s)
-        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+        resolver_test.go:20609: resolveStreamLengthContext() error = stream length object 7 offset is outside file, want context.Canceled
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.650s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.608s
 FAIL
 
 ===== exit 1 =====
@@ -39,15 +39,15 @@ FAIL
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
 --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation (0.00s)
     --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/missing_entry (0.00s)
-        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+        resolver_test.go:20609: resolveStreamLengthContext() error = stream length object 7 is not in use, want context.Canceled
     --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/entry_is_not_in_use (0.00s)
-        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+        resolver_test.go:20609: resolveStreamLengthContext() error = stream length object 7 is not in use, want context.Canceled
     --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/generation_mismatch (0.00s)
-        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+        resolver_test.go:20609: resolveStreamLengthContext() error = stream length object 7 generation mismatch, want context.Canceled
     --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/offset_outside_source (0.00s)
-        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+        resolver_test.go:20609: resolveStreamLengthContext() error = stream length object 7 offset is outside file, want context.Canceled
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.632s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.604s
 FAIL
 
 ===== exit 1 =====
