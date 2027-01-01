@@ -6,33 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8232817b..cbc4dbde  main       -> origin/main
-Updating 8232817b..cbc4dbde
+   7de1853f..ecf3fec1  main       -> origin/main
+Updating 7de1853f..ecf3fec1
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 18 ++++++++++++
- internal/syntax/resolver_test.go | 62 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 80 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md             | 12 ++++++++++++
+ internal/syntax/reference_resolver.go      |  3 +++
+ internal/syntax/reference_resolver_test.go | 26 ++++++++++++++++++++++++++
+ 3 files changed, 41 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.083s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.589s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.514s
-ok  	github.com/jilieryuyi/go-pdf/display	0.082s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.222s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.642s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	13.985s
+ok  	github.com/jilieryuyi/go-pdf/display	0.125s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.099s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.296s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.099s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.111s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.861s
 
 ===== exit 0 =====
 
@@ -40,7 +31,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.642s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquirePostAdmissionPanicAfterConcurrentGrantReleasesReservation$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.236s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolver(CancellationOverridesCycleError|DetectsCycles)$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.067s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.063s
 
 ===== exit 0 =====
