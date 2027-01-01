@@ -1864,16 +1864,25 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	}
 	decoded, decodedCall, release, err := r.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, stream)
 	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return IndirectObject{}, ctxErr
+		}
 		return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err)
 	}
 	defer release()
 	opts := r.objectStreamOptions()
 	header, err := r.acquireObjectStreamHeader(ctx, decodedCall, stream, decoded, opts)
 	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return IndirectObject{}, ctxErr
+		}
 		return IndirectObject{}, fmt.Errorf("index object stream %d header: %w", entry.ObjectStream, err)
 	}
 	value, err := parseObjectStreamMemberContext(ctx, decoded, header, ref.ObjectNumber, entry.ObjectStreamIndex, opts)
 	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return IndirectObject{}, ctxErr
+		}
 		return IndirectObject{}, fmt.Errorf("read compressed object %d from object stream %d: %w", ref.ObjectNumber, entry.ObjectStream, err)
 	}
 	// The member parser checks cancellation before returning its value, but
