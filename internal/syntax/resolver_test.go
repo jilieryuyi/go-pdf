@@ -21298,3 +21298,46 @@ func TestObjectResolverReadAtWindowCancellationAfterSlotBeforeBudgetAdmission(t 
 		t.Fatalf("retained read slots after budget-admission cancellation = %d, want 0", slots)
 	}
 }
+
+
+// TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot
+// verifies that a nested/non-waiting read returns its transient concurrency
+// slot when the aggregate byte budget cannot admit the request.
+func TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot(t *testing.T) {
+	budget := newSourceReadBudget(4)
+	if err := budget.acquire(context.Background(), 4); err != nil {
+		t.Fatal(err)
+	}
+	resolver := &ObjectResolver{
+		source:     callbackReaderAt(func([]byte, int64) (int, error) {
+			t.Fatal("ReaderAt called after nonblocking budget rejection")
+			return 0, nil
+		}),
+		readSlots:  make(chan struct{}, 1),
+		readBudget: budget,
+	}
+	data, n, readErr, release := resolver.readAtWindowContext(context.Background(), 1, 0, false)
+	release()
+	if readErr == nil || !strings.Contains(readErr.Error(), "cannot fit remaining aggregate byte budget") {
+		t.Fatalf("read-window error = %v, want nonblocking aggregate-budget rejection", readErr)
+	}
+	if data != nil || n != 0 {
+		t.Fatalf("read-window result = (%v, %d), want (nil, 0)", data, n)
+	}
+	if slots := len(resolver.readSlots); slots != 0 {
+		t.Fatalf("retained read slots after nonblocking budget rejection = %d, want 0", slots)
+	}
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 4 || waiters != 0 {
+		t.Fatalf("read budget after nonblocking rejection = (%d bytes, %d waiters), want (4, 0)", used, waiters)
+	}
+	budget.release(4)
+	budget.mu.Lock()
+	used = budget.used
+	budget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("read budget after releasing original reservation = %d, want 0", used)
+	}
+}
