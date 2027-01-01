@@ -2,7 +2,7 @@
 
 - Auditing retained xref trailer objects found that decoded Name and String slices can keep geometrically grown backing capacity, while parser-built Arrays and Dictionaries can retain excess slice/map storage. Although decoded Name/String bytes are independent of the source input, their spare capacity and oversized containers can remain reachable for the lifetime of the returned XRefTable.
 - Recursively rebuild trailer Name/String values, Arrays, and Dictionaries with storage sized to their visible contents before returning public classic-table and xref-stream parse results. Add regressions for nested values in both parser paths.
-- Validation is pending focused xref tests and the syntax package tests in the user's environment.
+- Validation: the user's root `debug.log` records `go vet ./...` and `go test ./... -timeout=300s` both exiting 0 after pulling commit `f34a155c`. The full repository run includes `internal/syntax` (32.853s).
 
 ### 1160. Account for unused-capacity Stream token metadata
 
