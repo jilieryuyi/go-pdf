@@ -1,3 +1,10 @@
+### #1183 — Verify Resolver transient parser lease release after token detachment
+
+- Added a resolver-level integration test using a literal-string indirect object and a parent PAU admission callback.
+- The test verifies that normal object resolution actually reserves Lexer decoded storage and returns every transient parser reservation after ValueToken/source-window token detachment, while the decoded String value remains available to the caller.
+- This covers the normal-object path. Compressed-member lease use is implemented through the same callback but remains separately targeted for additional integration coverage.
+- Validation requested: go test ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolverReleasesTransientParserAllocationReservationsAfterDetachment)' -count=1 and the matching -race command.
+
 ### #1182 — Transfer transient Parser/Lexer lease ownership through Resolver parsing
 
 - Added internal leased object and indirect-object parse entry points while preserving all public parse APIs.
