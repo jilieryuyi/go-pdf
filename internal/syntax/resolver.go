@@ -283,6 +283,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		return IndirectObject{}, admissionErr
 	}
 	if closed {
+		// Cancellation may arrive after the admission checkpoint but before
+		// the closed-state diagnostic is returned. Preserve cancellation
+		// priority at this terminal admission boundary.
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, err
+		}
 		return IndirectObject{}, ErrObjectResolverClosed
 	}
 	if cached {
