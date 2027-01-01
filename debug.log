@@ -6,49 +6,53 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   026d5afe..cdf8fd9e  main       -> origin/main
-Updating 026d5afe..cdf8fd9e
+   296ed3ed..387fbc46  main       -> origin/main
+Updating 296ed3ed..387fbc46
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- internal/syntax/resolver.go      |  6 ++++
- internal/syntax/resolver_test.go | 70 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 77 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 15 +++++++++++++++
+ internal/syntax/resolver_test.go |  2 +-
+ 2 files changed, 16 insertions(+), 1 deletion(-)
+ create mode 100644 docs/DEVELOPMENT_PLAN_NOTES.md
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverReadObjectChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:19971: readObject error = <nil>, want context.Canceled at final publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.213s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.277s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.154s
-ok  	github.com/jilieryuyi/go-pdf/display	0.080s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.233s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.073s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.059s
---- FAIL: TestObjectResolverReadObjectChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:19971: readObject error = <nil>, want context.Canceled at final publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.615s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	8.400s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.237s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.119s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadObjectChecksCancellationBeforePublication$' -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverReadObjectChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:19971: readObject error = <nil>, want context.Canceled at final publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.183s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.674s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	8.408s
+ok  	github.com/jilieryuyi/go-pdf/display	0.190s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.167s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.350s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.187s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.176s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.535s
+
+===== exit 0 =====
