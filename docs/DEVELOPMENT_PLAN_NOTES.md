@@ -371,3 +371,16 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCanceledContextDo
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1065 — Verify cancellation is observed before read-slot selection
+
+Added a focused regression for the #1064 admission precheck. The test uses an already-canceled context whose `Done()` method records observation. `readAtWindowContext` must return from its initial `Err()` check without evaluating the slot-selection `select`, so `Done()` is never called and no read slot, byte reservation, or waiter is retained. This specifically distinguishes the early precheck from relying on the later budget-acquisition cleanup.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowPrechecksCancellationBeforeSlotSelect$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
