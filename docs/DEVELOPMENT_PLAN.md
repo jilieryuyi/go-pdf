@@ -1,3 +1,11 @@
+### #1189 — Preserve direct-token capture on rejected or canceled growth
+
+- The supplied root `debug.log` recorded a reproducible failure in `TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice`: the helper returned a nil slice on temporary PAU admission rejection, discarding the caller's still-valid previous capture.
+- Corrected both post-planning failure exits (temporary admission rejection and context cancellation after reservation) to return the original slice and unchanged reserved capacity. The deferred reservation release still rolls back the uninstalled replacement reservation.
+- Added a cancellation regression test in addition to the admission-rejection test, checking backing-array identity, retained contents, capacity, and exactly-once lease release.
+- The supplied log is from before this fix. Focused normal and race tests must be rerun against this commit; no post-fix local execution evidence is available in this workflow.
+- This closes the failure-atomicity defect for the direct-token scratch slice. The returned Array/Dictionary object graph ownership and budget handoff remain the next major PAU gap.
+
 ### #1188 — Account retained direct-token capture backing arrays
 
 - Added geometric PAU admission for the parser's direct-token slices captured from top-level dictionary arrays. The token-slot capacity is reserved before allocating each replacement, old and new capacities overlap in the charge during growth, and the old reservation is released only after the replacement is installed.
