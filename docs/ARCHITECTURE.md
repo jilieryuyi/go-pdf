@@ -3826,3 +3826,8 @@ This primitive is intentionally not wired into Lexer, Parser, indirect-object de
     go test ./internal/syntax -run '^TestParserAllocation' -count=1
 
 Do not interpret this primitive as a complete parser budget or a hard heap ceiling. In particular, do not wire a resolver callback until transient lease ownership is threaded through ordinary and compressed parse results and retained-cache admission.
+
+
+### PAU lease cleanup panic semantics
+
+The incremental parser allocation lease attempts every registered release callback in reverse acquisition order, even if an individual callback panics. It rethrows the first release panic only after all callbacks have been attempted. If acquisition itself panics (including while handling an admission error or cancellation), rollback is attempted while preserving the original panic. The focused regression test covers this cleanup guarantee. This is still infrastructure only: production allocation sites remain uncharged until their pre-allocation reservation hooks are wired.
