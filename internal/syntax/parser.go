@@ -183,13 +183,19 @@ func ParseObject(data []byte, opts ParserOptions) (Object, error) {
 // ParseObjectContext parses exactly one PDF object and observes cancellation
 // while lexing and traversing nested arrays and dictionaries.
 func ParseObjectContext(ctx context.Context, data []byte, opts ParserOptions) (Object, error) {
+	return parseObjectContextWithAllocationLease(ctx, data, opts, nil)
+}
+
+// parseObjectContextWithAllocationLease keeps decoded token buffers under the
+// caller's lease until that owner has detached any token-backed result data.
+func parseObjectContextWithAllocationLease(ctx context.Context, data []byte, opts ParserOptions, lease *parserAllocationLease) (Object, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("nil context")
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	p := NewParser(data, opts)
+	p := newParserWithAllocationLease(data, opts, lease)
 	p.ctx = ctx
 	defer p.releaseLookaheadReservation()
 	obj, err := p.parse(0)
@@ -616,13 +622,20 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 }
 
 func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []byte, opts ParserOptions, requireEOF bool, resolve StreamLengthResolver) (IndirectObject, error) {
+	return parseIndirectObjectWithAllocationLeaseContext(ctx, data, opts, requireEOF, resolve, nil)
+}
+
+// parseIndirectObjectWithAllocationLeaseContext lets resolver-owned callers
+// retain decoded token reservations until source-window-backed token data has
+// been detached from the returned indirect object.
+func parseIndirectObjectWithAllocationLeaseContext(ctx context.Context, data []byte, opts ParserOptions, requireEOF bool, resolve StreamLengthResolver, lease *parserAllocationLease) (IndirectObject, error) {
 	if ctx == nil {
 		return IndirectObject{}, fmt.Errorf("nil context")
 	}
 	if err := ctx.Err(); err != nil {
 		return IndirectObject{}, err
 	}
-	p := NewParser(data, opts)
+	p := newParserWithAllocationLease(data, opts, lease)
 	p.ctx = ctx
 	defer p.releaseLookaheadReservation()
 	objectNumber, err := p.next()
