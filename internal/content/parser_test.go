@@ -507,15 +507,18 @@ func TestAppendContentOperationContextChecksCancellationAfterGrowthCopy(t *testi
 }
 
 func TestParseContextCancelsDuringNestedContentDictionaryAndCanBeRetried(t *testing.T) {
-	input := []byte("<< /A [1 2] /B 3 >> DP")
-	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 12}
+	key := strings.Repeat("B", 2048)
+	input := []byte("<< /A [1 2] /" + key + " 3 >> DP")
+	// The first dictionary value is complete before scanning the long second
+	// key. Cancel at the lexer checkpoint inside that key's name token.
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 13}
 	if operations, err := ParseContext(ctx, input, Options{}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("ParseContext() = (%#v, %v), want nil operations and context.Canceled", operations, err)
 	} else if operations != nil {
 		t.Fatalf("canceled ParseContext() returned partial operations: %#v", operations)
 	}
 	if ctx.checks != ctx.cancelAfter {
-		t.Fatalf("context checks = %d, want cancellation while reading a nested dictionary key at check %d", ctx.checks, ctx.cancelAfter)
+		t.Fatalf("context checks = %d, want cancellation during nested dictionary-key scanning at check %d", ctx.checks, ctx.cancelAfter)
 	}
 
 	operations, err := ParseContext(context.Background(), input, Options{})
@@ -533,7 +536,7 @@ func TestParseContextCancelsDuringNestedContentDictionaryAndCanBeRetried(t *test
 	if !ok || len(nested) != 2 {
 		t.Fatalf("retry nested array = %#v, want two elements", dictionary["A"])
 	}
-	if value, ok := dictionary["B"].(syntax.Number); !ok || value != 3 {
-		t.Fatalf("retry dictionary value B = %#v, want 3", dictionary["B"])
+	if value, ok := dictionary[key].(syntax.Number); !ok || value != 3 {
+		t.Fatalf("retry dictionary value for long key = %#v, want 3", dictionary[key])
 	}
 }

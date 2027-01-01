@@ -1,6 +1,6 @@
 ### 1036. Verify cancellation during nested content-dictionary parsing
 
-- The #1035 regression exercises cancellation while recursively building nested arrays, but dictionary operands use a separate key/value traversal path with duplicate-key checks and map insertion. Add a deterministic cancellation case while reading a nested dictionary key after an earlier nested value has been built.
+- The #1035 regression exercises cancellation while recursively building nested arrays, but dictionary operands use a separate key/value traversal path with duplicate-key checks and map insertion. Add a deterministic cancellation case during scanning of a long nested dictionary key after an earlier nested value has been built.
 - Require cancellation to return no partial operations, then retry and verify both dictionary entries and the nested array. This covers the dictionary branch independently of array traversal.
 - Validation: regression committed to `main`; runtime validation pending. Run the focused dictionary-cancellation regression, the `internal/content` package, the full repository tests, and `go vet ./...`.
 
