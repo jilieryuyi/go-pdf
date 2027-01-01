@@ -1772,3 +1772,22 @@ regression for both PNG and TIFF predictors. The log did not run the separate
 focused `-run` command, but the uncached package run provides direct coverage.
 These are user-recorded results; no local Go test or vet command was run.
 
+
+
+## 2027-01-01 — Check cancellation before content-operation growth allocation
+
+A cancellation audit of the content parser found that operation-slice growth
+checked the context before deciding to grow, then allocated and copied a
+replacement backing array before its next context check. The parser permits
+up to 1,048,576 operation records, so cancellation becoming observable in
+that interval could still cause a large transient allocation.
+
+Added a context checkpoint immediately before the replacement allocation,
+while retaining the post-copy checkpoint. Added an allocation-count regression
+that cancels at the pre-allocation checkpoint and asserts zero allocations;
+the existing post-copy cancellation regression now targets the later check
+explicitly.
+
+Fresh user validation is pending for the focused operation-growth tests, the
+uncached content package suite, and `go vet ./...`. No local Go test or vet
+command was run.
