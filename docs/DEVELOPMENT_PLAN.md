@@ -47525,3 +47525,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Keep the just-decoded stage lease under a local cleanup guard until both reader close and the context checkpoint succeed. A panic from a caller-provided Context.Err now releases the untransferred stage lease exactly once.
 - Add deterministic regressions for cancellation taking precedence over a corrupted Flate checksum and for panic-safe lease release at the post-close checkpoint.
 - Runtime validation is pending a fresh user-provided root debug*.log run. The currently committed debug.log validates an older source baseline and does not cover this change. No local Go test or vet result is claimed.
+
+
+### #1122 — Release ASCII filter leases when context callbacks panic
+
+- The ASCIIHex and ASCII85 branches reserved their decoded output before calling context-aware decoders, but the reservation was not protected by a deferred ownership guard. A panic from a caller-provided Context.Err during capacity scanning or decoding bypassed the normal error cleanup and leaked the stage lease.
+- Consolidate both branches through a shared context-aware reserved-buffer helper. The helper releases its reservation on decoder error or panic and transfers ownership only after successful decoding.
+- Add table-driven ASCIIHex and ASCII85 regressions that inject a panic at the first Context.Err checkpoint after reservation and verify exactly-once release and zero remaining decoded-byte usage.
+- Runtime validation is pending fresh user-provided root debug*.log results. No local Go test or vet result is claimed.

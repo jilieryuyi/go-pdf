@@ -1489,3 +1489,27 @@ full uncached suite remain unverified pending fresh user-provided logs. The
 available local shell has Go 1.23.2 while the module requires Go 1.26, and
 network name resolution prevents cloning the repository for a local checkout;
 no test command is claimed as executed.
+
+
+## 2027-01-01 — Release ASCII filter output leases when Context callbacks panic
+
+A follow-up ownership audit found that the ASCIIHex and ASCII85 filter branches
+reserved their output buffers before calling their context-aware decoders, but
+did not scope those reservations with deferred cleanup. A panic from a custom
+`Context.Err` during decoder capacity scanning or decoding therefore bypassed
+the generic returned-error cleanup and leaked the stage lease.
+
+Added `decodeReservedBufferContext` to share the reservation, decode, and
+ownership-transfer sequence. It releases the reservation on ordinary decode
+errors and panics, and transfers the lease only after successful decoding.
+Both ASCII filter branches now use this helper.
+
+Added table-driven ASCIIHex and ASCII85 regressions that arrange for the
+reservation callback to arm a panic at the next context checkpoint, then
+assert that the panic is preserved, the release callback runs exactly once,
+and decoded-byte usage returns to zero.
+
+Validation remains pending. The current root `debug.log` predates the
+Flate-finalization and ASCII lease changes; focused decoder tests, the
+`internal/content` package suite, vet, and the full uncached suite have not
+been run in the current environment.

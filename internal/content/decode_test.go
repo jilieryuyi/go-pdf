@@ -1035,3 +1035,47 @@ func TestDecodeWithBudgetLeaseContextReleasesFlateBufferWhenCloseCheckpointPanic
 		t.Fatalf("decoded-buffer release calls = %d, want exactly 1", releases)
 	}
 }
+
+
+func TestDecodeWithBudgetLeaseContextReleasesASCIIStageLeaseWhenContextPanics(t *testing.T) {
+	ascii85Encoded := make([]byte, ascii85.MaxEncodedLen(3))
+	n := ascii85.Encode(ascii85Encoded, []byte("ABC"))
+	ascii85Encoded = append(ascii85Encoded[:n], '~', '>')
+
+	for _, test := range []struct {
+		name string
+		input []byte
+		filter string
+	}{
+		{name: "ASCIIHex", input: []byte("414243>"), filter: "ASCIIHexDecode"},
+		{name: "ASCII85", input: ascii85Encoded, filter: "ASCII85Decode"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := &panicErrContext{Context: context.Background()}
+			var used int64
+			releases := 0
+			reserve := func(size int64) (func(), error) {
+				used += size
+				ctx.panicAt = ctx.calls + 1
+				return func() {
+					releases++
+					used -= size
+				}, nil
+			}
+			var recovered any
+			func() {
+				defer func() { recovered = recover() }()
+				_, _, _ = DecodeWithBudgetLeaseContext(ctx, test.input, []Filter{{Name: test.filter}}, 64, reserve)
+			}()
+			if recovered != "content Context.Err panic" {
+				t.Fatalf("panic = %v, want injected Context.Err panic", recovered)
+			}
+			if used != 0 {
+				t.Fatalf("decoded-byte usage after %s Context.Err panic = %d, want 0", test.name, used)
+			}
+			if releases != 1 {
+				t.Fatalf("decoded-buffer release calls = %d, want exactly 1", releases)
+			}
+		})
+	}
+}

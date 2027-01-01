@@ -107,15 +107,9 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 				keepStageLease = err == nil
 			}()
 		case "ASCIIHexDecode", "AHx":
-			var reservation int64
-			reservation, err = filterOutputReservationContext(ctx, filter, current, maxOutputBytes)
-			if err == nil { stageRelease, err = reserveDecodedBuffer(reserve, reservation) }
-			if err == nil { decoded, err = decodeASCIIHexContext(ctx, current, maxOutputBytes) }
+			decoded, stageRelease, err = decodeReservedBufferContext(ctx, filter, current, maxOutputBytes, reserve, decodeASCIIHexContext)
 		case "ASCII85Decode", "A85":
-			var reservation int64
-			reservation, err = filterOutputReservationContext(ctx, filter, current, maxOutputBytes)
-			if err == nil { stageRelease, err = reserveDecodedBuffer(reserve, reservation) }
-			if err == nil { decoded, err = decodeASCII85Context(ctx, current, maxOutputBytes) }
+			decoded, stageRelease, err = decodeReservedBufferContext(ctx, filter, current, maxOutputBytes, reserve, decodeASCII85Context)
 		case "RunLengthDecode", "RL":
 			decoded, stageRelease, err = decodeRunLengthWithBudgetContext(ctx, current, maxOutputBytes, reserve)
 		case "LZWDecode", "LZW":
@@ -297,6 +291,31 @@ func reserveDecodedBuffer(reserve func(int64) (func(), error), size int64) (func
 	if err != nil { return nil, err }
 	if release == nil { return nil, fmt.Errorf("decoded buffer reservation returned nil release function") }
 	return release, nil
+}
+
+func decodeReservedBufferContext(ctx context.Context, filter Filter, input []byte, limit int64, reserve func(int64) (func(), error), decode func(context.Context, []byte, int64) ([]byte, error)) ([]byte, func(), error) {
+	reservation, err := filterOutputReservationContext(ctx, filter, input, limit)
+	if err != nil {
+		return nil, nil, err
+	}
+	release, err := reserveDecodedBuffer(reserve, reservation)
+	if err != nil {
+		return nil, nil, err
+	}
+	keepLease := false
+	defer func() {
+		if !keepLease && release != nil {
+			current := release
+			release = nil
+			current()
+		}
+	}()
+	decoded, err := decode(ctx, input, limit)
+	if err != nil {
+		return nil, nil, err
+	}
+	keepLease = true
+	return decoded, release, nil
 }
 
 // decodeRunLengthWithBudget validates the complete packet stream before allocating.
