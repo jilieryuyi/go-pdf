@@ -3482,9 +3482,6 @@ func TestBudgetAcquireTaskReentrantDonePanicTransfersGrantFIFO(t *testing.T) {
 	}
 }
 
-// TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO verifies that a
-// panic from the post-grant Context.Err callback returns the granted slot to
-// the next waiter rather than dropping the FIFO handoff.
 // TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO verifies that a
 // reentrant release from the post-grant Context.Err callback remains balanced
 // when that callback panics, while an already-queued follower owns the other slot.
@@ -3618,6 +3615,9 @@ func TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO(t *testing.T) {
 	}
 }
 
+// TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO verifies that a
+// panic from the post-grant Context.Err callback returns the granted slot to
+// the next waiter rather than dropping the FIFO handoff.
 func TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO(t *testing.T) {
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
 	heldRelease, err := budget.AcquireTask(context.Background())
