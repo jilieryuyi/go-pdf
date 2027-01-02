@@ -178,3 +178,67 @@ func TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower(t *te
 		t.Fatalf("active task slots after follower release = %d, want 0", got)
 	}
 }
+
+
+type panicOnSecondTaskErrContext struct {
+	context.Context
+	checks int
+}
+
+func (c *panicOnSecondTaskErrContext) Err() error {
+	c.checks++
+	if c.checks == 2 {
+		panic("task budget queue-limit Context.Err panic")
+	}
+	return nil
+}
+
+func TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	budget.taskMu.Lock()
+	budget.activeTasks = 1
+	budget.taskWaiters = maxQueuedTasks
+	budget.taskQueue = make([]*taskWaiter, maxQueuedTasks)
+	for i := range budget.taskQueue {
+		budget.taskQueue[i] = &taskWaiter{ready: make(chan struct{})}
+	}
+	budget.taskMu.Unlock()
+
+	ctx := &panicOnSecondTaskErrContext{Context: context.Background()}
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "task budget queue-limit Context.Err panic" {
+				t.Fatalf("AcquireTask panic = %v, want injected queue-limit Context.Err panic", recovered)
+			}
+		}()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+	if ctx.checks != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", ctx.checks)
+	}
+
+	// ActiveTasks must be able to acquire taskMu after the caller Context panics.
+	// Run it separately so a leaked mutex is reported as a bounded test failure.
+	activeResult := make(chan int, 1)
+	go func() {
+		activeResult <- budget.ActiveTasks()
+	}()
+	select {
+	case active := <-activeResult:
+		if active != 1 {
+			t.Fatalf("active task slots after queue-limit panic = %d, want 1", active)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("taskMu remained locked after queue-limit Context.Err panic")
+	}
+
+	budget.taskMu.Lock()
+	waiters := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if waiters != maxQueuedTasks || queueLen != maxQueuedTasks || active != 1 {
+		t.Fatalf("budget state after queue-limit panic = waiters:%d queue:%d active:%d, want waiters:%d queue:%d active:1",
+			waiters, queueLen, active, maxQueuedTasks, maxQueuedTasks)
+	}
+}
