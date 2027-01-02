@@ -3,7 +3,7 @@
 - Re-audited the queued cancellation arm of `Budget.AcquireTask`. It removes an ungranted waiter (or returns a concurrently granted slot) before calling the final caller-provided `Context.Err()`; this ordering should remain safe even if that final callback panics.
 - Added `TestBudgetAcquireTaskCancellationErrPanicRemovesWaiterAndUnblocksFollower`. A closed Done channel deterministically selects cancellation while the sole task slot is held; the second Err checkpoint panics after cleanup. The test checks the original held slot and empty queue remain consistent, then proves a follower can queue, acquire after release, and return active-task accounting to zero.
 - Test-only coverage; no production defect was established. The root `debug.log` records the focused #1275 test passing in ordinary mode (2.689s) and Race mode (6.364s), both with exit code 0. #1275 is verified in both modes.
-- #1270 is now verified in ordinary and Race modes by the root debug.log (focused test: 0.180s ordinary, 1.193s Race). Continue with its focused ordinary and Race tests. No GitHub Actions/CI state was consulted.
+- #1270 is now verified in ordinary and Race modes by the root debug.log (focused test: 0.180s ordinary, 1.193s Race). Next, execute #1271's focused ordinary and Race tests. No GitHub Actions/CI state was consulted.
 
 ### #1274 — Keep caller Context callbacks outside the task queue mutex
 
