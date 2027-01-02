@@ -49180,3 +49180,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Extended the capacity-boundary enqueue compaction regression to inspect the backing array beyond the visible queue and require every unused slot to be nil.
 - This covers the third compaction trigger in addition to grant (#1290) and cancellation (#1289), guarding against stale waiter references on every production call site of the shared compaction helper.
 - Test-only coverage; production code is unchanged. Run gofmt and the focused test in normal and Race modes. No GitHub Actions/CI state was consulted.
+
+
+### #1295 — Cover task-slot ownership cleanup when Context callbacks panic
+
+- Re-read the complete root `debug*.log` set at main `abb19c939b6e99a56925853fb772ef381f9bddbe`. The recursive tree is complete and contains only `debug.log` (887 bytes). It records a fast-forward only through documentation commit `e1323ac`, then exit 0 for `go vet ./...` and `go test ./... -timeout=300s`; every package result is `(cached)`. These logs do not validate the current source tip or any fresh test execution.
+- Audited `AcquireTask` ownership transitions. A queued waiter owns no active slot until `releaseTask` marks it granted; after grant, either the caller receives the idempotent release callback or panic/cancellation cleanup must return the transferred slot. The production code has cleanup handlers for `Context.Done` panic while queued or after grant, and for `Context.Err` panic after immediate admission or after grant.
+- The existing cancellation/grant tests cover channel races and FIFO transfer chains, but did not directly inject panics from these caller-provided Context callbacks. Added four focused regressions: `TestBudgetAcquireTaskDonePanicRemovesQueuedWaiter`, `TestBudgetAcquireTaskDonePanicAfterGrantTransfersSlot`, `TestBudgetAcquireTaskErrPanicAfterGrantReleasesSlot`, and `TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionReleasesSlot`. They assert queue detachment, active-slot accounting, panic propagation, and successful reacquisition after cleanup.
+- No production change was indicated by static review. The four new tests have not yet been executed; no fresh ordinary, Race, Vet, or full-suite validation is claimed for this commit.
+- Focused validation commands:
+  `go test . -run '^(TestBudgetAcquireTaskDonePanicRemovesQueuedWaiter|TestBudgetAcquireTaskDonePanicAfterGrantTransfersSlot|TestBudgetAcquireTaskErrPanicAfterGrantReleasesSlot|TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionReleasesSlot)$' -count=1 -timeout=120s`
+  `go test -race . -run '^(TestBudgetAcquireTaskDonePanicRemovesQueuedWaiter|TestBudgetAcquireTaskDonePanicAfterGrantTransfersSlot|TestBudgetAcquireTaskErrPanicAfterGrantReleasesSlot|TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionReleasesSlot)$' -count=1 -timeout=120s`
+- Next: inspect panic cleanup when a granted waiter is concurrently abandoned through the cancellation branch, then use fresh focused ordinary and Race logs to validate these callback-panic cases before expanding scope.
