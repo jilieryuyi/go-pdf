@@ -325,7 +325,6 @@ func TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheRel
 	}
 }
 
-
 type resolverWaiterDeliveryPanicContext struct {
 	context.Context
 	calls         int
@@ -346,7 +345,6 @@ func (c *resolverWaiterDeliveryPanicContext) Err() error {
 	}
 	return c.Context.Err()
 }
-
 
 func TestObjectResolverPublishedWaiterContextPanicAfterCloseReleasesLeaseAfterProducerCacheReleasePanic(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n7 0 obj null endobj")

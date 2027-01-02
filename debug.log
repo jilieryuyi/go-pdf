@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   bcf84bfa..c7b74b7a  main       -> origin/main
-Updating bcf84bfa..c7b74b7a
+   f00c4d19..ec455add  main       -> origin/main
+Updating f00c4d19..ec455add
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  12 +-
- .../resolver_publication_release_panic_test.go     | 147 +++++++++++++++++++++
- 2 files changed, 155 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |   7 +
+ .../resolver_publication_release_panic_test.go     | 163 +++++++++++++++++++++
+ 2 files changed, 170 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,11 +20,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheReleasePanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.452s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.544s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheReleasePanic$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.640s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.352s
 
 ===== exit 0 =====
