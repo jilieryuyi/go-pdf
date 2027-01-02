@@ -23689,12 +23689,16 @@ func TestParserAllocationOwnerSharesAndReleasesReferences(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			defer func() {
-				if recovered := recover(); recovered != nil {
-					panicResults <- recovered
-				}
+			func() {
+				defer func() {
+					if recovered := recover(); recovered != nil {
+						panicResults <- recovered
+					}
+				}()
+				handle()
 			}()
-			handle()
+			// A panicking final callback must not prevent this handle's
+			// idempotent second invocation from being exercised.
 			handle()
 		}()
 	}
