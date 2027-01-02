@@ -3,7 +3,8 @@
 - Extended the Budget.AcquireTask ownership audit to the race where a queued waiter is granted the only active slot while its caller-provided Context.Done() is still blocked, then cancellation becomes observable before the waiter's select proceeds.
 - Added TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot. Across repeated iterations, it makes both the waiter-ready and cancellation cases ready together, injects a panic at the final Context.Err() checkpoint, and requires the granted slot and waiter queue to return to zero before a follow-up acquisition.
 - This is regression coverage for both possible select outcomes: the cancellation cleanup must return a concurrent grant, and the ready-path panic rollback must release its grant.
-- The test has been added to limits_budget_concurrency_test.go; ordinary and Race execution are pending. No local test execution is claimed. Next, run this focused test in ordinary and Race modes, then execute #1272's focused test in both modes.
+- The root debug.log from commit 9d87a79 records the focused #1276 test passing in ordinary mode (0.269s) and Race mode (1.900s), both exit 0. The same run also executed and passed #1272 in both modes. The broader root-package test passed in 10.799s. These results are user-supplied log evidence; no local test execution is claimed.
+- Next, continue auditing queued task ownership and Context callback panic boundaries; #1273–#1275 have prior focused ordinary/Race evidence recorded below.
 
 ### #1275 — Settle task waiter ownership before cancellation Context.Err panic
 
@@ -32,7 +33,7 @@
 
 - Audited the public document-scoped Budget.AcquireTask admission path while continuing the resource-lifetime review. Unlike the source-read budget, its immediate-grant post-admission Context.Err call was not protected against caller code panicking after activeTasks had already been incremented.
 - Updated the immediate task-slot path to release the acquired slot before re-panicking, preserving the original panic. Added TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics; it injects the panic at the second Err checkpoint, asserts ActiveTasks() returns to zero, then proves a subsequent task can acquire and release the slot.
-- #1271 is verified in ordinary mode (0.146s) and Race mode (1.147s), both exit 0. #1272 has not yet been executed; run its focused test in ordinary and Race modes.
+- #1271 is verified in ordinary mode (0.146s) and Race mode (1.147s), both exit 0. The root debug.log from commit 9d87a79 records TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics passing in the combined focused run with #1276: ordinary mode 0.269s and Race mode 1.900s, both exit 0.
 - No GitHub Actions/CI state was consulted.
 
 ### #1271 — Unblock later budget waiters when canceled waiter final Context.Err panics
