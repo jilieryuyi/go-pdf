@@ -49715,3 +49715,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test -race ./internal/syntax -run '^TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader$' -count=10 -timeout=120s`
 - Validation status: the new regression is committed to `main`; fresh ordinary and Race results are pending.
 - Next: inspect shared header parsing's parser-option dependencies and confirm the resolver's options are immutable for the lifetime of active decoded-call leases; avoid introducing a cache key for values that cannot vary through supported public APIs.
+
+
+### #1339 — 验证共享 Object Stream Header 的解析配置稳定性
+
+- 检查了 Header 缓存的全部生产调用链：`ObjectResolver` 构造时复制 `ResolverOptions`，配置保存在 resolver 私有字段中；Header 建立和成员解析均通过 `objectStreamOptions()` 读取同一组配置。
+- `ParserOptions` 与其嵌套的 `LexerOptions` 当前均只包含标量字段；Header 解析实际只使用 `Lexer.MaxTokenBytes`，并将其限制在 128 字节以内。没有可由生产调用者在同一 decoded-call 生命周期内改变的配置，也没有发现需要扩展 Header 缓存键的选项差异。
+- 本轮根目录完整 `debug*.log` 集合只有 `debug.log`。日志对应 checkout `e6ec532623d79913d2c3e835673b305731b7929a`：`go test ./... -timeout=300s` 退出 0，其中 `internal/syntax` 新鲜运行 17.988s、其余包为缓存；`TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader` 普通模式 `-count=20` 与 Race 模式 `-count=10` 均通过。最新 `c62dfc5` 仅更新了该测试日志，没有改变被测源码。
+- 结论：本轮配置稳定性审计未发现生产缺陷，不增加无依据的缓存键或防御性复制。
+- 下一步：继续审计 decoded object-stream 缓存中 `Stream.Dictionary`、`Stream.Data` 及嵌套元数据的只读所有权边界，重点检查 resolver 缓存对象、解码消费者和外部回调之间是否存在可变别名。
