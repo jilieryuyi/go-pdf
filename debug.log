@@ -6,36 +6,49 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   cdcf4468..09859c16  main       -> origin/main
-Updating cdcf4468..09859c16
+   f87139d8..f6f16a14  main       -> origin/main
+Updating f87139d8..f6f16a14
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 12 +++++++++++-
- document_pdf_test.go     | 45 +++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 56 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |  10 ++++
+ internal/syntax/xref_file_test.go | 104 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 114 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+internal\syntax\xref_file_test.go:2488:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.263s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+internal\syntax\xref_file_test.go:2488:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFUsesRootFromNewestIncrementalRevision$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.131s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+internal\syntax\xref_file_test.go:2488:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFUsesRootFromNewestIncrementalRevision$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.574s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+internal\syntax\xref_file_test.go:2488:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
