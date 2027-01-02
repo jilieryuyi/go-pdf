@@ -2,7 +2,7 @@
 
 - Audited the post-grant `Context.Err()` callback as a caller-controlled reentrancy point. Existing tests separately cover reentrant Err release and Err-panic FIFO cleanup, but not the combined transition where the callback releases another held slot (granting a queued follower) and then panics.
 - Added `TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO` with two occupied slots, a queued head and FIFO follower. The head's post-grant Err callback reentrantly releases the second slot, granting the follower, then panics. Panic cleanup must return only the head's slot; it must not revoke or double-release the follower's independent grant. The test checks the follower retains one slot and all accounting returns to zero.
-- Test-only regression; static inspection did not establish a production defect. This test has not been run in this execution environment.
+- The supplied `debug.log` shows the first ordinary and Race runs both failed at the pre-panic state assertion: `active=2 waiters=1`, while the test incorrectly expected `2/0`. Releasing the first held slot grants the head waiter and decrements the queue count from two to one; the FIFO follower correctly remains queued until the callback reentrantly releases the second held slot. Corrected the test expectation to `2/1`; this is a test assertion fix, not a production-code defect. The corrected regression still requires fresh ordinary and Race runs.
 - Focused validation:
   `go test . -run '^TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO$' -count=25 -timeout=120s`
   `go test -race . -run '^TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO$' -count=25 -timeout=120s`

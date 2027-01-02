@@ -3569,9 +3569,9 @@ func TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO(t *testing.T) {
 	active := budget.activeTasks
 	queued := budget.taskWaiters
 	budget.taskMu.Unlock()
-	if active != 2 || queued != 0 {
+	if active != 2 || queued != 1 {
 		close(allowPanic)
-		t.Fatalf("state before Err panic: active=%d waiters=%d, want 2/0", active, queued)
+		t.Fatalf("state before Err panic: active=%d waiters=%d, want 2/1", active, queued)
 	}
 	close(allowPanic)
 
