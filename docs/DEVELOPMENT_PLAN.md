@@ -48605,3 +48605,9 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Changed the cleanup call sites to invoke `recover()` directly inside each deferred closure and pass the recovered value into the shared release helper. The helper now attempts the resource release while suppressing a secondary cleanup panic, then re-panics the original value. This applies to source-read leases, cached caller leases, compressed-container leases, and decoded-payload leases.
 - Existing regressions directly cover both reported failures: nested stream-length ReaderAt panic with panicking outer/inner parent read-release callbacks, and decoded-payload panic with panicking parser-allocation release callbacks. No test execution is claimed for this correction.
 - Next: run the two exact regressions in normal and Race modes, then the full `internal/syntax` package and Race suite. If those pass, continue the outer producer/cache-publication and object-stream header lease audit. No GitHub Actions/CI state was consulted.
+
+
+### #1225 follow-up — Apply direct recovery at the indirect stream-length parse site
+
+- A post-commit call-site audit found one second source-read cleanup defer in `resolveStreamLengthContext` that still used the old helper signature. Updated it to recover directly in its deferred closure, matching the main object parser and all other release paths.
+- This is a compile-correctness follow-up to #1225. No test execution is claimed.

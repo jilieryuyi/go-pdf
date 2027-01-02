@@ -1347,7 +1347,7 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		var object IndirectObject
 		var parseErr error
 		func() {
-			defer releaseReadPreservingPanic(releaseRead)
+			defer func() { releaseReadPreservingPanic(recover(), releaseRead) }()
 			object, parseErr = ParseIndirectObjectPrefixContext(ctx, data[:n], r.opts.Parser)
 		}()
 		// Parsing can fail with a structural diagnostic at the same time that
