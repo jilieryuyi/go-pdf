@@ -6,43 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   cfebd0a8..ed781b8a  main       -> origin/main
-Updating cfebd0a8..ed781b8a
+   b9342b43..b79c7ed4  main       -> origin/main
+Updating b9342b43..b79c7ed4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  |  9 +++++++
- internal/syntax/parser_allocation.go      | 31 ++++++++++++++++++++---
- internal/syntax/parser_allocation_test.go | 42 +++++++++++++++++++++++++++++++
- 3 files changed, 78 insertions(+), 4 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationTemporaryReleaseDefersPanicUntilLeaseCleanup$' -count=1 -v -timeout=60s =====
-=== RUN   TestParserAllocationTemporaryReleaseDefersPanicUntilLeaseCleanup
---- PASS: TestParserAllocationTemporaryReleaseDefersPanicUntilLeaseCleanup (0.00s)
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.259s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases$' -count=1 -v -timeout=60s =====
-=== RUN   TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases
---- PASS: TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases (0.00s)
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.314s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.131s
+ docs/DEVELOPMENT_PLAN.md                  |  9 +++++++++
+ internal/syntax/parser_allocation.go      |  7 ++++++-
+ internal/syntax/parser_allocation_test.go | 32 +++++++++++++++++++++++++++++++
+ 3 files changed, 47 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.856s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.418s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.914s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.994s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationTemporaryAdmissionReleaseRacePreservesReleasePanic$' -count=1 -v -timeout=60s =====
+=== RUN   TestParserAllocationTemporaryAdmissionReleaseRacePreservesReleasePanic
+--- PASS: TestParserAllocationTemporaryAdmissionReleaseRacePreservesReleasePanic (0.00s)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.238s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.304s
 
 ===== exit 0 =====
