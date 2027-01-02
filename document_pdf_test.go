@@ -185,10 +185,11 @@ func TestOpenPDFUsesRootFromNewestIncrementalRevision(t *testing.T) {
 	}
 }
 
-func appendHybridOpenTestRevision(data []byte, previousXRefOffset uint64) ([]byte, uint64) {
+func appendHybridOpenTestRevision(data []byte, previousXRefOffset uint64, rootReference string) ([]byte, uint64) {
 	classicXRefOffset := len(data)
 	placeholderTrailer := fmt.Sprintf(
-		"trailer\n<< /Size 5 /Root 1 0 R /Prev %d /XRefStm %010d >>\n",
+		"trailer\n<< /Size 5 /Root %s /Prev %d /XRefStm %010d >>\n",
+		rootReference,
 		previousXRefOffset,
 		0,
 	)
@@ -236,7 +237,7 @@ func TestOpenPDFUsesNewestRootAcrossHybridIncrementalRevision(t *testing.T) {
 		t.Fatalf("parse original startxref: %v", err)
 	}
 
-	data, hybridXRefOffset := appendHybridOpenTestRevision(data, originalXRefOffset)
+	data, hybridXRefOffset := appendHybridOpenTestRevision(data, originalXRefOffset, "98 0 R")
 	newCatalogOffset := len(data)
 	data = append(data, []byte("5 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")...)
 	newestXRefOffset := len(data)
@@ -277,7 +278,7 @@ func TestOpenPDFRejectsEncryptionInheritedAcrossHybridIncrementalRevision(t *tes
 		t.Fatalf("parse original startxref: %v", err)
 	}
 
-	data, hybridXRefOffset := appendHybridOpenTestRevision(data, originalXRefOffset)
+	data, hybridXRefOffset := appendHybridOpenTestRevision(data, originalXRefOffset, "1 0 R")
 	newestXRefOffset := len(data)
 	data = append(data, []byte(fmt.Sprintf(
 		"xref\n0 1\n0000000000 65535 f \ntrailer\n<< /Size 5 /Prev %d >>\nstartxref\n%d\n%%%%EOF\n",
