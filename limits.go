@@ -148,8 +148,10 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 		}
 		b.taskMu.Unlock()
 
-		select {
-		case <-ctx.Done():
+		// Caller-provided Context methods may panic after the waiter has
+		// become visible. Roll back either its queued position or a grant
+		// racing with that callback before propagating the panic.
+		cleanupWaiter := func() {
 			b.taskMu.Lock()
 			granted := waiter.granted
 			if !granted {
@@ -159,10 +161,37 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 			if granted {
 				b.releaseTask()
 			}
+		}
+		var done <-chan struct{}
+		func() {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					cleanupWaiter()
+					panic(recovered)
+				}
+			}()
+			done = ctx.Done()
+		}()
+
+		select {
+		case <-done:
+			cleanupWaiter()
 			return nil, ctx.Err()
 		case <-waiter.ready:
-			if err := ctx.Err(); err != nil {
-				b.releaseTask()
+			err := func() (err error) {
+				defer func() {
+					if recovered := recover(); recovered != nil {
+						b.releaseTask()
+						panic(recovered)
+					}
+				}()
+				if err := ctx.Err(); err != nil {
+					b.releaseTask()
+					return err
+				}
+				return nil
+			}()
+			if err != nil {
 				return nil, err
 			}
 			return taskReleaseFunc(b.releaseTask), nil
