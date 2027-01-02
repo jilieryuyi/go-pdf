@@ -129,3 +129,69 @@ func TestParseStreamLengthRejectsFloat64IntBoundaryBeforeConversion(t *testing.T
 		t.Fatal("expected oversized stream length to be rejected before int conversion")
 	}
 }
+
+
+func TestParsedStreamOwnershipSeparatesMetadataFromSourceWindow(t *testing.T) {
+	source := []byte("1 0 obj\n<< /Length 4 /Filter /FlateDecode >>\nstream\nDATA\nendstream\nendobj")
+	got, err := ParseIndirectObject(source, ParserOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, ok := got.Value.(Stream)
+	if !ok {
+		t.Fatalf("value type = %T", got.Value)
+	}
+
+	filterOffset := bytes.Index(source, []byte("FlateDecode"))
+	lengthOffset := bytes.Index(source, []byte("4"))
+	payloadOffset := bytes.Index(source, []byte("DATA"))
+	if filterOffset < 0 || lengthOffset < 0 || payloadOffset < 0 {
+		t.Fatal("test source is missing an expected token")
+	}
+
+	// Parsed stream data intentionally aliases the caller's input, but decoded
+	// dictionary values and retained token spellings must own their bytes.
+	source[filterOffset] = 'X'
+	source[lengthOffset] = '9'
+	source[payloadOffset] = 'X'
+
+	filter, ok := stream.Dictionary["Filter"].(Name)
+	if !ok || string(filter) != "FlateDecode" {
+		t.Fatalf("Filter = %q (%T), want detached /FlateDecode name", filter, stream.Dictionary["Filter"])
+	}
+	if token := stream.IntegerTokens["Length"]; string(token.Raw) != "4" {
+		t.Fatalf("Length token raw = %q, want detached 4", token.Raw)
+	}
+	if string(stream.Data) != "XATA" {
+		t.Fatalf("stream data = %q, want source-alias observation XATA", stream.Data)
+	}
+}
+
+func TestObjectResolverStreamDataDoesNotAliasSourceBuffer(t *testing.T) {
+	source := []byte("1 0 obj\n<< /Length 4 >>\nstream\nDATA\nendstream\nendobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(source), int64(len(source)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			1: {Kind: XRefInUse, Offset: 0},
+		},
+	}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, ok := got.Value.(Stream)
+	if !ok {
+		t.Fatalf("value type = %T", got.Value)
+	}
+	payloadOffset := bytes.Index(source, []byte("DATA"))
+	if payloadOffset < 0 {
+		t.Fatal("test source is missing stream payload")
+	}
+	source[payloadOffset] = 'X'
+	if string(stream.Data) != "DATA" {
+		t.Fatalf("resolved stream data changed with source buffer: %q", stream.Data)
+	}
+}
