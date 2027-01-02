@@ -2794,3 +2794,82 @@ func TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter(t *testi
 	}
 	release()
 }
+
+
+func TestBudgetAcquireTaskContextCallbacksCanReenterBudget(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	errCalls := 0
+	doneCalls := 0
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done: func() <-chan struct{} {
+			doneCalls++
+			if got := budget.ActiveTasks(); got != 1 {
+				t.Errorf("active tasks from Context.Done = %d, want 1", got)
+			}
+			return nil
+		},
+		err: func() error {
+			errCalls++
+			if got := budget.ActiveTasks(); got != 1 {
+				t.Errorf("active tasks from Context.Err call %d = %d, want 1", errCalls, got)
+			}
+			return nil
+		},
+	}
+
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	result := make(chan acquireResult, 1)
+	go func() {
+		release, err := budget.AcquireTask(ctx)
+		result <- acquireResult{release: release, err: err}
+	}()
+
+	deadline := time.After(time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		budget.taskMu.Unlock()
+		if queued == 1 {
+			break
+		}
+		select {
+		case <-deadline:
+			heldRelease()
+			t.Fatal("Context callbacks did not complete and enqueue the waiter")
+		case <-time.After(time.Millisecond):
+		}
+	}
+	if doneCalls != 1 || errCalls != 1 {
+		heldRelease()
+		t.Fatalf("callback calls before grant: Done=%d Err=%d, want 1/1", doneCalls, errCalls)
+	}
+
+	heldRelease()
+	select {
+	case got := <-result:
+		if got.err != nil {
+			t.Fatalf("AcquireTask with reentrant Context callbacks: %v", got.err)
+		}
+		if got.release == nil {
+			t.Fatal("AcquireTask returned a nil release function")
+		}
+		got.release()
+	case <-time.After(time.Second):
+		t.Fatal("AcquireTask did not finish after the reentrant callbacks and slot grant")
+	}
+	if doneCalls != 1 || errCalls != 2 {
+		t.Fatalf("callback calls after grant: Done=%d Err=%d, want 1/2", doneCalls, errCalls)
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after release = %d, want 0", got)
+	}
+}
