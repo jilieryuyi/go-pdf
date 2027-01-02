@@ -1,3 +1,9 @@
+### #1277 — Release a granted task slot when Context.Done panics after admission
+
+- Cover the distinct rollback branch where a queued task waiter is granted its slot while the caller-provided Context.Done() callback is blocked, and that callback then panics instead of returning a channel.
+- Added TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot. It verifies the panic is preserved, the concurrently granted active slot is returned, queue accounting is empty, and a follow-up acquisition succeeds. The test repeats the interleaving to exercise scheduling variation.
+- Ordinary and Race execution are pending; no local test execution is claimed. Run this focused test together with #1273 and #1276 in ordinary and Race modes.
+
 ### #1276 — Release a granted task slot when cancellation and final Context.Err panic race
 
 - Extended the Budget.AcquireTask ownership audit to the race where a queued waiter is granted the only active slot while its caller-provided Context.Done() is still blocked, then cancellation becomes observable before the waiter's select proceeds.
