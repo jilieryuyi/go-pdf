@@ -1,3 +1,11 @@
+### #1239 — Settle compressed-member leases after parser admission failure
+
+- Read the complete root `debug*.log` set at main `195126a34ccfbe92823e69f6914292abdfae5135`: only `debug.log` (1,014 bytes) exists. It confirms `TestObjectResolverCompressedMemberCallerLeaseSurvivesClose`, the uncached `internal/syntax` package, and its Race run all passed after pulling source commit `16dd33d9`. The current tip `195126a3` changes only the log; it does not alter tested source.
+- Continued the #1238 ownership audit after header publication. Existing compressed-stage tests covered decode/header/member parse errors and late cancellation precedence, but did not force parser-allocation admission itself to return a partial reservation together with an error while canceling the member context. That boundary must settle the partial parser reservation, decoded payload lease, and header-index budget independently.
+- Added `TestObjectResolverCompressedMemberAdmissionFailureCancellationReleasesObjectStreamLeases`. It seeds a valid object-stream container, lets decode and header indexing complete, then has the member parser admission callback cancel the context and return both a release callback and an admission error. The test requires cancellation precedence, one partial-reservation release, no caller lease/object publication, and zero decoded/header budgets, waiters, or decoded-call entries.
+- The regression and this plan entry are committed directly to main. This new test has not been executed in this session; validate it with the focused command, then the syntax package and Race run. No GitHub Actions/CI information was consulted.
+- Next: inspect parser admission panic after object-stream header publication, especially whether the member parser's panic and deferred decoded/container lease releases preserve the primary panic while settling all reservations exactly once.
+
 ### #1238 — Preserve compressed-member caller lease across Close
 
 - Re-enumerated the complete root `debug*.log` set at main `32a9273350a5bf838987a928a4c917ad0c990b63`; only `debug.log` (1,024 bytes) exists. It confirms the #1237 focused regression, the uncached `internal/syntax` package, and its Race run passed for source commit `78c9664`. The current main tip is a log-only commit after that source revision; these runs do not validate this new test.
