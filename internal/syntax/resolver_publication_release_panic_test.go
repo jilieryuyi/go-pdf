@@ -33,6 +33,7 @@ func TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic(t *
 	}
 	var admittedUnits atomic.Int64
 	var releasedUnits atomic.Int64
+	var cacheReservationCount atomic.Int32
 	var cacheReleaseCalls atomic.Int32
 	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		7: {Kind: XRefInUse, Offset: 0},
