@@ -22858,7 +22858,7 @@ func TestObjectResolverCacheOwnerLeaseSurvivesEvictionAndClose(t *testing.T) {
 
 func TestObjectResolverStreamDataCopyFailurePrefersLateCancellation(t *testing.T) {
 	const payload = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&"
-	data := []byte(fmt.Sprintf("7 0 obj << /Length %d >> stream\\n%s\\nendstream endobj", len(payload), payload))
+	data := []byte(fmt.Sprintf("7 0 obj << /Length %d >> stream\n%s\nendstream endobj", len(payload), payload))
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -22894,7 +22894,7 @@ func TestObjectResolverStreamDataCopyFailurePrefersLateCancellation(t *testing.T
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("ResolveContext error = %v, want context.Canceled", err)
 	}
-	if object != (IndirectObject{}) {
+	if object.ObjectNumber != 0 || object.Generation != 0 || object.Value != nil || object.Offset != 0 || object.End != 0 {
 		t.Fatalf("ResolveContext returned partial object %#v after cancellation", object)
 	}
 	if !sawCopyAdmission {

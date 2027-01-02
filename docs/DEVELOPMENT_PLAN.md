@@ -1,3 +1,9 @@
+### #1233 — Correct Stream.Data cancellation regression fixture
+
+- Corrected the #1232 regression's PDF fixture to contain actual stream line breaks rather than literal backslash-n bytes. Replaced a whole-struct equality check with explicit zero-result field checks so the assertion remains valid for the non-comparable token/slice fields in `IndirectObject`.
+- Also updated the #1231 plan entry to record the subsequent user log's successful focused Resolver, syntax-package, and Race validation for commit `390207fe`.
+- The #1232 regression still needs a fresh user run. No local Go tests were run; no GitHub Actions/CI information was consulted.
+
 ### #1232 — Regress cancellation precedence on Stream.Data copy admission failure
 
 - The latest root `debug*.log` set contains only `debug.log`. It confirms the focused Resolver Stream/Context tests, uncached `internal/syntax` package, and Race package pass for #1231 commit `390207fe`; the current tip `8cb6751` only adds the test log.
@@ -10,7 +16,7 @@
 - Latest main before this change: `631ea53f9bec4e4ce9d9543e61bce0e81a60ad80`. The complete root `debug*.log` set contains only `debug.log`; it confirms the #1230 focused regression, all `TestParserAllocation` tests, the complete `internal/syntax` package, and its Race run pass for parent commit `1499f69`. The current main tip adds that log and is not itself covered by those Go test runs.
 - Continued auditing Resolver's source-window-to-parser-lease handoff. The ordinary parser diagnostic path checks `ctx.Err()` before returning `parseErr`, but the separate Stream.Data detachment path returned `cloneErr` immediately. If cancellation became observable while detachment failed (for example, parser-allocation admission rejection), that diagnostic could mask cancellation.
 - Added the same cancellation checkpoint before returning the detachment error. The active parser lease remains under `readObject`'s deferred cleanup, so either cancellation or the detachment diagnostic still settles the lease.
-- Validation for this change has not yet been run in this session. Require the focused Resolver stream/cancellation coverage and the complete `internal/syntax` package, followed by Race.
+- The next root `debug.log` confirms the focused Resolver Stream/Context tests, the uncached `internal/syntax` package, and its Race run all pass for commit `390207fe`. This validates the production fix; the separate admission-failure precedence regression is added in #1232 and awaits its own run.
 - Next: add a deterministic regression that forces cancellation to race specifically with Stream.Data detachment admission failure, then continue the Resolver resource-handoff audit. No GitHub Actions/CI information was consulted.
 
 ### #1230 — Preserve partial-admission rollback panic precedence
