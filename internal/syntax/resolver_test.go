@@ -23461,3 +23461,53 @@ func TestObjectResolverLeasedPublicationContextPanicReleasesProducerAndWaiterCla
 		t.Fatalf("releases after Close: parser admitted=%d released=%d, cache releases=%d", admitted, parserReleased, cacheReleases)
 	}
 }
+
+
+// TestObjectResolverIndirectStreamLengthUsesParserAllocationLease verifies
+// that the nested scalar parse participates in the caller's PAU lifetime.
+func TestObjectResolverIndirectStreamLengthUsesParserAllocationLease(t *testing.T) {
+	data := []byte("8 0 obj 4 endobj")
+	offset := bytes.Index(data, []byte("8 0 obj"))
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			8: {Kind: XRefInUse, Offset: uint64(offset), Generation: 0},
+		},
+	}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lease := newParserAllocationLease(resolverParserAllocationAdmission(resolver.opts.ReserveParserAllocationUnits))
+	got, err := resolver.resolveStreamLengthWithLeaseContext(
+		context.Background(),
+		Reference{ObjectNumber: 8, Generation: 0},
+		lease,
+	)
+	if err != nil {
+		lease.Release()
+		t.Fatalf("resolve indirect stream length: %v", err)
+	}
+	if got != 4 {
+		lease.Release()
+		t.Fatalf("resolved length = %v, want 4", got)
+	}
+	if admitted == 0 {
+		lease.Release()
+		t.Fatal("nested stream-length parser did not reserve parser allocation units")
+	}
+	if released >= admitted {
+		lease.Release()
+		t.Fatalf("nested parser reservations were not retained by the caller lease: admitted=%d released=%d", admitted, released)
+	}
+
+	lease.Release()
+	if released != admitted {
+		t.Fatalf("parser allocation reservations after lease release: admitted=%d released=%d", admitted, released)
+	}
+}

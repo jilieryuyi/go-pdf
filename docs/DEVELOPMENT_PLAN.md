@@ -1,3 +1,14 @@
+### #1226 — Include indirect stream-length parsing in the resolver PAU lease
+
+- Current remote main at the start of this change: `3a2206fbb175252afed242cf2433d09d5ba146db`.
+- Audited the indirect `/Length` resolution path. The outer indirect-object parser used a resolver-owned parser-allocation lease, but its nested scalar read called `ParseIndirectObjectPrefixContext` without that lease. The nested parser's token buffers and object-node charges therefore bypassed the outer transient PAU admission.
+- Added `resolveStreamLengthWithLeaseContext`; resolver-owned object parsing now passes its active parser lease into the nested `/Length` parse. The existing `resolveStreamLengthContext` entry point remains compatible and delegates with no caller lease.
+- The nested ReaderAt read-window lease remains independently scoped. Nested parser allocations now share the outer object parser lease, so they remain charged through cache publication or uncached ownership handoff and are released with that owner.
+- Added `TestObjectResolverIndirectStreamLengthUsesParserAllocationLease` to verify admission occurs before nested parsing, reservations remain live after scalar resolution, and all units are released exactly once when the caller lease ends.
+- Local execution was not possible in this session: the Bash container has no checked-out repository, and `git clone` could not resolve `github.com`. No Go test, Race, or vet result is claimed. The supplied `debug.log` is historical evidence from an earlier main revision and does not validate this change.
+- Required validation: `go test ./internal/syntax -run '^TestObjectResolverIndirectStreamLengthUsesParserAllocationLease$' -count=1`; then `go test ./internal/syntax -run 'TestObjectResolver.*StreamLength' -count=1`; then the full `internal/syntax` package. Repeat the focused and package runs with `-race` if the normal runs pass.
+- Next: audit parser PAU propagation through any other nested Resolver-owned parse callbacks and verify transient-to-cache ownership remains intact when nested allocation admission rejects or panics. No GitHub Actions/CI information was consulted.
+
 ### #1221 — Fix parser allocation admission cleanup when Context.Err panics
 
 - Re-enumerated the complete, non-truncated repository tree at main `c22b3ed071b68fb541fcc4d14e1a4a4068064d0b`. The only root `debug*.log` match is `debug.log` (1,843 bytes); no numbered shards or other matching files exist.

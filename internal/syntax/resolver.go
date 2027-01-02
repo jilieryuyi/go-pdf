@@ -1173,7 +1173,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			defer func() { releaseReadPreservingPanic(recover(), releaseRead) }()
 			activeLease = newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
 			object, parseErr = parseIndirectObjectWithAllocationLeaseContext(ctx, data, r.opts.Parser, false, func(ref Reference) (Number, error) {
-				return r.resolveStreamLengthContext(ctx, ref)
+				return r.resolveStreamLengthWithLeaseContext(ctx, ref, activeLease)
 			}, activeLease)
 			if parseErr != nil {
 				return
@@ -1290,6 +1290,14 @@ func (r *ObjectResolver) resolveStreamLength(ref Reference) (Number, error) {
 }
 
 func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Reference) (Number, error) {
+	return r.resolveStreamLengthWithLeaseContext(ctx, ref, nil)
+}
+
+// resolveStreamLengthWithLeaseContext parses the referenced scalar with the
+// caller's transient parser-allocation lease. The nested read window remains
+// independently budgeted; its parser-owned objects and token buffers share the
+// outer object's PAU lifetime and cannot escape that lifetime.
+func (r *ObjectResolver) resolveStreamLengthWithLeaseContext(ctx context.Context, ref Reference, lease *parserAllocationLease) (Number, error) {
 	if ctx == nil {
 		return 0, fmt.Errorf("nil context")
 	}
@@ -1348,7 +1356,7 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		var parseErr error
 		func() {
 			defer func() { releaseReadPreservingPanic(recover(), releaseRead) }()
-			object, parseErr = ParseIndirectObjectPrefixContext(ctx, data[:n], r.opts.Parser)
+			object, parseErr = parseIndirectObjectWithAllocationLeaseContext(ctx, data[:n], r.opts.Parser, false, nil, lease)
 		}()
 		// Parsing can fail with a structural diagnostic at the same time that
 		// the caller is canceled. Treat the parser's result as unpublished
