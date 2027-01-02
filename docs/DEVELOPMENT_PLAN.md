@@ -48742,3 +48742,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 
 - A post-commit call-site audit found one second source-read cleanup defer in `resolveStreamLengthContext` that still used the old helper signature. Updated it to recover directly in its deferred closure, matching the main object parser and all other release paths.
 - This is a compile-correctness follow-up to #1225. No test execution is claimed.
+
+### #1242 — Repair compressed-member panic test build and verify aggregated cache release panics
+
+- Enumerated the complete, non-truncated repository tree at main after #1241. The only root `debug*.log` match is `debug.log` (1,643 bytes); no numbered shards or other matching files exist.
+- The supplied log shows the #1241 focused test, the full `internal/syntax` package, and its Race run all failed at compile time because `resolver_compressed_container_lease_test.go` called `context.Background()` without importing `context`. This is a test-source build error; the log does not establish a production runtime failure.
+- Added the missing `context` import so the #1241 nested-panic regression can compile.
+- Audited `runCacheReservationReleases`, `cacheObjectLocked`, and `Close`. The aggregator catches each callback panic, continues through the complete detached release batch, then re-panics the first panic. Cache eviction detaches owner and external cache reservations under the resolver mutex and invokes the release batch after unlocking. `Close` marks the resolver closed and detaches the entire cache before callbacks; repeated or reentrant Close therefore cannot detach the same leases again.
+- Existing tests already cover multiple panicking external cache callbacks during Close, multi-entry eviction where a release panics, concurrent eviction/Close, replacement-entry release, callback re-entry, and repeated Close. Added `TestObjectResolverCloseAggregatesParserAndCacheReleasePanicsAcrossEntries` to cover the remaining combined case: two cache entries each have a parser-owner callback and an external cache callback, all four callbacks panic, the first panic is preserved, every callback is attempted in deterministic detach order, cache accounting is cleared, and repeated Close does not retry callbacks.
+- No production change was justified by this audit. The source changes are committed directly to `main`; the new tests have not yet been executed. Run the two focused panic regressions, then the syntax package and Race suite.
+- Next: inspect parser-allocation owner handoff under simultaneous cache eviction and outstanding caller leases, concentrating on final-reference release ordering when the external cache-byte callback panics. No GitHub Actions/CI state was consulted.
