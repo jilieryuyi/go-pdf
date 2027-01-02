@@ -1,3 +1,10 @@
+### #1281 — Preserve an already-queued follower when cancellation Context.Err panics
+
+- Cover the cancellation branch where the head waiter is still ungranted, but a FIFO follower is already queued behind it.
+- Added TestBudgetAcquireTaskCancellationErrPanicPreservesQueuedFollower. It gates the head waiter's Done callback, queues a follower, makes cancellation ready while the original slot remains held, then injects a panic from the final Context.Err checkpoint. The canceled head must be removed while the follower remains queued and receives the slot when the original holder releases it.
+- The test repeats the deterministic interleaving 64 times and checks panic preservation, exact remaining waiter count, follower ownership, and zero final accounting.
+- Test-only regression; ordinary and Race execution are pending.
+
 ### #1280 — Transfer a granted task slot after cancellation Context.Err panics
 
 - Combine #1276's final cancellation-checkpoint panic with #1279's queued FIFO follower.
