@@ -6,21 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b93e1090..ab6859b7  main       -> origin/main
-Updating b93e1090..ab6859b7
+   85d6959a..d9b615cd  main       -> origin/main
+Updating 85d6959a..d9b615cd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  9 ++-
- .../source_read_budget_done_panic_race_test.go     | 85 ++++++++++++++++++++++
- 2 files changed, 93 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |  7 +++++++
+ limits.go                         | 16 +++++++++++++--
+ limits_budget_concurrency_test.go | 43 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 64 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.459s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf	2.587s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.272s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf	2.407s
 
 ===== exit 0 =====
