@@ -106,7 +106,7 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 
 
 func TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases(t *testing.T) {
-	data := []byte("10 0 obj\\n<< /Type /ObjStm /N 1 /First 4 /Length 8 >>\\nstream\\n5 0 /Foo\\nendstream\\nendobj")
+	data := []byte("10 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Length 8 >>\nstream\n5 0 /Foo\nendstream\nendobj")
 	var mu sync.Mutex
 	var admitted, released uint64
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{

@@ -2090,6 +2090,18 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	var activeLease *parserAllocationLease
 	transferred := false
 	defer func() {
+		if recovered := recover(); recovered != nil {
+			// A later resource-release panic can interrupt the return after
+			// transferred is set but before the caller receives activeLease.
+			// Settle that lease too, without replacing the original panic.
+			if activeLease != nil {
+				func() {
+					defer func() { _ = recover() }()
+					activeLease.Release()
+				}()
+			}
+			panic(recovered)
+		}
 		if activeLease != nil && !transferred {
 			activeLease.Release()
 		}
