@@ -49242,8 +49242,18 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - The latest user-provided root log contains one file, `debug.log` (1,393 bytes), and confirms the #1297 `Context.Err` reentrant-release test passes in ordinary and Race modes. It also records `go vet ./...` and `go test ./... -timeout=300s` passing at source checkout `b2823f19`; it does not validate later source changes.
 - Audited the post-grant `Context.Err` path: a callback may release a different held slot (granting the next FIFO waiter) and then return a cancellation error, causing the current waiter to return its own granted slot as well. Existing tests covered the reentrant release with a nil callback result and cancellation cleanup separately, but not this combined ownership transition.
 - Added `TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO`. It queues three waiters behind two held slots; the first waiter's second `Err` callback releases the other held slot and returns `context.Canceled`. The test captures the second and third waiter identities before releasing the first held slot. Inside the first waiter's callback it asserts waiter two alone has been granted and waiter three remains at the queue head; after the callback returns `context.Canceled`, it asserts waiter three is also granted. It then verifies both successful waiters release cleanly, the first waiter receives no release function, and the active count and queue return to zero.
-- Test-only change; static review has not identified a production defect. The new test has not yet been executed or validated in ordinary/Race mode.
+- Test-only change; static review has not identified a production defect. The user-provided full `go test ./... -timeout=300s` run at checkout `5cff1001` passed and included this regression in ordinary mode. The focused Race run is still outstanding.
 - Focused validation:
   `go test . -run '^TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO$' -count=1 -timeout=120s`
   `go test -race . -run '^TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO$' -count=1 -timeout=120s`
 - Next: validate this regression from a fresh user-provided log, then continue auditing cancellation and ownership transitions only where a distinct untested state transition exists.
+
+### #1299 — Cover simultaneous readiness after reentrant Context.Done release
+
+- Reviewed the queued-waiter cancellation branch when caller-provided `Context.Done()` re-enters the budget. The callback runs after queue publication and may release a held slot, closing the waiter's `ready` channel while returning an already-closed Done channel. Both select cases are then ready; whichever branch wins must return the granted slot exactly once.
+- Added `TestBudgetAcquireTaskReentrantDoneReleaseWithCancellationDoesNotLeakGrant`. Its custom Context releases the held slot inside `Done()`, returns a closed Done channel, and reports `context.Canceled` from the post-select `Err()` call. The test checks cancellation propagation, callback counts, zero active tasks, empty queue, and successful subsequent admission.
+- Test-only coverage; no production defect has been established. The new test has not been executed in ordinary or Race mode.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskReentrantDoneReleaseWithCancellationDoesNotLeakGrant$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskReentrantDoneReleaseWithCancellationDoesNotLeakGrant$' -count=1 -timeout=120s`
+- Next: obtain fresh ordinary and Race logs for #1298 and #1299, then continue only if those results or further source review reveal a distinct ownership gap.
