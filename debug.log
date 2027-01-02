@@ -6,36 +6,49 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e04b7836..0147fa2f  main       -> origin/main
-Updating e04b7836..0147fa2f
+   cf87061a..2b208893  main       -> origin/main
+Updating cf87061a..2b208893
 Fast-forward
+ docs/ARCHITECTURE.md     |  6 ++++++
  docs/DEVELOPMENT_PLAN.md | 11 +++++++++++
- document_pdf_test.go     | 21 ++++++++++++---------
- 2 files changed, 23 insertions(+), 9 deletions(-)
+ document_pdf_test.go     | 23 +++++++++++++++++++++++
+ 3 files changed, 40 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf
+# [github.com/jilieryuyi/go-pdf]
+vet.exe: .\document_pdf_test.go:638:16: mode.String undefined (type ParseMode has no field or method String)
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.835s
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\document_pdf_test.go:638:16: mode.String undefined (type ParseMode has no field or method String)
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.176s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\document_pdf_test.go:638:16: mode.String undefined (type ParseMode has no field or method String)
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.306s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\document_pdf_test.go:638:16: mode.String undefined (type ParseMode has no field or method String)
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
