@@ -49578,4 +49578,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Focused validation:
   `go test . -run '^(TestResolvePDFValueContextHonorsCancellationBeforeResolution|TestClassifyOpenPDFParseErrorPreservesContextErrors|TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit|TestPageUserUnitValidation)$' -count=1 -timeout=120s`
   `go test -race . -run '^(TestResolvePDFValueContextHonorsCancellationBeforeResolution|TestClassifyOpenPDFParseErrorPreservesContextErrors|TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit|TestPageUserUnitValidation)$' -count=1 -timeout=120s`
-- Validation status: call-site fixes and plan update are committed to `main`; fresh user-provided test results are pending.
+- Validation status: the user-provided root `debug.log` at checkout `07c31a4519723d9117d31c2e58b459dee035f596` confirms `go vet ./...` and `go test ./... -timeout=300s` exit 0. The root package ran freshly in 11.167s; dependency packages were reported cached. The three #1323–#1325 focused regressions passed in ordinary mode (0.075s) and Race mode (2.488s). The focused command did not include `TestPageUserUnitValidation`, but the full package suite did.
+
+### #1327 — Verify cancellation while page-value resolution waits on an in-flight object
+
+- Extended the `resolvePDFValueContext` regression beyond an already-canceled Context. A background producer now blocks deterministically inside `ObjectResolver`'s `ReaderAt`, while the Context-aware page-value resolver joins the same in-flight object request.
+- A synchronization signal from the waiter's `Context.Done` method proves it has reached the resolver's in-flight wait before the test cancels the Context. The test then requires `resolvePDFValueContext` to return `context.Canceled` without waiting for the blocked producer; the producer is released and checked separately.
+- This exercises the actual Context propagation boundary between the page-tree helper and `ObjectResolver.ResolveContext`. It does not claim that synchronous `ReaderAt` itself can be interrupted; the resolver explicitly documents that limitation.
+- Focused validation:
+  `go test . -run '^TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
+- Validation status: deterministic regression and plan entry are committed to `main`; fresh user-provided execution results are pending.

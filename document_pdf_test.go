@@ -1980,6 +1980,93 @@ func TestDocumentCloseDoesNotWaitForQueuedSingleStreamPageDecode(t *testing.T) {
 	}
 }
 
+type observedPDFResolveContext struct {
+	context.Context
+	waiting chan struct{}
+	once sync.Once
+}
+
+func (c *observedPDFResolveContext) Done() <-chan struct{} {
+	c.once.Do(func() { close(c.waiting) })
+	return c.Context.Done()
+}
+
+type blockingPDFObjectReaderAt struct {
+	started chan struct{}
+	release chan struct{}
+	once sync.Once
+	data []byte
+}
+
+func (r *blockingPDFObjectReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	r.once.Do(func() { close(r.started) })
+	<-r.release
+	return bytes.NewReader(r.data).ReadAt(p, off)
+}
+
+func TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	reader := &blockingPDFObjectReaderAt{
+		started: make(chan struct{}),
+		release: make(chan struct{}),
+		data: data,
+	}
+	var releaseOnce sync.Once
+	releaseReader := func() { releaseOnce.Do(func() { close(reader.release) }) }
+	defer releaseReader()
+	resolver, err := syntax.NewObjectResolver(reader, int64(len(data)), syntax.XRefTable{Entries: map[uint32]syntax.XRefEntry{
+		7: {Kind: syntax.XRefInUse, Offset: 0},
+	}}, syntax.ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resolver.Close()
+
+	ref := syntax.Reference{ObjectNumber: 7}
+	producerDone := make(chan error, 1)
+	go func() {
+		_, err := resolver.ResolveContext(context.Background(), ref)
+		producerDone <- err
+	}()
+	select {
+	case <-reader.started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("producer did not enter ReaderAt")
+	}
+
+	base, cancel := context.WithCancel(context.Background())
+	ctx := &observedPDFResolveContext{Context: base, waiting: make(chan struct{})}
+	waiterDone := make(chan error, 1)
+	go func() {
+		_, err := resolvePDFValueContext(ctx, resolver, ref)
+		waiterDone <- err
+	}()
+	select {
+	case <-ctx.waiting:
+	case <-time.After(5 * time.Second):
+		t.Fatal("context-aware value resolver did not join the in-flight resolution")
+	}
+	cancel()
+	select {
+	case err := <-waiterDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("resolvePDFValueContext() error = %v, want context.Canceled", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("context-aware value resolver did not stop waiting after cancellation")
+	}
+
+	releaseReader()
+	select {
+	case err := <-producerDone:
+		if err != nil {
+			t.Fatalf("background producer ResolveContext(): %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("background producer did not finish after ReaderAt was released")
+	}
+}
+
 func TestResolvePDFValueContextHonorsCancellationBeforeResolution(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
