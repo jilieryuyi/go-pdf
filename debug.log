@@ -6,33 +6,33 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   23a67fff..27488e39  main       -> origin/main
-Updating 23a67fff..27488e39
+   78e17008..15bede76  main       -> origin/main
+Updating 78e17008..15bede76
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 12 ++++++++++++
- 1 file changed, 12 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 9 +++++++++
+ 1 file changed, 9 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	9.549s
-ok  	github.com/jilieryuyi/go-pdf/display	0.866s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.819s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.201s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.867s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.681s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.814s
+ok  	github.com/jilieryuyi/go-pdf	11.011s
+ok  	github.com/jilieryuyi/go-pdf/display	0.944s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.944s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.320s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.946s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.824s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.721s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./... -count=1 -timeout=600s =====
-ok  	github.com/jilieryuyi/go-pdf	12.075s
-ok  	github.com/jilieryuyi/go-pdf/display	1.553s
-ok  	github.com/jilieryuyi/go-pdf/geometry	1.368s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	3.095s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	1.763s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	1.370s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.117s
+ok  	github.com/jilieryuyi/go-pdf	11.257s
+ok  	github.com/jilieryuyi/go-pdf/display	1.350s
+ok  	github.com/jilieryuyi/go-pdf/geometry	1.272s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	2.415s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	1.345s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	1.184s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.364s
 
 ===== exit 0 =====
 
