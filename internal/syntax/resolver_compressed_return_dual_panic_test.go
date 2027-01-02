@@ -29,9 +29,9 @@ func TestObjectResolverCompressedMemberReturnPreservesDecodedReleasePanicWhenPar
 			2: {Kind: XRefCompressed, Generation: 0, ObjectStream: 1, ObjectStreamIndex: 0},
 		},
 	}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 		ReserveDecodedBytes: func(int64) (func(), error) {
 			return func() {
 				decodedReleaseCalls++
