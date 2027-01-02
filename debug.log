@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e04b7836..0147fa2f  main       -> origin/main
-Updating e04b7836..0147fa2f
+   193da50e..44bd840f  main       -> origin/main
+Updating 193da50e..44bd840f
 Fast-forward
+ debug.log                | 39 +++++++++++++--------------------------
  docs/DEVELOPMENT_PLAN.md | 11 +++++++++++
- document_pdf_test.go     | 21 ++++++++++++---------
- 2 files changed, 23 insertions(+), 9 deletions(-)
+ document_pdf_test.go     |  2 +-
+ 3 files changed, 25 insertions(+), 27 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,7 +21,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.835s
+ok  	github.com/jilieryuyi/go-pdf	11.564s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,12 +31,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.176s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.073s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.306s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.379s
 
 ===== exit 0 =====
