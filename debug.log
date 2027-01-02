@@ -6,13 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3e93252d..b7182e21  main       -> origin/main
-Updating 3e93252d..b7182e21
+   3fe0a459..d4d8448b  main       -> origin/main
+Updating 3fe0a459..d4d8448b
 Fast-forward
  docs/DEVELOPMENT_PLAN.md                           |   8 ++
- internal/syntax/resolver.go                        |   4 +-
- .../syntax/resolver_waiter_lease_panic_test.go     | 147 +++++++++++++++++++++
- 3 files changed, 158 insertions(+), 1 deletion(-)
- create mode 100644 internal/syntax/resolver_waiter_lease_panic_test.go
+ .../syntax/resolver_decoded_waiter_panic_test.go   | 110 +++++++++++++++++++++
+ 2 files changed, 118 insertions(+)
+ create mode 100644 internal/syntax/resolver_decoded_waiter_panic_test.go
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestWaitDecodedObjectStreamContextPanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.292s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestWaitDecodedObjectStreamContextPanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.258s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.636s
+
+===== exit 0 =====
