@@ -2485,7 +2485,7 @@ func TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence(t *testing.T) {
 			continue
 		}
 		if resolved.Value != want {
-			t.Errorf("Resolve(%d 0 R) = %#v, want %d", objectNumber, resolved.Value, want)
+			t.Errorf("Resolve(%d 0 R) = %#v, want %v", objectNumber, resolved.Value, want)
 		}
 	}
 }
