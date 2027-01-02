@@ -6,34 +6,32 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   385d9c4e..8e07d62b  main       -> origin/main
-Updating 385d9c4e..8e07d62b
+   cb23d7b5..d24504f8  main       -> origin/main
+Updating cb23d7b5..d24504f8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 11 ++++
- internal/syntax/resolver.go                        | 12 +++++
- internal/syntax/resolver_counter_invariant_test.go | 62 ++++++++++++++++++++++
- 3 files changed, 85 insertions(+)
- create mode 100644 internal/syntax/resolver_counter_invariant_test.go
+ docs/DEVELOPMENT_PLAN.md                           | 11 +++
+ .../syntax/resolver_decoded_waiter_panic_test.go   | 81 ++++++++++++++++++++++
+ 2 files changed, 92 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.180s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.714s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.935s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^Test(ObjectResolverRejectsInFlightWaiterCountOverflow|DecodedObjectStreamRejectsConsumerCountOverflow|DecodedObjectStreamRejectsConsumerReleaseUnderflow)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.068s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestWaitDecodedObjectStreamDonePanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.070s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^Test(ObjectResolverRejectsInFlightWaiterCountOverflow|DecodedObjectStreamRejectsConsumerCountOverflow|DecodedObjectStreamRejectsConsumerReleaseUnderflow)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.106s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestWaitDecodedObjectStreamDonePanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.300s
 
 ===== exit 0 =====
