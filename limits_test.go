@@ -3184,3 +3184,75 @@ func TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO(t *te
 			waiters, queueLength)
 	}
 }
+
+func TestBudgetAcquireTaskReentrantDoneReleaseWithCancellationDoesNotLeakGrant(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire held slot: %v", err)
+	}
+	defer heldRelease()
+
+	done := make(chan struct{})
+	close(done)
+	doneCalls := 0
+	errCalls := 0
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done: func() <-chan struct{} {
+			doneCalls++
+			// The waiter is already published. Releasing here makes ready
+			// and the already-closed Done channel simultaneously selectable.
+			heldRelease()
+			return done
+		},
+		err: func() error {
+			errCalls++
+			if errCalls == 1 {
+				return nil
+			}
+			return context.Canceled
+		},
+	}
+
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	result := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(ctx)
+		result <- acquireResult{release: release, err: acquireErr}
+	}()
+
+	select {
+	case got := <-result:
+		if got.release != nil || !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("AcquireTask result = (release:%t, err:%v), want nil release and context.Canceled",
+				got.release != nil, got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("AcquireTask did not resolve when Done and ready became simultaneously selectable")
+	}
+
+	if doneCalls != 1 || errCalls != 2 {
+		t.Fatalf("Context callback calls = Done:%d Err:%d, want 1/2", doneCalls, errCalls)
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after simultaneous cancellation and grant = %d, want 0", got)
+	}
+	budget.taskMu.Lock()
+	waiters := budget.taskWaiters
+	queueLength := len(budget.taskQueue) - budget.taskQueueHead
+	budget.taskMu.Unlock()
+	if waiters != 0 || queueLength != 0 {
+		t.Fatalf("queue after simultaneous cancellation and grant = waiters:%d len:%d, want 0/0",
+			waiters, queueLength)
+	}
+
+	release, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire after simultaneous cancellation and grant: %v", err)
+	}
+	release()
+}
