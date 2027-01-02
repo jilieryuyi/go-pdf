@@ -142,3 +142,194 @@ func TestBudgetAcquireTaskFIFOWithMultipleConcurrentSlots(t *testing.T) {
 		t.Fatalf("queue did not drain: queued=%d len=%d cap=%d active=%d", queued, queueLen, queueCap, active)
 	}
 }
+
+
+// Exercise FIFO grants, cancellation, and queue compaction while multiple
+// task slots remain continuously occupied.
+func TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO(t *testing.T) {
+	const waiterCount = 130
+	const canceledIndex = 80
+
+	budget := NewBudget(Limits{MaxConcurrentTasks: 2})
+	held := make([]func(), 2)
+	for i := range held {
+		release, err := budget.AcquireTask(context.Background())
+		if err != nil {
+			for _, prior := range held {
+				if prior != nil {
+					prior()
+				}
+			}
+			t.Fatalf("acquire held slot %d: %v", i, err)
+		}
+		held[i] = release
+	}
+
+	contexts := make([]context.Context, waiterCount)
+	cancels := make([]context.CancelFunc, waiterCount)
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	results := make([]chan acquireResult, waiterCount)
+	releases := make([]func(), waiterCount)
+	defer func() {
+		for _, cancel := range cancels {
+			if cancel != nil {
+				cancel()
+			}
+		}
+		for _, release := range releases {
+			if release != nil {
+				release()
+			}
+		}
+		for _, release := range held {
+			if release != nil {
+				release()
+			}
+		}
+	}()
+
+	waitForQueue := func(want int) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			liveLength := len(budget.taskQueue) - budget.taskQueueHead
+			budget.taskMu.Unlock()
+			if queued == want && liveLength == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("queued waiters = %d (live queue length %d), want %d", queued, liveLength, want)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+
+	for i := 0; i < waiterCount; i++ {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
+		results[i] = make(chan acquireResult, 1)
+		go func(index int, ctx context.Context) {
+			release, err := budget.AcquireTask(ctx)
+			results[index] <- acquireResult{release: release, err: err}
+		}(i, contexts[i])
+		waitForQueue(i + 1)
+	}
+
+	waitForResult := func(index int) {
+		t.Helper()
+		select {
+		case got := <-results[index]:
+			if got.err != nil || got.release == nil {
+				t.Fatalf("waiter %d AcquireTask() = (release:%t, err:%v), want release and nil error",
+					index, got.release != nil, got.err)
+			}
+			releases[index] = got.release
+		case <-time.After(5 * time.Second):
+			t.Fatalf("waiter %d did not receive a task slot", index)
+		}
+	}
+
+	budget.taskMu.Lock()
+	originalOrder := append([]*taskWaiter(nil), budget.taskQueue...)
+	budget.taskMu.Unlock()
+
+	for i := range held {
+		held[i]()
+		held[i] = nil
+		waitForResult(i)
+	}
+
+	// Advance the queue head to 65 using alternating occupied slots. The
+	// releaseTask threshold must compact the 65 remaining waiters in place.
+	for i := 2; i <= 64; i++ {
+		slot := i % 2
+		releases[i-2*0-slot] // keep the ownership transition explicit below
+		releases[(i-2)%2]()
+		waitForResult(i)
+		releases[i] = releases[i]
+		// Store the new owner in the slot just released.
+		releases[(i-2)%2] = releases[i]
+		releases[i] = nil
+	}
+
+	budget.taskMu.Lock()
+	head, queued, queueLength := budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
+	compactedOrder := head == 0 && queued == 65 && queueLength == 65
+	if compactedOrder {
+		for i := 0; i < 65; i++ {
+			if budget.taskQueue[i] != originalOrder[i+65] {
+				compactedOrder = false
+				break
+			}
+		}
+	}
+	budget.taskMu.Unlock()
+	if !compactedOrder {
+		t.Fatalf("queue after multi-slot grants = head:%d waiters:%d len:%d orderPreserved:%t, want 0,65,65,true",
+			head, queued, queueLength, compactedOrder)
+	}
+
+	cancels[canceledIndex]()
+	select {
+	case got := <-results[canceledIndex]:
+		if got.release != nil || got.err != context.Canceled {
+			t.Fatalf("canceled waiter %d result = (release:%t, err:%v), want nil, context.Canceled",
+				canceledIndex, got.release != nil, got.err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatalf("waiter %d did not observe cancellation", canceledIndex)
+	}
+
+	budget.taskMu.Lock()
+	head, queued, queueLength = budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
+	orderPreserved := head == 0 && queued == 64 && queueLength == 64
+	if orderPreserved {
+		position := 0
+		for index := 65; index < waiterCount; index++ {
+			if index == canceledIndex {
+				continue
+			}
+			if budget.taskQueue[position] != originalOrder[index] {
+				orderPreserved = false
+				break
+			}
+			position++
+		}
+	}
+	budget.taskMu.Unlock()
+	if !orderPreserved {
+		t.Fatalf("queue after cancellation = head:%d waiters:%d len:%d orderPreserved:%t, want 0,64,64,true",
+			head, queued, queueLength, orderPreserved)
+	}
+
+	// Drain the remaining FIFO queue while both slots continue to be used.
+	for i := 65; i < waiterCount; i++ {
+		if i == canceledIndex {
+			continue
+		}
+		slot := i % 2
+		releases[(i-2)%2]()
+		waitForResult(i)
+		releases[(i-2)%2] = releases[i]
+		releases[i] = nil
+		_ = slot
+	}
+
+	for _, release := range releases {
+		if release != nil {
+			release()
+		}
+	}
+	budget.taskMu.Lock()
+	head, queued, queueLength = budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if head != 0 || queued != 0 || queueLength != 0 || active != 0 {
+		t.Fatalf("final task state = head:%d waiters:%d len:%d active:%d, want 0,0,0,0",
+			head, queued, queueLength, active)
+	}
+}
