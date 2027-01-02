@@ -979,17 +979,6 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance(t *
 		release func()
 		err     error
 	}
-	firstResult := make(chan acquireResult, 1)
-	go func() {
-		release, acquireErr := budget.AcquireTask(context.Background())
-		firstResult <- acquireResult{release: release, err: acquireErr}
-	}()
-	secondResult := make(chan acquireResult, 1)
-	go func() {
-		release, acquireErr := budget.AcquireTask(context.Background())
-		secondResult <- acquireResult{release: release, err: acquireErr}
-	}()
-
 	waitForWaiters := func(want int) {
 		t.Helper()
 		deadline := time.Now().Add(2 * time.Second)
@@ -1006,6 +995,18 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance(t *
 			runtime.Gosched()
 		}
 	}
+
+	firstResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		firstResult <- acquireResult{release: release, err: acquireErr}
+	}()
+	waitForWaiters(1)
+	secondResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		secondResult <- acquireResult{release: release, err: acquireErr}
+	}()
 	waitForWaiters(2)
 
 	ctx := &gatedPanicOnCanceledTaskErrContext{
