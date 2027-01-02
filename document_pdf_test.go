@@ -327,7 +327,7 @@ func appendHybridOpenTestCompressedPageLeafRevision(data []byte, previousXRefOff
 	objectStream := fmt.Sprintf(
 		"6 0 obj\n<< /Type /ObjStm /N 2 /First %d /Length %d >>\nstream\n",
 		len(objectStreamHeader),
-		len(objectStreamMembers),
+		len(objectStreamHeader)+len(objectStreamMembers),
 	)
 	data = append(data, []byte(objectStream)...)
 	data = append(data, objectStreamHeader...)

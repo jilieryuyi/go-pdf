@@ -6,8 +6,8 @@
 - Focused validation required:
   `go test . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s`
   `go test -race . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s`
-- Validation status: not run in the assistant container because the workspace has no checkout and GitHub DNS resolution prevented cloning. The tracked root `debug.log` predates #1315 and does not validate #1316; request fresh user-run logs before claiming test success.
-- Next: inspect fresh ordinary and Race results for #1315 and #1316, then decide whether compressed leaf integration closes the remaining document-opening coverage gap before moving to the next distinct hybrid-revision boundary.
+- Validation status: the user-provided root `debug.log` showed #1315 passing in ordinary and Race mode (25 repetitions), but #1316 failing in ordinary, Race, and full-package runs. The failure was in this fixture: `/Length` counted only compressed members and omitted the object-stream header bytes. Corrected the declared stream length to include both header and members; rerun the focused ordinary/Race tests and package suite before treating this regression as validated.
+- Next: verify the corrected #1316 fixture with fresh ordinary and Race runs, then continue with a distinct hybrid-revision boundary (latest container replacement and inherited compressed-member identity).
 
 ### #1315 — Resolve a compressed Page Tree node from a hybrid revision
 
