@@ -1,4 +1,14 @@
+### #1261 — Preserve published waiter leases across producer cache-release panic
+
+- Audited the resolver publication boundary after #1260. Publication provisions independent parser-owner references for the producer and every active leased waiter, closes the in-flight completion channel, and then invokes detached cache-reservation releases. If the external cache-release callback panics, the producer panic handler must relinquish only the producer's reference; the already-published waiter's reference must remain valid across resolver shutdown.
+- Added a deterministic regression that blocks the producer's source read until a leased waiter has joined, then makes the post-publication cache reservation release panic. It requires the producer to observe the original panic, the waiter to receive its object and independent parser lease, Close to leave parser allocations alive while that lease is held, and the waiter's final release to return all admitted parser-allocation units exactly once.
+- This test-only regression is committed to `main` but has not yet been executed. Run it in ordinary and Race modes before treating #1261 as verified.
+
 ### #1260 — Attempt every cache cleanup callback when owner release panics
+
+- Audited the shared cache-release runner used by both LRU eviction and `Close`. It records the first panic while continuing through the detached callback batch, and each parser owner marks its final release consumed before invoking the external callback.
+- Added direct resolver regressions for two cached entries whose parser-owner release callbacks panic during `Close`, and for LRU eviction where the parser-owner release panics before the parent cache-byte reservation callback. The tests require every callback in the detached batch to run, the first panic to remain observable, cache state to be detached before callbacks execute, and repeated `Close` not to replay callbacks.
+- The root `debug.log` (1,279 bytes; the only `debug*.log` match) confirms both #1260 focused tests pass: ordinary mode 7.469s and Race mode 2.259s. The log's checkout is exactly `cce295db`, the #1260 source commit. #1260 is verified in both modes.
 
 - Audited the shared cache-release runner used by both LRU eviction and `Close`. It records the first panic while continuing through the detached callback batch, and each parser owner marks its final release consumed before invoking the external callback.
 - Added direct resolver regressions for two cached entries whose parser-owner release callbacks panic during `Close`, and for LRU eviction where the parser-owner release panics before the parent cache-byte reservation callback. The tests require every callback in the detached batch to run, the first panic to remain observable, cache state to be detached before callbacks execute, and repeated `Close` not to replay callbacks.
