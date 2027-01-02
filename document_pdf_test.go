@@ -107,6 +107,39 @@ func TestOpenPDFRejectsEncryptedTrailer(t *testing.T) {
 	}
 }
 
+func TestOpenPDFRejectsEncryptionInheritedFromPreviousRevision(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Root 1 0 R"),
+		[]byte("/Root 1 0 R /Encrypt 4 0 R"),
+		1,
+	)
+	if bytes.Equal(data, minimalPDFForOpenTest()) {
+		t.Fatal("test fixture did not add the original trailer /Encrypt entry")
+	}
+
+	startXRef := bytes.LastIndex(data, []byte("startxref\n"))
+	if startXRef < 0 {
+		t.Fatal("original PDF has no startxref")
+	}
+	var previousXRefOffset uint64
+	if _, err := fmt.Sscanf(string(data[startXRef+len("startxref\n"):]), "%d", &previousXRefOffset); err != nil {
+		t.Fatalf("parse original startxref: %v", err)
+	}
+
+	newXRefOffset := len(data)
+	data = append(data, []byte(fmt.Sprintf(
+		"xref\n0 1\n0000000000 65535 f \ntrailer\n<< /Size 4 /Prev %d >>\nstartxref\n%d\n%%%%EOF\n",
+		previousXRefOffset,
+		newXRefOffset,
+	))...)
+
+	_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if !IsCode(err, ErrUnsupported) {
+		t.Fatalf("OpenPDF error = %v, want ErrUnsupported for /Encrypt inherited from previous revision", err)
+	}
+}
+
 func TestOpenPDFRejectsDirectTrailerRoot(t *testing.T) {
 	data := bytes.Replace(
 		minimalPDFForOpenTest(),
