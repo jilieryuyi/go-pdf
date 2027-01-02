@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ac6d2f92..e1323acb  main       -> origin/main
-Updating ac6d2f92..e1323acb
+   abb19c93..6e7d1171  main       -> origin/main
+Updating abb19c93..6e7d1171
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 9 +++++++++
- 1 file changed, 9 insertions(+)
+ docs/DEVELOPMENT_PLAN.md |  12 +++
+ limits_test.go           | 240 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 252 insertions(+)
 
 ===== exit 0 =====
 
@@ -19,7 +20,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	12.444s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
