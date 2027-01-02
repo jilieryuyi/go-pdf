@@ -510,3 +510,103 @@ func TestBudgetAcquireTaskCancellationErrPanicRemovesWaiterAndUnblocksFollower(t
 		t.Fatalf("active task slots after follower release = %d, want 0", got)
 	}
 }
+
+
+// A Done panic after grant must pass the slot to the next FIFO waiter.
+func TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower(t *testing.T) {
+	for i := 0; i < 32; i++ {
+		t.Run(fmt.Sprintf("iteration_%02d", i), func(t *testing.T) {
+			budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+			held, err := budget.AcquireTask(context.Background())
+			if err != nil {
+				t.Fatalf("initial AcquireTask() error = %v", err)
+			}
+
+			ctx := &panicOnDoneAfterTaskGrantContext{
+				Context: context.Background(),
+				doneRequested: make(chan struct{}),
+				allowPanic: make(chan struct{}),
+			}
+			firstResult := make(chan any, 1)
+			go func() {
+				defer func() { firstResult <- recover() }()
+				_, _ = budget.AcquireTask(ctx)
+			}()
+
+			waitForWaiters := func(want int) {
+				t.Helper()
+				deadline := time.Now().Add(2 * time.Second)
+				for {
+					budget.taskMu.Lock()
+					queued := budget.taskWaiters
+					budget.taskMu.Unlock()
+					if queued == want {
+						return
+					}
+					if time.Now().After(deadline) {
+						t.Fatalf("queued waiters = %d, want %d", queued, want)
+					}
+					runtime.Gosched()
+				}
+			}
+			waitForWaiters(1)
+			select {
+			case <-ctx.doneRequested:
+			case <-time.After(2 * time.Second):
+				close(ctx.allowPanic)
+				held()
+				t.Fatal("first waiter did not enter Context.Done")
+			}
+
+			type acquireResult struct {
+				release func()
+				err error
+			}
+			followerResult := make(chan acquireResult, 1)
+			go func() {
+				release, acquireErr := budget.AcquireTask(context.Background())
+				followerResult <- acquireResult{release: release, err: acquireErr}
+			}()
+			waitForWaiters(2)
+
+			// The first waiter owns the grant while its Done callback remains blocked.
+			held()
+			close(ctx.allowPanic)
+			select {
+			case recovered := <-firstResult:
+				if recovered != "task budget granted Context.Done panic" {
+					t.Fatalf("first waiter panic = %v, want injected Done panic", recovered)
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatal("first waiter did not finish panic cleanup")
+			}
+
+			select {
+			case got := <-followerResult:
+				if got.err != nil {
+					t.Fatalf("follower AcquireTask() error = %v", got.err)
+				}
+				if got.release == nil {
+					t.Fatal("follower returned a nil release function")
+				}
+				if active := budget.ActiveTasks(); active != 1 {
+					t.Fatalf("active task slots while follower owns transferred grant = %d, want 1", active)
+				}
+				got.release()
+			case <-time.After(2 * time.Second):
+				t.Fatal("follower did not receive the transferred task slot")
+			}
+
+			if active := budget.ActiveTasks(); active != 0 {
+				t.Fatalf("active task slots after follower release = %d, want 0", active)
+			}
+			budget.taskMu.Lock()
+			waiters := budget.taskWaiters
+			queueLen := len(budget.taskQueue) - budget.taskQueueHead
+			budget.taskMu.Unlock()
+			if waiters != 0 || queueLen != 0 {
+				t.Fatalf("task queue after follower release = waiters:%d queue:%d, want 0,0", waiters, queueLen)
+			}
+		})
+	}
+}
