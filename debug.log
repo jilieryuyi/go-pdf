@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   136f9c57..6c32df03  main       -> origin/main
-Updating 136f9c57..6c32df03
+   23482b8d..e77cbda3  main       -> origin/main
+Updating 23482b8d..e77cbda3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 11 +++--
- .../syntax/read_at_window_budget_panic_test.go     | 48 ++++++++++++++++++++++
- 2 files changed, 56 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |  6 ++
+ .../syntax/read_at_window_budget_panic_test.go     | 67 ++++++++++++++++++++++
+ 2 files changed, 73 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.193s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.471s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.282s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.356s
 
 ===== exit 0 =====
