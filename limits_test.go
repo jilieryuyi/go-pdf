@@ -3813,3 +3813,56 @@ func TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant
 		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
 	}
 }
+
+
+// TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant verifies that a nested acquisition made by the post-admission
+// Context.Err callback keeps its own slot when the outer callback reports
+// cancellation instead of panicking.
+func TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 2})
+	errCalls := 0
+	var nestedRelease func()
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done:    func() <-chan struct{} { return nil },
+		err: func() error {
+			errCalls++
+			if errCalls == 2 {
+				var err error
+				nestedRelease, err = budget.AcquireTask(context.Background())
+				if err != nil {
+					return err
+				}
+				return context.Canceled
+			}
+			return nil
+		},
+	}
+
+	outerRelease, err := budget.AcquireTask(ctx)
+	if outerRelease != nil {
+		outerRelease()
+		t.Fatal("outer acquisition returned a release function after cancellation")
+	}
+	if !errors.Is(err, context.Canceled) {
+		if nestedRelease != nil {
+			nestedRelease()
+		}
+		t.Fatalf("outer acquisition error = %v, want context.Canceled", err)
+	}
+	if nestedRelease == nil {
+		t.Fatal("nested acquisition did not retain its release function")
+	}
+	if got := budget.ActiveTasks(); got != 1 {
+		nestedRelease()
+		t.Fatalf("active tasks after outer cancellation cleanup = %d, want nested slot 1", got)
+	}
+
+	nestedRelease()
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after nested release = %d, want 0", got)
+	}
+	if errCalls != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
+	}
+}

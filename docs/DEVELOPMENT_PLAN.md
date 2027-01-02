@@ -49325,3 +49325,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO$' -count=25 -timeout=120s`
   `go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO$' -count=25 -timeout=120s`
 - Next: inspect fresh ordinary and Race results for this specific Err-panic/FIFO transition, then continue only if another distinct ownership edge remains uncovered.
+
+
+### #1304 / #1305 — Validate immediate-admission reentrant cleanup ownership
+
+- The latest complete root `debug*.log` set contains only `debug.log` (874 bytes). It records a fast-forward to #1304 and confirms `TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant` passes in ordinary mode with `-count=25` and Race mode with `-count=25`; both commands exit 0.
+- Revisited the immediate-admission `Context.Err()` callback ownership boundary. #1304 proves panic cleanup releases only the outer admission after the callback performs a nested immediate acquisition. The non-panic cancellation return takes a separate cleanup branch (`postAdmissionErr != nil`) and had not been tested with the same reentrant nested-acquisition state.
+- Added `TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant`. The callback acquires a nested slot, returns `context.Canceled`, and the test verifies the outer acquisition returns no release function while the nested slot remains active until its own release callback is invoked.
+- Test-only coverage; no production defect or behavior change is asserted. The new regression has not yet been executed.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s`
+- Next: inspect fresh ordinary and Race logs for this cancellation/reentrant-ownership transition before expanding the audit.
