@@ -1120,3 +1120,89 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance(t *
 		t.Fatalf("final task state = waiters:%d queue:%d active:%d, want 0,0,0", waiters, queueLen, active)
 	}
 }
+
+
+func TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants(t *testing.T) {
+	const waiters = 130
+
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	held, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("initial AcquireTask() error = %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	defer held()
+
+	acquired := make(chan func(), waiters)
+	for i := 0; i < waiters; i++ {
+		go func() {
+			release, acquireErr := budget.AcquireTask(ctx)
+			if acquireErr == nil {
+				acquired <- release
+			}
+		}()
+
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == i+1 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("queued waiters after enqueue %d = %d, want %d", i+1, queued, i+1)
+			}
+			runtime.Gosched()
+		}
+	}
+
+	held()
+	// Each release advances the queue head. At head 65, the consumed prefix
+	// reaches half the backing slice and releaseTask must compact the queue.
+	for i := 0; i < 64; i++ {
+		select {
+		case release := <-acquired:
+			if release == nil {
+				t.Fatal("granted waiter returned a nil release function")
+			}
+			release()
+		case <-time.After(5 * time.Second):
+			t.Fatalf("FIFO waiter %d did not receive its slot", i+1)
+		}
+	}
+
+	budget.taskMu.Lock()
+	head := budget.taskQueueHead
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue)
+	budget.taskMu.Unlock()
+	if head != 0 || queued != waiters-65 || queueLen != waiters-65 {
+		t.Fatalf("queue after compaction = head:%d waiters:%d len:%d, want 0,%d,%d",
+			head, queued, queueLen, waiters-65, waiters-65)
+	}
+
+	for i := 64; i < waiters; i++ {
+		select {
+		case release := <-acquired:
+			if release == nil {
+				t.Fatalf("FIFO waiter %d returned a nil release function", i+1)
+			}
+			release()
+		case <-time.After(5 * time.Second):
+			t.Fatalf("FIFO waiter %d did not receive its slot", i+1)
+		}
+	}
+
+	budget.taskMu.Lock()
+	head = budget.taskQueueHead
+	queued = budget.taskWaiters
+	queueLen = len(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if head != 0 || queued != 0 || queueLen != 0 || active != 0 {
+		t.Fatalf("final task state = head:%d waiters:%d queue:%d active:%d, want 0,0,0,0",
+			head, queued, queueLen, active)
+	}
+}
