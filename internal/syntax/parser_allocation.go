@@ -96,10 +96,19 @@ func (l *parserAllocationLease) acquireTemporary(ctx context.Context, units pars
 
 	admittedRelease, err := l.admit(units)
 	if err != nil {
-		defer l.Release()
 		if admittedRelease != nil {
-			admittedRelease()
+			if recovered := invokeParserAllocationRelease(admittedRelease); recovered != nil {
+				// The partially admitted reservation's rollback panic is the
+				// primary failure. Still settle earlier lease reservations, but
+				// do not let one of their cleanup panics replace it.
+				func() {
+					defer func() { _ = recover() }()
+					l.Release()
+				}()
+				panic(recovered)
+			}
 		}
+		l.Release()
 		return nil, err
 	}
 	if admittedRelease == nil {

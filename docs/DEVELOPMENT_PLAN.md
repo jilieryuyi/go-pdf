@@ -1,3 +1,12 @@
+### #1230 — Preserve partial-admission rollback panic precedence
+
+- Latest main before this change: `5405547838e890076f9020c734f0539b49d73c96`. The complete root `debug*.log` set contains only `debug.log`; it confirms the previous admission/finalization race regression, the full `TestParserAllocation` suite, the complete `internal/syntax` package, and its Race run all pass.
+- Audited the admission callback's `(release, error)` contract. When a partially admitted reservation's immediate rollback callback panics, the deferred owner-lease cleanup can also panic. The previous defer ordering allowed that secondary cleanup panic to replace the rollback panic, violating primary-panic preservation while still requiring every earlier reservation to be attempted.
+- Changed the error path to isolate the partial reservation rollback callback. If it panics, settle the earlier lease reservations under panic suppression and re-panic the original rollback value. If it does not panic, release the earlier lease normally and return the admission error.
+- Added `TestParserAllocationPartialAdmissionReleasePanicPreservesPrimaryPanic`; it makes both the partial rollback and an earlier reservation cleanup panic, and asserts the partial rollback panic remains observable and both callbacks run exactly once.
+- Remote source changes are committed to main. This new regression and the package have not yet been executed in this session; require fresh user logs for the focused test, allocation suite, syntax package, and Race package.
+- Next: continue checking panic precedence across allocation admission rollback, Context cancellation, and resolver resource handoff. No GitHub Actions/CI information was consulted.
+
 ### #1229 — Preserve panic from admission racing with lease finalization
 
 - Latest main before this change: `b9342b43c504c737ad6855e29aee0bbfcbe921e3`. Re-read the complete root `debug*.log` set: only `debug.log` exists. Its latest run passes the temporary-release panic regression, compressed-member panic-precedence regression, all `TestParserAllocation` tests, the complete `internal/syntax` package, and its Race run.

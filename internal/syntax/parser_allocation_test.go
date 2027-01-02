@@ -566,6 +566,51 @@ func TestParserAllocationTemporaryAdmissionReleaseRacePreservesReleasePanic(t *t
 	}
 }
 
+func TestParserAllocationPartialAdmissionReleasePanicPreservesPrimaryPanic(t *testing.T) {
+	var earlierReleases, partialReleases atomic.Int32
+	calls := 0
+	wantErr := errors.New("partial admission failed")
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		calls++
+		if calls == 1 {
+			return func() {
+				earlierReleases.Add(1)
+				panic("earlier reservation release panic")
+			}, nil
+		}
+		return func() {
+			partialReleases.Add(1)
+			panic("partial reservation release panic")
+		}, wantErr
+	})
+	if err := lease.acquire(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "partial reservation release panic" {
+				t.Fatalf("rollback panic = %v, want partial reservation release panic", recovered)
+			}
+		}()
+		_, _ = lease.acquireTemporary(context.Background(), 2)
+	}()
+
+	if got := partialReleases.Load(); got != 1 {
+		t.Fatalf("partial reservation release count = %d, want 1", got)
+	}
+	if got := earlierReleases.Load(); got != 1 {
+		t.Fatalf("earlier reservation release count = %d, want 1", got)
+	}
+	lease.Release()
+	if got := partialReleases.Load(); got != 1 {
+		t.Fatalf("partial reservation repeated release count = %d, want 1", got)
+	}
+	if got := earlierReleases.Load(); got != 1 {
+		t.Fatalf("earlier reservation repeated release count = %d, want 1", got)
+	}
+}
+
 func TestParserAllocationTemporaryReservationRollbackAfterReleasePanic(t *testing.T) {
 	var releases atomic.Int32
 	calls := 0
