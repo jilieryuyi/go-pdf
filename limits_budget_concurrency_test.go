@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"context"
 	"sync"
 	"testing"
 )
@@ -64,5 +65,47 @@ func TestBudgetReserveLeaseConcurrentReservationsRespectLimit(t *testing.T) {
 	}
 	if got := budget.Used("cache_bytes"); got != 0 {
 		t.Fatalf("used cache bytes after releasing all leases = %d, want 0", got)
+	}
+}
+
+type panicAfterTaskAdmissionContext struct {
+	context.Context
+	checks int
+}
+
+func (c *panicAfterTaskAdmissionContext) Err() error {
+	c.checks++
+	if c.checks == 2 {
+		panic("task budget post-admission Context.Err panic")
+	}
+	return nil
+}
+
+func TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	ctx := &panicAfterTaskAdmissionContext{Context: context.Background()}
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "task budget post-admission Context.Err panic" {
+				t.Fatalf("AcquireTask panic = %v, want injected Context.Err panic", recovered)
+			}
+		}()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active task slots after Context.Err panic = %d, want 0", got)
+	}
+	release, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("follow-up AcquireTask() error = %v, want nil", err)
+	}
+	if got := budget.ActiveTasks(); got != 1 {
+		t.Fatalf("active task slots after follow-up acquire = %d, want 1", got)
+	}
+	release()
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active task slots after follow-up release = %d, want 0", got)
 	}
 }
