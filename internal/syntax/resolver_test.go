@@ -23078,7 +23078,7 @@ func TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases(t *testing.T
 
 
 func TestObjectResolverResolveWithLeaseSurvivesEvictionAndClose(t *testing.T) {
-	first := []byte("1 0 obj null endobj\\n")
+	first := []byte("1 0 obj null endobj\n")
 	second := []byte("2 0 obj null endobj")
 	data := append(append([]byte(nil), first...), second...)
 	var admitted, released uint64
@@ -23241,5 +23241,104 @@ func TestObjectResolverConcurrentLeaseWaitersAndCancellation(t *testing.T) {
 	active.release()
 	if admitted != released {
 		t.Fatalf("parser allocation leaked after waiter release: admitted=%d released=%d", admitted, released)
+	}
+}
+
+
+// TestObjectResolverLeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter
+// verifies a panic from the external cache-reservation callback does not leak
+// the parser allocation lease or strand an in-flight leased waiter.
+func TestObjectResolverLeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	started := make(chan struct{})
+	unblock := make(chan struct{})
+	var startOnce sync.Once
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		startOnce.Do(func() {
+			close(started)
+			<-unblock
+		})
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0, Generation: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+		ReserveCachedBytes: func(int64) (func(), error) {
+			panic("cache reservation panic")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type resolveResult struct {
+		release func()
+		err     error
+	}
+	producerPanic := make(chan any, 1)
+	go func() {
+		defer func() { producerPanic <- recover() }()
+		_, release, resolveErr := resolver.ResolveWithLease(Reference{ObjectNumber: 1})
+		if release != nil {
+			release()
+		}
+		producerPanic <- resolveErr
+	}()
+	<-started
+
+	waiterResult := make(chan resolveResult, 1)
+	go func() {
+		_, release, resolveErr := resolver.ResolveWithLease(Reference{ObjectNumber: 1})
+		waiterResult <- resolveResult{release: release, err: resolveErr}
+	}()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[Reference{ObjectNumber: 1}]
+		waiters := 0
+		if call != nil {
+			waiters = call.waiters
+		}
+		resolver.mu.Unlock()
+		if waiters == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			close(unblock)
+			t.Fatal("leased waiter did not join the in-flight producer")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(unblock)
+	if got := <-producerPanic; got != "cache reservation panic" {
+		t.Fatalf("producer panic = %v, want cache reservation panic", got)
+	}
+	waiter := <-waiterResult
+	if waiter.release != nil {
+		waiter.release()
+		t.Fatal("waiter received a lease after producer panic")
+	}
+	if waiter.err == nil || !strings.Contains(waiter.err.Error(), "cache reservation panic") {
+		t.Fatalf("waiter error = %v, want producer panic diagnostic", waiter.err)
+	}
+	if got := resolver.CachedObjects(); got != 0 {
+		t.Fatalf("cached objects after producer panic = %d, want 0", got)
+	}
+	if admitted == 0 || admitted != released {
+		t.Fatalf("parser allocation accounting after producer panic: admitted=%d released=%d", admitted, released)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close after producer panic: %v", err)
+	}
+	if admitted != released {
+		t.Fatalf("parser allocation accounting after Close: admitted=%d released=%d", admitted, released)
 	}
 }

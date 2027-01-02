@@ -48478,3 +48478,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added tests for producer handoff surviving eviction and Close, cache-hit lease survival after Close, uncached object handoff, and concurrent in-flight waiter delivery with cancellation of an individual waiter.
 - Validation for this source change is pending; the repository-root `debug.log` inspected at parent `e847468258b81e4578c312a5a8f0f3c2d4a427d3` still contains only cached full-suite results from an earlier commit.
 - Next: add focused panic-cleanup coverage for the leased producer path, run the targeted normal and Race tests, then address any failures before broadening validation.
+
+
+### #1215 — Fix caller-owned Lease fixture and cover leased-producer panic cleanup
+
+- Re-enumerated the complete, non-truncated repository tree at main HEAD `ab8d4bd6ff2f600bd3236958dc74b6dc6e46fd83`. The only root path matching `debug*.log` is `debug.log` (2,971 bytes); no numbered shards or other matching files are present.
+- The supplied log records a fresh `go test ./... -timeout=300s` run that fails in `internal/syntax`, plus failures in the focused Lease, focused Race, full syntax, and syntax Race commands. All failures identify `TestObjectResolverResolveWithLeaseSurvivesEvictionAndClose`: its first-object fixture contains the two literal characters `\\n` instead of a newline, causing the parser to consume the next object number as part of the endobj token. The log is direct evidence of this regression; this is not a production parser defect.
+- Corrected that fixture to use an actual newline, matching the adjacent eviction/Close test fixtures.
+- Added `TestObjectResolverLeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter`. It blocks the producer in ReaderAt until a second leased caller has joined, then makes `ReserveCachedBytes` panic. The test checks that the producer panic is preserved, the waiter is unblocked with an error and no lease, no cache entry is published, and all parser-allocation units are released exactly once before and after Close.
+- Source changes are committed for validation; no new test execution is claimed in this entry. Required fresh checks: focused Lease tests with `-count=1`, the same pattern under `-race`, then the full syntax package and its Race run.
