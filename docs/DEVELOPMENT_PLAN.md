@@ -1,3 +1,10 @@
+### #1265 — Preserve sibling waiter lease ownership through final parser-release panic
+
+- The complete supplied root `debug*.log` set contains only `debug.log` (1,276 bytes). It records checkout of #1264 commit `cf3f93ed`, successful gofmt, both #1263/#1264 focused tests passing in ordinary mode (7.617s) and Race mode (2.247s). Both regressions are verified.
+- Continued the multi-waiter cleanup audit by combining a delivery-context panic in one published waiter with a panic from the parser-allocation release callback when the surviving sibling relinquishes the final lease after resolver Close. The first waiter's abandonment must not trigger the final callback while the sibling lease remains; the final callback panic must be surfaced once, while every admitted parser allocation unit is still accounted as released.
+- Added `TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic`. It also preserves the producer's cache-reservation release panic and checks that repeated release/Close do not replay consumed callbacks.
+- This focused regression is committed directly to `main`; it has not been executed. Validate #1265 in ordinary and Race modes.
+
 ### #1264 — Isolate waiter lease cleanup when a sibling delivery Context panics
 
 - Rechecked the remote `main` head and all root `debug*.log` files. The only log is `debug.log` (1,112 bytes); it runs #1262 only, so #1263 remains unverified.
