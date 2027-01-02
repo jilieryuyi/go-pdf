@@ -23194,6 +23194,76 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 	}
 }
 
+
+func TestObjectResolverCompressedMemberAdmissionFailureCancellationReleasesObjectStreamLeases(t *testing.T) {
+	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
+	containerRef := Reference{ObjectNumber: 1, Generation: 0}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("2 0 /Foo"),
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	const admissionFailure = "compressed member parser admission rejected"
+	admissions := 0
+	releases := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{
+		Entries: map[uint32]XRefEntry{
+			1: {Kind: XRefInUse, Generation: 0},
+			2: {Kind: XRefCompressed, Generation: 0, ObjectStream: 1, ObjectStreamIndex: 0},
+		},
+	}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		ReserveParserAllocationUnits: func(uint64) (func(), error) {
+			admissions++
+			cancel()
+			return func() { releases++ }, errors.New(admissionFailure)
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver.mu.Lock()
+	resolver.cache[containerRef] = resolver.lru.PushFront(cachedObject{
+		ref: containerRef,
+		object: IndirectObject{
+			ObjectNumber: 1, Generation: 0, Value: stream,
+		},
+		size: 1,
+	})
+	resolver.mu.Unlock()
+
+	object, callerLease, err := resolver.readCompressedObject(ctx, compressedRef, XRefEntry{
+		Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("compressed-member error = %v, want context.Canceled to override admission failure", err)
+	}
+	if !reflect.ValueOf(object).IsZero() || callerLease != nil {
+		t.Fatalf("failed compressed-member result = (object %#v, lease %v), want zero object and nil lease", object, callerLease != nil)
+	}
+	if admissions != 1 || releases != 1 {
+		t.Fatalf("partial parser admission accounting = (%d admissions, %d releases), want (1, 1)", admissions, releases)
+	}
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed := resolver.objectStreamHeaderBudget.used
+	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.mu.Lock()
+	decodedCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if decodedUsed != 0 || decodedWaiters != 0 || headerUsed != 0 || headerWaiters != 0 || decodedCalls != 0 {
+		t.Fatalf("object-stream resources after failed member admission = (decoded %d/%d, header %d/%d, calls %d), want all zero", decodedUsed, decodedWaiters, headerUsed, headerWaiters, decodedCalls)
+	}
+}
+
 func TestEstimateStreamTokenMetadataIncludesUnusedArraySliceCapacity(t *testing.T) {
 	visibleOnly := make([]Token, 1, 4)
 	withRetainedTail := make([]Token, 1, 4)
