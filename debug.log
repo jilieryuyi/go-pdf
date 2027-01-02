@@ -15,6 +15,6 @@ Already up to date.
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	8.318s
+ok  	github.com/jilieryuyi/go-pdf	8.445s
 
 ===== exit 0 =====
