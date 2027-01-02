@@ -1,3 +1,12 @@
+### #1293 — Fix multi-slot FIFO regression compile failure
+
+- The supplied root `debug.log` at log commit `cbc4c7b7231310d3a81f094f11041da31f74f3bd` records failures in `go vet ./...`, `go test ./... -timeout=300s`, and both focused ordinary/Race commands. All four failures share the compile error at `limits_task_queue_test.go:341`: `active` was redeclared with `:=` although it had already been declared earlier in the test.
+- Changed the final task-state snapshot to assign to the existing `active` variable. No production code or test behavior changed.
+- The fix is committed to `main`, but no test result for the fixed commit is present yet. Re-run the focused ordinary and Race commands below; then run `go vet ./...` and `go test ./... -timeout=300s` if the focused checks pass.
+- Focused commands:
+  `go test . -run '^TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO$' -count=1 -timeout=120s`
+
 ### #1292 — Assert multi-slot ownership and backing-array cleanup across FIFO compaction
 
 - Strengthened `TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO` to assert both task slots remain active after grant-triggered compaction and after cancellation-triggered queue compaction.
