@@ -2498,3 +2498,243 @@ func TestBudgetOverReleaseCannotConsumeLeaseOrUnderflow(t *testing.T) {
 		t.Fatalf("used cache bytes after empty over-release = %d, want 0", got)
 	}
 }
+
+
+type taskCallbackPanicContext struct {
+	context.Context
+	done func() <-chan struct{}
+	err  func() error
+}
+
+func (c *taskCallbackPanicContext) Done() <-chan struct{} { return c.done() }
+func (c *taskCallbackPanicContext) Err() error            { return c.err() }
+
+func TestBudgetAcquireTaskDonePanicRemovesQueuedWaiter(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer heldRelease()
+
+	wantPanic := "task context Done panic"
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done: func() <-chan struct{} {
+			panic(wantPanic)
+		},
+		err: func() error { return nil },
+	}
+	func() {
+		defer func() {
+			if got := recover(); got != wantPanic {
+				t.Fatalf("AcquireTask panic = %v, want %q", got, wantPanic)
+			}
+		}()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	capacity := cap(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 || capacity != 0 || active != 1 {
+		t.Fatalf("state after Done panic: waiters=%d len=%d cap=%d active=%d, want 0/0/0/1",
+			queued, queueLen, capacity, active)
+	}
+
+	heldRelease()
+	release, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire after Done panic cleanup: %v", err)
+	}
+	release()
+}
+
+func TestBudgetAcquireTaskDonePanicAfterGrantTransfersSlot(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	doneCalled := make(chan struct{})
+	allowPanic := make(chan struct{})
+	const wantPanic = "task context Done panic after grant"
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done: func() <-chan struct{} {
+			close(doneCalled)
+			<-allowPanic
+			panic(wantPanic)
+		},
+		err: func() error { return nil },
+	}
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+
+	select {
+	case <-doneCalled:
+	case <-time.After(time.Second):
+		heldRelease()
+		t.Fatal("AcquireTask did not call Context.Done")
+	}
+	heldRelease()
+
+	deadline := time.After(time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		active := budget.activeTasks
+		budget.taskMu.Unlock()
+		if queued == 0 && active == 1 {
+			break
+		}
+		select {
+		case <-deadline:
+			close(allowPanic)
+			t.Fatalf("grant did not transfer slot before Done panic: waiters=%d active=%d", queued, active)
+		case <-time.After(time.Millisecond):
+		}
+	}
+	close(allowPanic)
+
+	select {
+	case got := <-result:
+		if got != wantPanic {
+			t.Fatalf("AcquireTask panic = %v, want %q", got, wantPanic)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("AcquireTask did not return after Done panic")
+	}
+
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	capacity := cap(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 || capacity != 0 || active != 0 {
+		t.Fatalf("state after granted Done panic: waiters=%d len=%d cap=%d active=%d, want 0/0/0/0",
+			queued, queueLen, capacity, active)
+	}
+	release, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire after granted Done panic: %v", err)
+	}
+	release()
+}
+
+func TestBudgetAcquireTaskErrPanicAfterGrantReleasesSlot(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	errCalls := 0
+	const wantPanic = "task context Err panic after grant"
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done:    func() <-chan struct{} { return nil },
+		err: func() error {
+			errCalls++
+			if errCalls == 2 {
+				panic(wantPanic)
+			}
+			return nil
+		},
+	}
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+
+	deadline := time.After(time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		budget.taskMu.Unlock()
+		if queued == 1 {
+			break
+		}
+		select {
+		case <-deadline:
+			heldRelease()
+			t.Fatal("waiter did not enter task queue")
+		case <-time.After(time.Millisecond):
+		}
+	}
+	heldRelease()
+
+	select {
+	case got := <-result:
+		if got != wantPanic {
+			t.Fatalf("AcquireTask panic = %v, want %q", got, wantPanic)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("AcquireTask did not return after Err panic")
+	}
+	if errCalls != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
+	}
+
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	capacity := cap(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 || capacity != 0 || active != 0 {
+		t.Fatalf("state after granted Err panic: waiters=%d len=%d cap=%d active=%d, want 0/0/0/0",
+			queued, queueLen, capacity, active)
+	}
+	release, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire after granted Err panic: %v", err)
+	}
+	release()
+}
+
+func TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionReleasesSlot(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	errCalls := 0
+	const wantPanic = "task context Err panic after admission"
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done:    func() <-chan struct{} { return nil },
+		err: func() error {
+			errCalls++
+			if errCalls == 2 {
+				panic(wantPanic)
+			}
+			return nil
+		},
+	}
+
+	func() {
+		defer func() {
+			if got := recover(); got != wantPanic {
+				t.Fatalf("AcquireTask panic = %v, want %q", got, wantPanic)
+			}
+		}()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+	if errCalls != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after admission Err panic = %d, want 0", got)
+	}
+	release, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire after admission Err panic: %v", err)
+	}
+	release()
+}
