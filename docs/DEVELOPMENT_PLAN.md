@@ -49236,3 +49236,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestBudgetAcquireTaskContextCallbacksCanReenterBudget$' -count=1 -timeout=120s`
   `go test -race . -run '^TestBudgetAcquireTaskContextCallbacksCanReenterBudget$' -count=1 -timeout=120s`
 - No GitHub Actions/CI state was consulted.
+
+### #1298 — Cover reentrant slot transfer followed by Context cancellation
+
+- The latest user-provided root log contains one file, `debug.log` (1,393 bytes), and confirms the #1297 `Context.Err` reentrant-release test passes in ordinary and Race modes. It also records `go vet ./...` and `go test ./... -timeout=300s` passing at source checkout `b2823f19`; it does not validate later source changes.
+- Audited the post-grant `Context.Err` path: a callback may release a different held slot (granting the next FIFO waiter) and then return a cancellation error, causing the current waiter to return its own granted slot as well. Existing tests covered the reentrant release with a nil callback result and cancellation cleanup separately, but not this combined ownership transition.
+- Added `TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO`. It queues three waiters behind two held slots; the first waiter's second `Err` callback releases the other held slot and returns `context.Canceled`. The test requires the second and third waiters to receive the two grants in FIFO order, the first waiter to receive no release function, and the active count and queue to return to zero.
+- Test-only change; static review has not identified a production defect. The new test has not yet been executed or validated in ordinary/Race mode.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO$' -count=1 -timeout=120s`
+- Next: validate this regression from a fresh user-provided log, then continue auditing cancellation and ownership transitions only where a distinct untested state transition exists.
