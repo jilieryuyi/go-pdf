@@ -49733,3 +49733,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - 本轮仓库根目录 debug*.log 仅有 debug.log。当前日志对应 checkout ba2a9baf，go test ./... -timeout=300s 全部包均显示 (cached)；这只能证明命令退出 0，不能作为本轮源码的重新执行验证。该日志提交相对上一版移除了此前 internal/syntax 的新鲜测试输出及目标用例普通/Race 输出；旧版记录可从 7e3bc66 的提交 diff 追溯，但本轮不把它冒充为当前日志的新鲜验证。
 - 结论：本轮静态所有权审计未发现生产缺陷；没有新增测试或生产代码修改。由于当前日志均为缓存结果，新增验证状态保持未验证。
 - 下一步：针对 Resolver 缓存返回的 Stream 对象图补充所有权回归：验证解析结果的字典/嵌套 Name 与 token metadata 不别名 ReaderAt 输入，且 resolver lease 释放前后的缓存对象生命周期一致；用普通和 Race 模式运行专门测试。
+
+### #1341 — 覆盖 Stream 输入窗口与解析元数据的所有权边界
+
+- 新增 `TestParsedStreamOwnershipSeparatesMetadataFromSourceWindow`：明确验证 `ParseIndirectObject` 的 Stream.Data 按公开契约仍别名调用者输入，而 Dictionary 中的 Name 与 IntegerTokens.Raw 已独立持有数据，不受源输入后续修改影响。
+- 新增 `TestObjectResolverStreamDataDoesNotAliasSourceBuffer`：验证 Resolver 发布的 Stream.Data 不受原始 ReaderAt backing buffer 后续修改影响，覆盖 read-window detach 的公开行为。
+- 更正 #1340 的表述：Parser 不复制 Stream.Data；直接 Parse API 明确允许别名输入。Resolver 在 read window 发布边界复制 Stream.Data。token metadata 与 Name 等解析值则由 Parser 独立分配/分离。
+- 本轮读取的根目录 debug*.log 只有 debug.log；日志 checkout 为 596d0623。普通和 Race 测试命令均退出 0，但报告为 `[no tests to run]`，因此并未验证任何 ownership 用例。全量测试各包均为 `(cached)`，不能作为新鲜验证。
+- 新增测试已提交 main，待用户在 Go 1.26 环境运行普通与 Race 定向测试。当前无本轮新鲜测试结果，不宣称测试通过。
+- 下一步：检查新增测试在 Go 1.26 下的实际日志；若通过，再继续审计缓存 lease 与 Resolver Close/eviction 竞争时 Stream 数据的保留语义。
