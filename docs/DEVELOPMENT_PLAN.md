@@ -1,3 +1,14 @@
+### #1316 — Resolve compressed Pages and Page leaf objects from one hybrid Object Stream
+
+- Added an end-to-end `OpenPDF` regression where the hybrid revision supersedes both the intermediate `/Pages` node and its leaf `/Page` object with type-2 XRef entries in the same `/ObjStm`.
+- The fixture verifies distinct object-stream member indices and byte offsets, then checks the public `PageCount`, `MediaBox`, `CropBox`, and inherited `/Rotate` results.
+- This complements #1315 (compressed Pages node with an older direct Page leaf) and the syntax-layer ObjectResolver/ObjectStream tests (generic compressed-member identity, index, and shared-stream behavior).
+- Focused validation required:
+  `go test . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s`
+- Validation status: not run in the assistant container because the workspace has no checkout and GitHub DNS resolution prevented cloning. The tracked root `debug.log` predates #1315 and does not validate #1316; request fresh user-run logs before claiming test success.
+- Next: inspect fresh ordinary and Race results for #1315 and #1316, then decide whether compressed leaf integration closes the remaining document-opening coverage gap before moving to the next distinct hybrid-revision boundary.
+
 ### #1315 — Resolve a compressed Page Tree node from a hybrid revision
 
 - Added an end-to-end `OpenPDF` regression where the original Catalog and Page leaf remain in the earlier classic revision, while the Hybrid revision supersedes the `/Pages` node with a type-2 XRef entry inside an `/ObjStm`.

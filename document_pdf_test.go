@@ -312,6 +312,100 @@ func appendHybridOpenTestCompressedPagesRevision(data []byte, previousXRefOffset
 	return data
 }
 
+
+
+func appendHybridOpenTestCompressedPageLeafRevision(data []byte, previousXRefOffset uint64) []byte {
+	pagesMember := []byte("2 0 << /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>")
+	pageMember := []byte("3 0 << /Type /Page /Parent 2 0 R >>")
+	objectStreamHeader := []byte(fmt.Sprintf("2 0 3 %d ", len(pagesMember)+1))
+	objectStreamMembers := make([]byte, 0, len(pagesMember)+1+len(pageMember))
+	objectStreamMembers = append(objectStreamMembers, pagesMember...)
+	objectStreamMembers = append(objectStreamMembers, ' ')
+	objectStreamMembers = append(objectStreamMembers, pageMember...)
+
+	objectStreamOffset := len(data)
+	objectStream := fmt.Sprintf(
+		"6 0 obj\n<< /Type /ObjStm /N 2 /First %d /Length %d >>\nstream\n",
+		len(objectStreamHeader),
+		len(objectStreamMembers),
+	)
+	data = append(data, []byte(objectStream)...)
+	data = append(data, objectStreamHeader...)
+	data = append(data, objectStreamMembers...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	classicXRefOffset := len(data)
+	classicTable := "xref\n0 1\n0000000000 65535 f \n"
+	placeholderTrailer := fmt.Sprintf(
+		"trailer\n<< /Size 7 /Root 1 0 R /Prev %d /XRefStm %010d >>\n",
+		previousXRefOffset,
+		0,
+	)
+	supplementOffset := classicXRefOffset + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf(
+		"trailer\n<< /Size 7 /Root 1 0 R /Prev %d /XRefStm %010d >>\n",
+		previousXRefOffset,
+		supplementOffset,
+	)
+	data = append(data, []byte(classicTable+trailer)...)
+
+	records := []byte{
+		2, 0, 0, 0, 6, 0, 0, // object 2: compressed Pages node, member index 0
+		2, 0, 0, 0, 6, 0, 1, // object 3: compressed Page leaf, member index 1
+		1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0, // object 4: XRef stream
+		1, byte(objectStreamOffset >> 24), byte(objectStreamOffset >> 16), byte(objectStreamOffset >> 8), byte(objectStreamOffset), 0, 0, // object 6: object stream
+	}
+	stream := fmt.Sprintf(
+		"4 0 obj\n<< /Type /XRef /Size 7 /W [1 4 2] /Index [2 2 4 1 6 1] /Length %d >>\nstream\n",
+		len(records),
+	)
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", classicXRefOffset))...)
+	return data
+}
+
+func TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	startXRef := bytes.LastIndex(data, []byte("startxref\n"))
+	if startXRef < 0 {
+		t.Fatal("original PDF has no startxref")
+	}
+	var previousXRefOffset uint64
+	if _, err := fmt.Sscanf(string(data[startXRef+len("startxref\n"):]), "%d", &previousXRefOffset); err != nil {
+		t.Fatalf("parse original startxref: %v", err)
+	}
+
+	data = appendHybridOpenTestCompressedPageLeafRevision(data, previousXRefOffset)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatalf("OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: %v", err)
+	}
+	defer doc.Close()
+
+	count, err := doc.PageCount()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("PageCount = %d, want 1 from the compressed page tree", count)
+	}
+	page, err := doc.Page(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.MediaBox != [4]float64{0, 0, 612, 792} {
+		t.Fatalf("MediaBox = %#v, want geometry inherited from compressed Pages node", page.MediaBox)
+	}
+	if page.CropBox != [4]float64{10, 20, 600, 770} {
+		t.Fatalf("CropBox = %#v, want geometry inherited from compressed Pages node", page.CropBox)
+	}
+	if page.Rotate != 90 {
+		t.Fatalf("Rotate = %d, want 90 inherited from compressed Pages node", page.Rotate)
+	}
+}
+
 func TestOpenPDFResolvesCompressedPagesFromHybridXRefRevision(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	startXRef := bytes.LastIndex(data, []byte("startxref\n"))
