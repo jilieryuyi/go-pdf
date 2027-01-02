@@ -446,6 +446,10 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 			return
 		}
 		if existing, ok := r.inflight[ref]; ok {
+			if existing.waiters == int(^uint(0)>>1) {
+				admissionErr = fmt.Errorf("object %d has too many in-flight resolution waiters", ref.ObjectNumber)
+				return
+			}
 			existing.waiters++
 			waitClaim = &resolveWaiter{wantsLease: wantsLease}
 			existing.claims = append(existing.claims, waitClaim)
@@ -1888,6 +1892,10 @@ func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Ref
 retry:
 	r.mu.Lock()
 	if call := r.decodedObjectStreams[key]; call != nil {
+		if call.refs == int(^uint(0)>>1) {
+			r.mu.Unlock()
+			return nil, nil, func() {}, fmt.Errorf("object stream %d has too many active consumers", key.ObjectNumber)
+		}
 		call.refs++
 		r.mu.Unlock()
 		data, release, err, retryProducer := r.waitDecodedObjectStream(ctx, key, call)
@@ -2057,6 +2065,10 @@ func (r *ObjectResolver) decodedObjectStreamRelease(key Reference, call *decoded
 
 func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decodedObjectStreamCall) {
 	r.mu.Lock()
+	if call == nil || call.refs <= 0 {
+		r.mu.Unlock()
+		panic("decoded object stream released without an active consumer")
+	}
 	call.refs--
 	last := call.refs == 0
 	releaseBudget := last && call.reserved

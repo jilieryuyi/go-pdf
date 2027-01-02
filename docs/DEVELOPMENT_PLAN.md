@@ -1,3 +1,14 @@
+### #1332 — Guard resolver in-flight ownership counters against overflow and underflow
+
+- Audited the resolver's two shared-call ownership counters. Parser-allocation ownership already rejects reference-count overflow, but in-flight object-resolution waiters and decoded-object-stream consumers incremented plain int counters without the same protection.
+- Added pre-increment MaxInt checks for both counters. Overflow now returns a descriptive error without mutating the shared call or publishing a claim/lease.
+- Added an explicit decoded-object-stream release underflow invariant. A release without a live consumer now panics immediately rather than silently making the counter negative and leaving the shared payload/budget permanently retained.
+- Added focused regression coverage for both overflow admission paths and the underflow invariant. This is defensive boundary hardening; no test result is claimed until fresh ordinary and Race execution.
+- Suggested verification:
+  `go test ./internal/syntax -run '^Test(ObjectResolverRejectsInFlightWaiterCountOverflow|DecodedObjectStreamRejectsConsumerCountOverflow|DecodedObjectStreamRejectsConsumerReleaseUnderflow)$' -count=1 -timeout=120s`
+  `go test -race ./internal/syntax -run '^Test(ObjectResolverRejectsInFlightWaiterCountOverflow|DecodedObjectStreamRejectsConsumerCountOverflow|DecodedObjectStreamRejectsConsumerReleaseUnderflow)$' -count=1 -timeout=120s`
+- Next: continue reviewing shared resolver ownership transitions and verify panic/cancellation cleanup at each boundary.
+
 ### #1331 — Verify cancellation and cleanup across Form traversal builders
 
 - The prior helper-level regression covers cancellation while waiting on an in-flight indirect-object resolution. This integration regression exercises the complete page/Form traversal entry points against an indirect Form-local /XObject category.
