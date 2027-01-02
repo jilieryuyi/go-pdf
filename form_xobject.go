@@ -166,7 +166,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 			return nil, wrapError(ErrMalformedPDF, "form-resources", op, fmt.Errorf("Form /Resources must resolve to a dictionary"))
 		}
 	}
-	resourceNames, err := pageResourceNames(d.pdfState.objects, resources)
+	resourceNames, err := pageResourceNames(ctx, d.pdfState.objects, resources)
 	if err != nil {
 		return nil, classifyOpenPDFParseError("form-resources", op, err)
 	}

@@ -49568,3 +49568,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestResolvePDFValueContextHonorsCancellationBeforeResolution$' -count=1 -timeout=120s`
   `go test -race . -run '^TestResolvePDFValueContextHonorsCancellationBeforeResolution$' -count=1 -timeout=120s`
 - Validation status: implementation and regression are committed to `main`; fresh user-provided execution results are pending.
+
+
+### #1326 — Update Context-aware page helper call sites
+
+- The latest user-provided debug log exposed two compile failures introduced by #1325's Context parameter additions: the Form XObject parser still called `pageResourceNames` with its old signature, and the `/UserUnit` unit test still used the old `pageUserUnit` signature.
+- Updated the Form XObject call to pass its existing caller Context, preserving cancellation while resolving Form resource names. Updated the direct helper test to pass `context.Background()` for its context-independent scalar cases.
+- Reviewed all in-repository call sites for `pageResourceNames`, `pageUserUnit`, `pageBox`, `pageRotation`, and `pageContentReferences`; the known callers now use the current signatures.
+- Focused validation:
+  `go test . -run '^(TestResolvePDFValueContextHonorsCancellationBeforeResolution|TestClassifyOpenPDFParseErrorPreservesContextErrors|TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit|TestPageUserUnitValidation)$' -count=1 -timeout=120s`
+  `go test -race . -run '^(TestResolvePDFValueContextHonorsCancellationBeforeResolution|TestClassifyOpenPDFParseErrorPreservesContextErrors|TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit|TestPageUserUnitValidation)$' -count=1 -timeout=120s`
+- Validation status: call-site fixes and plan update are committed to `main`; fresh user-provided test results are pending.
