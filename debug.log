@@ -6,21 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   95d0476b..e2aad351  main       -> origin/main
-Updating 95d0476b..e2aad351
+   3ae85fe8..6ef876f4  main       -> origin/main
+Updating 3ae85fe8..6ef876f4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   8 +++
- internal/syntax/resolver_test.go | 104 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 112 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |   7 ++
+ internal/syntax/resolver_test.go | 138 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 145 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.933s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.440s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	23.773s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	22.823s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledOversizedProducerAtPublicationAllowsActiveWaiterRetry$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.320s
 
 ===== exit 0 =====
