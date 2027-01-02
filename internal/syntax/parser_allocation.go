@@ -71,8 +71,18 @@ func (l *parserAllocationLease) acquireTemporary(ctx context.Context, units pars
 	}
 	l.mu.Unlock()
 
+	var pendingRelease func()
 	defer func() {
 		if recovered := recover(); recovered != nil {
+			// Admission has succeeded before the reservation is appended to
+			// the lease. If a caller Context panics in that interval, return
+			// this pending reservation as well as all earlier lease entries.
+			if pendingRelease != nil {
+				func() {
+					defer func() { _ = recover() }()
+					pendingRelease()
+				}()
+			}
 			// Preserve the original failure while still attempting every
 			// previously acquired release callback.
 			func() {
@@ -100,6 +110,7 @@ func (l *parserAllocationLease) acquireTemporary(ctx context.Context, units pars
 	release = func() {
 		once.Do(admittedRelease)
 	}
+	pendingRelease = release
 	if err := ctx.Err(); err != nil {
 		defer l.Release()
 		release()
@@ -114,6 +125,7 @@ func (l *parserAllocationLease) acquireTemporary(ctx context.Context, units pars
 	}
 	l.releases = append(l.releases, release)
 	l.mu.Unlock()
+	pendingRelease = nil
 	return release, nil
 }
 
