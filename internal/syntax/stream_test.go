@@ -195,3 +195,62 @@ func TestObjectResolverStreamDataDoesNotAliasSourceBuffer(t *testing.T) {
 		t.Fatalf("resolved stream data changed with source buffer: %q", stream.Data)
 	}
 }
+
+
+func TestObjectResolverStreamDataLeaseSurvivesClose(t *testing.T) {
+	source := []byte("1 0 obj\n<< /Length 4 >>\nstream\nDATA\nendstream\nendobj")
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(source), int64(len(source)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			1: {Kind: XRefInUse, Offset: 0},
+		},
+	}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, release, err := resolver.ResolveWithLease(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if release == nil {
+		t.Fatal("successful stream resolution returned nil lease")
+	}
+	stream, ok := got.Value.(Stream)
+	if !ok {
+		release()
+		t.Fatalf("value type = %T", got.Value)
+	}
+	if string(stream.Data) != "DATA" {
+		release()
+		t.Fatalf("stream data = %q, want DATA", stream.Data)
+	}
+	if admitted == released {
+		release()
+		t.Fatal("stream parser allocations were not retained before Close")
+	}
+
+	if err := resolver.Close(); err != nil {
+		release()
+		t.Fatalf("Close resolver: %v", err)
+	}
+	if admitted == released {
+		release()
+		t.Fatal("Close released stream parser allocations despite caller lease")
+	}
+	if string(stream.Data) != "DATA" {
+		release()
+		t.Fatalf("stream data after Close = %q, want DATA", stream.Data)
+	}
+
+	release()
+	release()
+	if admitted != released {
+		t.Fatalf("parser allocation units after idempotent release: admitted=%d released=%d", admitted, released)
+	}
+}
