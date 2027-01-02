@@ -6,26 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d49faaeb..a55732bf  main       -> origin/main
-Updating d49faaeb..a55732bf
+   185ab4c0..215c4e97  main       -> origin/main
+Updating 185ab4c0..215c4e97
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 10 +++
- .../resolver_compressed_container_lease_test.go    | 71 ++++++++++++++++++++++
- 2 files changed, 81 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberAdmissionPanicSurvivesNestedReleasePanics$|^TestObjectResolverCloseAggregatesParserAndCacheReleasePanicsAcrossEntries$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.569s
+ docs/DEVELOPMENT_PLAN.md         |  9 +++++
+ internal/syntax/resolver_test.go | 76 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 85 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.853s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.104s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.662s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.509s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCallerParserLeaseSurvivesPanickingCloseCacheRelease$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.257s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserAllocationOwner|TestObjectResolver(CacheOwnerLease|CacheEvictionSeparates|ResolveWithLease|CallerParserLease))' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.200s
 
 ===== exit 0 =====
