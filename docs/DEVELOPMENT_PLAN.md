@@ -1,3 +1,13 @@
+### #1315 — Resolve a compressed Page Tree node from a hybrid revision
+
+- Added an end-to-end `OpenPDF` regression where the original Catalog and Page leaf remain in the earlier classic revision, while the Hybrid revision supersedes the `/Pages` node with a type-2 XRef entry inside an `/ObjStm`.
+- The supplemental XRef stream indexes the compressed Pages object, its ordinary object-stream container, and its own indirect stream object. The compressed node preserves `/Kids`, `/Count`, and inherited page geometry metadata.
+- Verify `PageCount`, `MediaBox`, `CropBox`, and `/Rotate` through public document APIs. This exercises compressed Page Tree resolution in addition to compressed Catalog resolution, without changing production code.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFResolvesCompressedPagesFromHybridXRefRevision$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFResolvesCompressedPagesFromHybridXRefRevision$' -count=25 -timeout=120s`
+- Next: inspect fresh ordinary and Race results; then assess whether hybrid revision coverage needs a compressed leaf Page object or whether existing object resolver tests already provide sufficient lower-level coverage.
+
 ### #1314 — Resolve a compressed Catalog from a hybrid revision
 
 - Added an end-to-end `OpenPDF` regression whose newest hybrid revision supplies the Catalog as a type-2 XRef entry inside an `/ObjStm`, while the classic trailer points `/Root` at that compressed object.
