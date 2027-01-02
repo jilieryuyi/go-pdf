@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   2a1b5792..e51a6780  main       -> origin/main
-Updating 2a1b5792..e51a6780
+   52de26ce..82645433  main       -> origin/main
+Updating 52de26ce..82645433
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 11 +++++++++++
- document_pdf.go          |  8 ++++----
- document_pdf_test.go     | 15 +++++++++++++++
- 3 files changed, 30 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 12 ++++++++++++
+ document_pdf.go          |  6 ++++++
+ document_pdf_test.go     | 21 +++++++++++++++++++++
+ 3 files changed, 39 insertions(+)
 
 ===== exit 0 =====
 
@@ -21,7 +21,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.600s
+ok  	github.com/jilieryuyi/go-pdf	10.517s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -32,11 +32,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFStrictNestedPageTreeCountValidation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.088s
+ok  	github.com/jilieryuyi/go-pdf	0.078s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFStrictNestedPageTreeCountValidation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	7.252s
+ok  	github.com/jilieryuyi/go-pdf	2.519s
 
 ===== exit 0 =====
