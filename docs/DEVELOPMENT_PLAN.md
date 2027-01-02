@@ -1,3 +1,14 @@
+### #1319 — Rebuild the XRef table for direct page-tree child fixture
+
+- The user-provided `debug.log` at parent `e04b7836f9700786a5cec26508b8786f0545fe15` shows the #1318 regression failing in both ordinary and Race modes before the CompatibilityMode assertion: replacing the longer inline dictionary into the original PDF shifted all following byte offsets, leaving the classic XRef entries and `startxref` stale. `go vet ./...` passed, but `go test ./...` failed because of this malformed test fixture.
+- Reworked the minimal PDF test builder to accept a configurable `/Kids` entry and regenerate every object offset and the XRef offset from the final serialized bytes. The direct-child regression now constructs its fixture through that builder instead of mutating an already-indexed PDF.
+- No production parser change. This fixes the test fixture's structural integrity and preserves the intended StrictMode rejection plus CompatibilityMode acceptance assertions.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s`
+- Validation status: corrected fixture committed for fresh user-side execution; no passing result is claimed.
+- Next: inspect the focused ordinary and Race results, then rerun the package suite after both focused tests pass.
+
 ### #1318 — Protect indirect identity of strict page-tree children
 
 - Audited the strict page-tree walker after validating the Catalog root's indirect identity and /Type /Pages requirement. The implementation already rejects direct dictionaries in /Kids, but that branch lacked a focused regression proving strict rejection while preserving compatibility-mode tolerance.

@@ -19,11 +19,19 @@ import (
 func minimalPDFForOpenTest() []byte { return minimalPDFForOpenTestWithUserUnit(0) }
 
 func minimalPDFForOpenTestWithUserUnit(userUnit float64) []byte {
+	return minimalPDFForOpenTestWithKidsAndUserUnit("3 0 R", userUnit)
+}
+
+func minimalPDFForOpenTestWithKids(kids string) []byte {
+	return minimalPDFForOpenTestWithKidsAndUserUnit(kids, 0)
+}
+
+func minimalPDFForOpenTestWithKidsAndUserUnit(kids string, userUnit float64) []byte {
 	userUnitEntry := ""
 	if userUnit != 0 { userUnitEntry = fmt.Sprintf(" /UserUnit %g", userUnit) }
 	objects := []string{
 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>\nendobj\n",
+		fmt.Sprintf("2 0 obj\n<< /Type /Pages /Kids [%s] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>\nendobj\n", kids),
 		"3 0 obj\n<< /Type /Page /Parent 2 0 R" + userUnitEntry + " >>\nendobj\n",
 	}
 	var data bytes.Buffer
@@ -599,14 +607,9 @@ func TestOpenPDFRejectsPageLeafAsCatalogPagesRoot(t *testing.T) {
 }
 
 func TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode(t *testing.T) {
-	data := bytes.Replace(
-		minimalPDFForOpenTest(),
-		[]byte("/Kids [3 0 R]"),
-		[]byte("/Kids [<< /Type /Page /Parent 2 0 R >>]"),
-		1,
-	)
-	if bytes.Contains(data, []byte("/Kids [3 0 R]")) || !bytes.Contains(data, []byte("/Kids [<< /Type /Page /Parent 2 0 R >>]")) {
-		t.Fatal("test fixture did not replace the indirect /Kids entry")
+	data := minimalPDFForOpenTestWithKids("<< /Type /Page /Parent 2 0 R >>")
+	if !bytes.Contains(data, []byte("/Kids [<< /Type /Page /Parent 2 0 R >>]")) || bytes.Contains(data, []byte("/Kids [3 0 R]")) {
+		t.Fatal("test fixture does not contain the intended direct /Kids entry")
 	}
 	if _, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: StrictMode}); !IsCode(err, ErrMalformedPDF) {
 		t.Fatalf("strict OpenPDF error = %v, want ErrMalformedPDF for a direct /Kids entry", err)
