@@ -7,24 +7,24 @@
 
 ### #1264 — Isolate waiter lease cleanup when a sibling delivery Context panics
 
-- Rechecked the remote `main` head and all root `debug*.log` files. The only log is `debug.log` (1,112 bytes); it runs #1262 only, so #1263 remains unverified.
+- The supplied root `debug.log` (1,276 bytes; the only root `debug*.log` match) records checkout of #1264 commit `cf3f93ed`, successful gofmt, and both #1263/#1264 focused tests passing in ordinary mode (7.617s) and Race mode (2.247s). #1263 and #1264 are verified in both modes.
 - Extended the published-waiter ownership audit to two simultaneous waiters: one pauses at its final delivery checkpoint and panics from caller-provided `Context.Err`, while the sibling successfully receives its own parser lease. The resolver is closed while both leases exist. The regression requires the panicking waiter's deferred abandonment to release only its own reference, leaving the sibling's lease live until explicitly released.
 - Added `TestObjectResolverWaiterContextPanicReleasesOnlyItsPublishedLease`. It combines the post-publication cache-release panic, two independently provisioned waiter leases, resolver Close, and one waiter's final Context panic; it checks parser allocation lifetime and exactly-once cache callback behavior.
-- This test-only regression is committed directly to `main`; it has not been executed. Validate #1263 and #1264 in focused ordinary and Race runs.
+- #1264 is verified in ordinary and Race modes by the supplied log.
 
 ### #1263 — Release a published waiter lease when its final delivery context panics after Close
 
 - The supplied root `debug.log` (1,129 bytes; the only root `debug*.log` match) records checkout of #1262 commit `c7b74b7a`, successful gofmt, focused ordinary testing (8.452s), and focused Race testing (2.640s). #1262 is verified in both modes.
 - Extended the ownership audit beyond cancellation: a caller-supplied `Context.Err` may panic at the final waiter-delivery checkpoint. If the producer has already unwound from a cache-release panic and the resolver has subsequently closed, the waiter claim is the remaining parser-owner reference. Its deferred abandonment must release that final reference without stranding allocations or replaying cache callbacks.
 - Added `TestObjectResolverPublishedWaiterContextPanicAfterCloseReleasesLeaseAfterProducerCacheReleasePanic`. It pauses the waiter at its final delivery check, observes the producer's eviction cleanup panic, closes the resolver while the waiter still owns its lease, then makes `Context.Err` panic and verifies the lease is relinquished exactly once.
-- The new regression is committed for local ordinary and Race execution; it has not been executed in this session.
+- #1263 is verified in ordinary and Race modes by the supplied log.
 
 ### #1262 — Release a published leased waiter when cancellation wins delivery after producer cleanup panic
 
 - The supplied root `debug.log` (1,104 bytes; the only root `debug*.log` match) records a checkout at corrected #1261 commit `4c470ca3`, successful gofmt, focused ordinary testing (7.763s), and focused Race testing (2.257s). #1261 is now verified in both modes.
 - Continued the publication/lease audit by combining two independently covered boundaries: a leased waiter canceled after publication but before its final delivery check, and a producer that panics while releasing an evicted cache reservation after publication. The waiter must relinquish its already-provisioned independent parser-owner reference even though the producer has unwound; the cache-owned reference must remain valid until `Close`.
 - Added `TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheReleasePanic`. It pauses the waiter at the post-publication cancellation checkpoint, waits for the producer's eviction-release panic, then cancels delivery and verifies the waiter receives no lease, cache reservations are released once, and parser allocation units reach zero after `Close`.
-- The new regression is committed for local ordinary and Race execution; it has not been executed in this session.
+- #1262 is verified in ordinary and Race modes by its supplied log.
 
 ### #1261 — Preserve published waiter leases across producer cache-release panic
 
