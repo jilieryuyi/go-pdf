@@ -8,12 +8,6 @@
 ### #1261 — Preserve published waiter leases across producer cache-release panic
 
 - The corrected LRU-eviction scenario is verified by the supplied root `debug.log` (1,104 bytes; the only root `debug*.log` match): after checkout of `4c470ca3`, gofmt exited 0, focused ordinary testing passed in 7.763s, and focused Race testing passed in 2.257s. The test proves that a published leased waiter survives the producer's cache-release panic and resolver shutdown until its own lease is released.
-### #1261 — Preserve published waiter leases across producer cache-release panic
-
-- Audited the resolver publication boundary after #1260. Publication provisions independent parser-owner references for the producer and every active leased waiter, closes the in-flight completion channel, and then invokes detached cache cleanup callbacks. `ReserveCachedBytes` release callbacks remain attached to their cache entries until eviction or `Close`; they are not invoked merely because a new entry is published. A panic while releasing an evicted entry must relinquish only the producer's reference, leaving the already-published waiter's reference valid across resolver shutdown.
-- The first regression attempt incorrectly assumed the newly published entry's cache reservation was released immediately. The supplied root `debug.log` (1,607 bytes; the only `debug*.log` match) caught that test-design error: ordinary and Race runs both failed because the producer did not panic. Corrected the scenario to seed a one-entry cache, join a leased waiter for a second object, and trigger the first entry's cache-release panic through deterministic LRU eviction after publication. The corrected test also checks that `Close` releases the replacement cache reservation while the waiter still retains parser allocations, and that the final waiter release returns all admitted units exactly once.
-- The corrected test is committed to `main` but has not yet been executed. Run it in ordinary and Race modes before treating #1261 as verified.
-
 ### #1260 — Attempt every cache cleanup callback when owner release panics
 
 - Audited the shared cache-release runner used by both LRU eviction and `Close`. It records the first panic while continuing through the detached callback batch, and each parser owner marks its final release consumed before invoking the external callback.

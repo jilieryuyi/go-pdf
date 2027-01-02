@@ -178,7 +178,6 @@ func TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic(t *
 	}
 }
 
-
 func TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheReleasePanic(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n7 0 obj null endobj")
 	source := &resolverPublicationReleasePanicReader{
@@ -301,7 +300,7 @@ func TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheRel
 	close(waiterContext.allowDelivery)
 	select {
 	case waiter := <-waiterDone:
-		if !errors.Is(waiter.err, context.Canceled) {
+		if waiter.err != context.Canceled {
 			t.Fatalf("waiter error = %v, want context.Canceled", waiter.err)
 		}
 		if waiter.release != nil {
