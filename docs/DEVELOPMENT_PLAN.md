@@ -1,14 +1,21 @@
+### #1270 — Release queued read-budget grant when the post-grant Context.Err checkpoint panics
+
+- Audited the queued sourceReadBudget.acquire path separately from the immediate-grant path covered by #1269. After a queued waiter is granted, the waiter.ready branch performs a final caller-provided Context.Err checkpoint and has its own panic rollback.
+- Added TestSourceReadBudgetAcquireQueuedGrantErrPanicReleasesReservation. It holds the full budget, queues a waiter, blocks its Done method, grants the waiter, then allows the ready branch to reach an injected third-call Err panic. The regression requires the panic to propagate, the granted bytes and waiter queue to return to zero, and a follow-up acquisition to succeed.
+- Test-only coverage; no production defect has been established and no test execution is claimed yet. Run this exact test in ordinary and Race modes.
+- No GitHub Actions/CI state was consulted.
+
 ### #1269 — Release read-window capacity when budget post-grant Context.Err panics
 
 - Added `TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics` for the immediate aggregate-budget grant path. The injected context returns nil from the read-window preflight and budget preflight, then panics at the post-grant context check, after both the read slot and byte reservation have been acquired.
 - The regression requires the original panic to propagate while both the read slot and aggregate byte reservation return to zero, with no queued waiters; a follow-up read must still succeed and release all capacity.
-- The test is committed directly to `main`; ordinary and Race results are pending.
+- The supplied root `debug.log` confirms the focused ordinary test passes (7.471s) and Race test passes (2.356s), both exit 0. #1269 is verified in both modes.
 
 ### #1268 — Preserve nested read admission when Context.Done panics during non-blocking slot selection
 
 - Added `TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics` for the `waitForBudget=false` branch used by nested source reads. Even when the read-slot send case is immediately available, Go evaluates the select communication operands before choosing a case; a caller-provided `Context.Done` panic must therefore propagate before slot or byte-budget ownership is acquired.
 - The regression requires zero aggregate bytes, zero budget waiters, and zero read slots after the panic, followed by a successful nested read and a fully empty resource state after release.
-- The test is committed directly to `main`; ordinary and Race execution results are pending. Run the focused test in both modes.
+- The supplied root `debug.log` confirms the focused ordinary test passes (7.193s) and Race test passes (2.282s), both exit 0. #1268 is verified in both modes.
 
 ### #1267 — Preserve read-slot capacity when Context.Done panics during slot admission
 
