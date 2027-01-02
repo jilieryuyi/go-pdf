@@ -6,26 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f9743f9e..f9e044a8  main       -> origin/main
-Updating f9743f9e..f9e044a8
+   dc940954..3c8b9039  main       -> origin/main
+Updating dc940954..3c8b9039
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  7 +++++++
- internal/syntax/resolver_test.go | 31 ++++++++++++++++++++++++-------
- 2 files changed, 31 insertions(+), 7 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                  |  9 +++++
+ internal/syntax/parser_allocation_test.go | 56 +++++++++++++++++++++++++++++++
+ 2 files changed, 65 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationOwnerSharesAndReleasesReferences$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.536s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.685s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocationOwnerSharesAndReleasesReferences$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.316s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.554s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.152s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.172s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.945s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.244s
 
 ===== exit 0 =====
