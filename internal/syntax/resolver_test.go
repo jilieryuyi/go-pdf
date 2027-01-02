@@ -24626,7 +24626,7 @@ func TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly(t *te
 		activeDone <- result{release: release, err: resolveErr}
 	}()
 	for name, signal := range map[string]<-chan struct{}{
-		"canceled": canceledContext.secondErr,
+		"canceled": canceledContext.joined,
 		"active": activeContext.secondErr,
 	} {
 		select {
