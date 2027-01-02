@@ -1479,7 +1479,11 @@ func TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO(t *te
 
 	contexts := make([]context.Context, waiterCount)
 	cancels := make([]context.CancelFunc, waiterCount)
-	acquired := make(chan func(), waiterCount)
+	type acquiredTask struct {
+		index   int
+		release func()
+	}
+	acquired := make(chan acquiredTask, waiterCount)
 	canceled := make(chan int, waiterCount)
 	failed := make(chan error, waiterCount)
 
@@ -1489,7 +1493,7 @@ func TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO(t *te
 			release, acquireErr := budget.AcquireTask(ctx)
 			switch {
 			case acquireErr == nil:
-				acquired <- release
+				acquired <- acquiredTask{index: index, release: release}
 			case errors.Is(acquireErr, context.Canceled):
 				canceled <- index
 			default:
@@ -1525,8 +1529,11 @@ func TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO(t *te
 	held()
 	for i := 0; i < 63; i++ {
 		select {
-		case release := <-acquired:
-			release()
+		case got := <-acquired:
+			if got.index != i {
+				t.Fatalf("granted waiter index = %d, want FIFO index %d", got.index, i)
+			}
+			got.release()
 		case err := <-failed:
 			t.Fatal(err)
 		case <-time.After(5 * time.Second):
@@ -1584,8 +1591,15 @@ func TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO(t *te
 	// in FIFO order without leaking the active slot or queue entries.
 	for i := 0; i < 65; i++ {
 		select {
-		case release := <-acquired:
-			release()
+		case got := <-acquired:
+			wantIndex := i + 63
+			if wantIndex >= 80 {
+				wantIndex++
+			}
+			if got.index != wantIndex {
+				t.Fatalf("granted waiter index = %d, want FIFO index %d", got.index, wantIndex)
+			}
+			got.release()
 		case err := <-failed:
 			t.Fatal(err)
 		case <-time.After(5 * time.Second):
