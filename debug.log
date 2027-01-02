@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f380f7ed..f97a6168  main       -> origin/main
-Updating f380f7ed..f97a6168
+   9419ca92..470b84f1  main       -> origin/main
+Updating 9419ca92..470b84f1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                  |  8 +++++
+ internal/syntax/parser_allocation_test.go | 51 +++++++++++++++++++++++++++++++
+ 2 files changed, 59 insertions(+)
 
 ===== exit 0 =====
 
@@ -19,12 +20,12 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	18.408s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	10.469s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	7.094s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.395s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.524s
 
 ===== exit 0 =====
