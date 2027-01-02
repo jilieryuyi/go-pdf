@@ -1,3 +1,13 @@
+### #1295 — Cover task-slot release reentrancy from Context.Done
+
+- Added `TestBudgetAcquireTaskContextDoneCanReleaseTaskReentrantly` to exercise a mutating callback path beyond read-only reentrancy. After the waiter is queued, its caller-provided `Context.Done()` callback releases the task slot already held by another caller; this synchronously grants the queued waiter while the callback is still executing.
+- The regression requires the callback to return without deadlocking, the granted waiter to receive exactly one release function, the active-slot count to return to zero, and the FIFO queue to drain completely. It also checks the expected `Done`/`Err` callback counts and re-enters `ActiveTasks` from both callbacks.
+- Test-only change; production code was not modified. The existing user log validates the parent code but does not include this new regression. The new test is not yet runtime-verified because this execution environment has no checkout of the repository and only Go 1.23.2, while `go.mod` requires Go 1.26.
+- Focused validation required at the updated main checkout:
+  `go test . -run '^TestBudgetAcquireTaskContextDoneCanReleaseTaskReentrantly$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskContextDoneCanReleaseTaskReentrantly$' -count=1 -timeout=120s`
+- Next: audit and test the complementary reentrant `Context.Err()` callback path during post-grant validation, particularly a callback that releases or transfers another held slot. Do not alter production synchronization unless a reproducible defect is established.
+
 ### #1294 — Audit task-queue growth and memory retention at the waiter ceiling
 
 - Read the complete root `debug*.log` set at log commit `ac6d2f92738c5d411cbd03a3067f9b5fa37d6188`. The recursive tree is complete and contains only `debug.log` (908 bytes). The log pulls `main` through `0d88f802568e835da072df77b9f80279286505af`, then records exit 0 for `go vet ./...` and `go test ./... -timeout=300s`. Every package line is marked `(cached)`; this is evidence that the commands exited successfully at that checkout, but it is not a fresh execution of package tests. The log contains no focused Race run.
