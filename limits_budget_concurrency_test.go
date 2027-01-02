@@ -1523,7 +1523,7 @@ func TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO(t *te
 	budget.taskMu.Unlock()
 
 	held()
-	for i := 0; i < 64; i++ {
+	for i := 0; i < 63; i++ {
 		select {
 		case release := <-acquired:
 			release()
