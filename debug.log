@@ -6,21 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ec24ab1f..473f1784  main       -> origin/main
-Updating ec24ab1f..473f1784
+   880d08dc..fcb435ca  main       -> origin/main
+Updating 880d08dc..fcb435ca
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 4 ++--
- document_pdf_test.go     | 4 ++--
- 2 files changed, 4 insertions(+), 4 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.773s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,12 +25,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.102s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.520s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
