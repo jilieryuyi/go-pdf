@@ -6,26 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   41015e9d..bb8a9e16  main       -> origin/main
-Updating 41015e9d..bb8a9e16
+   9d87a79e..73ab31c1  main       -> origin/main
+Updating 9d87a79e..73ab31c1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |   7 +++
- limits_budget_concurrency_test.go | 102 ++++++++++++++++++++++++++++++++++++++
- 2 files changed, 109 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          | 11 +++++--
+ limits_budget_concurrency_test.go | 69 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 78 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.799s
+ok  	github.com/jilieryuyi/go-pdf	11.008s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.269s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower|TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.171s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	1.900s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower|TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.396s
 
 ===== exit 0 =====
