@@ -1,3 +1,13 @@
+### #1314 — Resolve a compressed Catalog from a hybrid revision
+
+- Added an end-to-end `OpenPDF` regression whose newest hybrid revision supplies the Catalog as a type-2 XRef entry inside an `/ObjStm`, while the classic trailer points `/Root` at that compressed object.
+- The supplemental XRef stream also indexes its own indirect object and the ordinary object-stream container; the existing page tree remains inherited from the previous revision.
+- Verify that `OpenPDF` resolves and parses the compressed Catalog through the production `ObjectResolver` path and still reports the inherited single page. Test-only coverage; no production parser change is intended.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFResolvesCompressedCatalogFromHybridXRefRevision$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFResolvesCompressedCatalogFromHybridXRefRevision$' -count=25 -timeout=120s`
+- Next: inspect fresh ordinary and Race results, then continue with compressed page-tree node coverage only if the next meaningful gap is not already covered by existing resolver and page-tree tests.
+
 ### #1313 — Exercise OpenPDF across a hybrid incremental revision
 
 - Added an OpenPDF integration regression with three revisions: an original classic XRef table, an intermediate hybrid classic table plus supplemental XRef stream, and a newest classic table. The newest revision supplies a valid `/Root` while both earlier trailers carry deliberately invalid catalog references, proving that the effective catalog comes from the newest revision across a hybrid intermediate section.
