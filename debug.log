@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9d798a62..b5157722  main       -> origin/main
-Updating 9d798a62..b5157722
+   8ba12f8f..e6ec5326  main       -> origin/main
+Updating 8ba12f8f..e6ec5326
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  13 ++
- .../resolver_header_budget_cancel_retry_test.go    | 139 +++++++++++++++++++++
- 2 files changed, 152 insertions(+)
- create mode 100644 internal/syntax/resolver_header_budget_cancel_retry_test.go
+ docs/DEVELOPMENT_PLAN.md                           | 25 ++++++
+ internal/syntax/object_stream_test.go              | 35 ++++++++
+ .../syntax/resolver_header_failure_cache_test.go   | 93 ++++++++++++++++++++++
+ 3 files changed, 153 insertions(+)
+ create mode 100644 internal/syntax/resolver_header_failure_cache_test.go
 
 ===== exit 0 =====
 
@@ -23,16 +24,16 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.489s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.988s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationCanRetryAfterCompetingLeaseRelease$' -count=20 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.154s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader$' -count=20 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.156s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationCanRetryAfterCompetingLeaseRelease$' -count=10 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.462s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader$' -count=10 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.400s
 
 ===== exit 0 =====
