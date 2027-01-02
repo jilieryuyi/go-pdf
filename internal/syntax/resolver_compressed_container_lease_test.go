@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"context"
 	"sync"
 	"testing"
 )
@@ -267,3 +268,73 @@ func TestObjectResolverCompressedMemberAdmissionPanicSurvivesNestedReleasePanics
 	}
 }
 
+
+
+func TestObjectResolverCloseAggregatesParserAndCacheReleasePanicsAcrossEntries(t *testing.T) {
+	const (
+		firstParserPanic = "first parser release panic"
+		firstCachePanic  = "first cache release panic"
+		secondParserPanic = "second parser release panic"
+		secondCachePanic  = "second cache release panic"
+	)
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var callbacks []string
+	makeOwner := func(label, panicValue string) *parserAllocationOwner {
+		return newParserAllocationOwner(func() {
+			callbacks = append(callbacks, label)
+			panic(panicValue)
+		})
+	}
+	makeCacheRelease := func(label, panicValue string) func() {
+		return func() {
+			callbacks = append(callbacks, label)
+			panic(panicValue)
+		}
+	}
+
+	firstRef := Reference{ObjectNumber: 1}
+	secondRef := Reference{ObjectNumber: 2}
+	resolver.mu.Lock()
+	resolver.cache[firstRef] = resolver.lru.PushFront(cachedObject{
+		ref: firstRef, size: 1, owner: makeOwner("first parser", firstParserPanic),
+		cacheRelease: makeCacheRelease("first cache", firstCachePanic),
+	})
+	resolver.cacheBytes++
+	resolver.cache[secondRef] = resolver.lru.PushFront(cachedObject{
+		ref: secondRef, size: 1, owner: makeOwner("second parser", secondParserPanic),
+		cacheRelease: makeCacheRelease("second cache", secondCachePanic),
+	})
+	resolver.cacheBytes++
+	resolver.mu.Unlock()
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_ = resolver.Close()
+	}()
+	if recovered != firstParserPanic {
+		t.Fatalf("Close panic = %v, want first detached parser-release panic %q", recovered, firstParserPanic)
+	}
+	wantCallbacks := []string{"first parser", "first cache", "second parser", "second cache"}
+	if len(callbacks) != len(wantCallbacks) {
+		t.Fatalf("release callbacks = %v, want %v", callbacks, wantCallbacks)
+	}
+	for i := range wantCallbacks {
+		if callbacks[i] != wantCallbacks[i] {
+			t.Fatalf("release callback order = %v, want %v", callbacks, wantCallbacks)
+		}
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after panicking Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close after aggregated release panics: %v", err)
+	}
+	if len(callbacks) != len(wantCallbacks) {
+		t.Fatalf("repeated Close reran release callbacks: %v", callbacks)
+	}
+}
