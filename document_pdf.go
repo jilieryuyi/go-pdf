@@ -464,6 +464,9 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 	}
 
 	typ, _ := dict["Type"].(syntax.Name)
+	if w.mode == StrictMode && expectedParent == nil && string(typ) != "Pages" {
+		return fmt.Errorf("root page tree node must be /Type /Pages, got %q", string(typ))
+	}
 	switch string(typ) {
 	case "Page":
 		media, err := pageBox(w.objects, inherited.mediaBox)

@@ -1,3 +1,13 @@
+### #1317 — Require a Pages node at the strict page-tree root
+
+- Audited the page-tree walk after enforcing an indirect Catalog `/Pages` reference. Found that a direct root target resolving to `/Type /Page` was accepted as a one-page document, although the Catalog entry identifies the page-tree root and that root must be a `/Type /Pages` node.
+- Strict mode now rejects a root leaf with `ErrMalformedPDF`; compatibility and repair modes retain their existing behavior.
+- Added an end-to-end regression using an indirect Catalog `/Pages` reference to a standalone Page leaf without `/Parent`, isolating the root-type invariant.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFRejectsPageLeafAsCatalogPagesRoot$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFRejectsPageLeafAsCatalogPagesRoot$' -count=1 -timeout=120s`
+- Validation status: code and test committed for user-side execution; no test result for this change is claimed yet.
+
 ### #1316 — Resolve compressed Pages and Page leaf objects from one hybrid Object Stream
 
 - Added an end-to-end `OpenPDF` regression where the hybrid revision supersedes both the intermediate `/Pages` node and its leaf `/Page` object with type-2 XRef entries in the same `/ObjStm`.

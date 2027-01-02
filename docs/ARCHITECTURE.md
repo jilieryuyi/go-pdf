@@ -3896,3 +3896,8 @@ The exact-length replacement Token-slice reservation is conservatively retained 
 ### Strict Catalog page-tree root identity
 
 In StrictMode, the Catalog's required `/Pages` entry must be an indirect reference before page-tree traversal begins. The generic PDF-value resolver intentionally accepts direct values for many dictionary fields, but that permissiveness must not bypass the page-tree root's indirect-object identity requirement. CompatibilityMode and RepairMode retain their tolerant behavior. The regression `TestOpenPDFRejectsDirectCatalogPagesRoot` protects this boundary.
+
+
+### Strict page-tree root type
+
+In strict parsing mode, the Catalog's indirect `/Pages` target must be a root `/Type /Pages` node. A `/Type /Page` leaf cannot serve as the page-tree root even if it has otherwise valid page geometry; leaf pages must occur below a Pages node through a parent's `/Kids` array. Compatibility and repair modes retain their existing tolerance policy.

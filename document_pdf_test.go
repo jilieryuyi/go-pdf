@@ -576,6 +576,28 @@ func TestOpenPDFRejectsDirectCatalogPagesRoot(t *testing.T) {
 	}
 }
 
+func TestOpenPDFRejectsPageLeafAsCatalogPagesRoot(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Pages 2 0 R"),
+		[]byte("/Pages 3 0 R"),
+		1,
+	)
+	data = bytes.Replace(
+		data,
+		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R >>"),
+		[]byte("3 0 obj\n<< /Type /Page >>"),
+		1,
+	)
+	if bytes.Contains(data, []byte("/Pages 2 0 R")) || !bytes.Contains(data, []byte("/Pages 3 0 R")) {
+		t.Fatal("test fixture did not point Catalog /Pages at the standalone Page leaf")
+	}
+	_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: StrictMode})
+	if !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("OpenPDF error = %v, want ErrMalformedPDF for /Type /Page used as the page-tree root", err)
+	}
+}
+
 func TestOpenPDFBuildsCatalogAndInheritedPageGeometry(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
