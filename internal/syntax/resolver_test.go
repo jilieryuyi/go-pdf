@@ -22856,6 +22856,64 @@ func TestObjectResolverCacheOwnerLeaseSurvivesEvictionAndClose(t *testing.T) {
 	}
 }
 
+func TestObjectResolverStreamDataCopyFailurePrefersLateCancellation(t *testing.T) {
+	const payload = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&"
+	data := []byte(fmt.Sprintf("7 0 obj << /Length %d >> stream\\n%s\\nendstream endobj", len(payload), payload))
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var admitted, released uint64
+	var sawCopyAdmission bool
+	var readLeaseActive bool
+	var readLeaseReleases int
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveReadBytes: func(int64) (func(), error) {
+			readLeaseActive = true
+			return func() {
+				readLeaseActive = false
+				readLeaseReleases++
+			}, nil
+		},
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			if units == uint64(len(payload)) {
+				sawCopyAdmission = true
+				cancel()
+				return nil, ErrResourceLimit
+			}
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	object, err := resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ResolveContext error = %v, want context.Canceled", err)
+	}
+	if object != (IndirectObject{}) {
+		t.Fatalf("ResolveContext returned partial object %#v after cancellation", object)
+	}
+	if !sawCopyAdmission {
+		t.Fatal("Stream.Data copy allocation admission was not reached")
+	}
+	if admitted != released {
+		t.Fatalf("parser allocation accounting = %d admitted, %d released", admitted, released)
+	}
+	if readLeaseActive || readLeaseReleases != 1 {
+		t.Fatalf("source read lease state = active %v, releases %d; want inactive and exactly one release", readLeaseActive, readLeaseReleases)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("source read budget after canceled copy = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+}
+
 func TestObjectResolverBudgetsStreamDataCopyWhileReadWindowIsHeld(t *testing.T) {
 	const payload = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&"
 	data := []byte(fmt.Sprintf("7 0 obj << /Length %d >> stream\n%s\nendstream endobj", len(payload), payload))

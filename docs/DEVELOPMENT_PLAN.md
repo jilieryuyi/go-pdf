@@ -1,3 +1,10 @@
+### #1232 — Regress cancellation precedence on Stream.Data copy admission failure
+
+- The latest root `debug*.log` set contains only `debug.log`. It confirms the focused Resolver Stream/Context tests, uncached `internal/syntax` package, and Race package pass for #1231 commit `390207fe`; the current tip `8cb6751` only adds the test log.
+- Added a deterministic regression for the #1231 error boundary. The Stream.Data parser-allocation admission callback cancels the active context and returns `ErrResourceLimit` without a reservation. The resolver must return `context.Canceled` instead, publish no partial object, settle every earlier parser reservation, and release the source-window lease and local read budget exactly once.
+- The test is committed to main with this entry. Fresh validation is pending: run the focused regression, the syntax package, and Race. No local Go tests were run; no GitHub Actions/CI information was consulted.
+- Next: continue auditing cancellation and panic precedence at resolver publication and resource ownership handoffs.
+
 ### #1231 — Preserve cancellation precedence after stream-data detachment failure
 
 - Latest main before this change: `631ea53f9bec4e4ce9d9543e61bce0e81a60ad80`. The complete root `debug*.log` set contains only `debug.log`; it confirms the #1230 focused regression, all `TestParserAllocation` tests, the complete `internal/syntax` package, and its Race run pass for parent commit `1499f69`. The current main tip adds that log and is not itself covered by those Go test runs.
