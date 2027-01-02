@@ -1,9 +1,16 @@
+### #1283 — Compact the task waiter queue after sustained FIFO grants
+
+- Add 130 waiters in a deterministic enqueue order while one task slot is held, then release the slot through the FIFO chain.
+- Exercise the `releaseTask` compaction threshold when the consumed queue prefix reaches 65 entries, and assert that the remaining 65 waiters stay queued with the head reset to zero.
+- Drain every remaining waiter in FIFO grant order and verify that active-task accounting, waiter count, queue length, and queue head all return to zero.
+- Test-only regression; ordinary and Race execution are pending.
+
 ### #1282 — Preserve FIFO order when a canceled middle task waiter panics
 
 - Add a deterministic regression for cancellation cleanup after the task queue head has advanced and a live FIFO waiter remains ahead of the canceled waiter.
 - Queue a later follower behind the canceled waiter, inject a panic from the cancellation branch's final `Context.Err()`, and verify that removal preserves the two surviving waiter identities and their FIFO order.
 - Verify that both surviving waiters receive and release the slot in order, with zero active slots and an empty queue at completion.
-- The supplied root `debug.log` at log commit `2bfbb9a023f462e486a903929f1529d8e56658b3` records both focused ordinary and Race commands failing during test compilation: three `Fatalf` calls passed release-function values to `%v`. The assertions now report whether each release function is non-nil rather than formatting the function value. The focused ordinary and Race tests must be rerun; no pass is claimed.
+- The supplied root `debug.log` at log commit `76c5088c83190787eec08ffae06ba9189ed2ca66` confirms the full root package test passes (12.088s), the focused ordinary test passes (0.320s), and the focused Race test passes (2.667s), all with exit code 0.
 
 ### #1281 — Preserve an already-queued follower when cancellation Context.Err panics
 
