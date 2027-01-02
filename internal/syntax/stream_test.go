@@ -500,8 +500,8 @@ func (r *panicOnSecondReadAt) ReadAt(p []byte, off int64) (int, error) {
 // verifies that a panic during the nested /Length read settles both its
 // independent read-window lease and the outer Stream parser-allocation lease.
 func TestObjectResolverIndirectLengthReaderAtPanicReleasesNestedAndOuterLeases(t *testing.T) {
-	lengthObject := []byte("8 0 obj 4 endobj\\n")
-	streamObject := []byte("7 0 obj\\n<< /Length 8 0 R >>\\nstream\\nDATA\\nendstream\\nendobj")
+	lengthObject := []byte("8 0 obj 4 endobj\n")
+	streamObject := []byte("7 0 obj\n<< /Length 8 0 R >>\nstream\nDATA\nendstream\nendobj")
 	source := append(append([]byte(nil), lengthObject...), streamObject...)
 	reader := &panicOnSecondReadAt{reader: bytes.NewReader(source)}
 	var admitted, released atomic.Uint64
