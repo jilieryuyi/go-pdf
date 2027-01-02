@@ -6,125 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   19525fea..98ff79e4  main       -> origin/main
-Updating 19525fea..98ff79e4
+   12f97d0d..e4b83d43  main       -> origin/main
+Updating 12f97d0d..e4b83d43
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  20 ++++
- limits_test.go           | 267 +++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 287 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ limits_test.go           | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO$' -count=25 -timeout=120s =====
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	2.582s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	2.883s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO$' -count=25 -timeout=120s =====
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
---- FAIL: TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO (0.00s)
-    limits_test.go:3574: state before Err panic: active=2 waiters=1, want 2/0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	2.249s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	1.224s
 
-===== exit 1 =====
+===== exit 0 =====
