@@ -1464,3 +1464,141 @@ func TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity(t *testing.T) {
 			head, waiters, length, active)
 	}
 }
+
+// Removing a queued waiter can cross the compaction threshold even when
+// the preceding grant did not; the surviving waiters must retain FIFO order.
+func TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO(t *testing.T) {
+	const waiterCount = 129
+
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	held, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("initial AcquireTask() error = %v", err)
+	}
+	defer held()
+
+	contexts := make([]context.Context, waiterCount)
+	cancels := make([]context.CancelFunc, waiterCount)
+	acquired := make(chan func(), waiterCount)
+	canceled := make(chan int, waiterCount)
+	failed := make(chan error, waiterCount)
+
+	for i := 0; i < waiterCount; i++ {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
+		go func(index int, ctx context.Context) {
+			release, acquireErr := budget.AcquireTask(ctx)
+			switch {
+			case acquireErr == nil:
+				acquired <- release
+			case errors.Is(acquireErr, context.Canceled):
+				canceled <- index
+			default:
+				failed <- fmt.Errorf("waiter %d AcquireTask() error = %w", index, acquireErr)
+			}
+		}(i, contexts[i])
+
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == i+1 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("queued waiters after enqueue %d = %d, want %d", i+1, queued, i+1)
+			}
+			runtime.Gosched()
+		}
+	}
+	defer func() {
+		for _, cancel := range cancels {
+			cancel()
+		}
+	}()
+
+	budget.taskMu.Lock()
+	originalOrder := append([]*taskWaiter(nil), budget.taskQueue...)
+	originalCapacity := cap(budget.taskQueue)
+	budget.taskMu.Unlock()
+
+	held()
+	for i := 0; i < 64; i++ {
+		select {
+		case release := <-acquired:
+			release()
+		case err := <-failed:
+			t.Fatal(err)
+		case <-time.After(5 * time.Second):
+			t.Fatalf("FIFO waiter %d did not receive its slot", i+1)
+		}
+	}
+
+	budget.taskMu.Lock()
+	head, queued, queueLen := budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
+	capacity := cap(budget.taskQueue)
+	budget.taskMu.Unlock()
+	if head != 64 || queued != 65 || queueLen != 129 || capacity != originalCapacity {
+		t.Fatalf("queue before cancellation = head:%d waiters:%d len:%d cap:%d, want 64,65,129,%d",
+			head, queued, queueLen, capacity, originalCapacity)
+	}
+
+	// Removing one entry reduces the backing slice length to 128, making
+	// head*2 >= len true; removeTaskWaiterLocked must compact immediately.
+	cancels[80]()
+	select {
+	case got := <-canceled:
+		if got != 80 {
+			t.Fatalf("canceled waiter index = %d, want 80", got)
+		}
+	case err := <-failed:
+		t.Fatal(err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("canceled waiter 80 did not leave the queue")
+	}
+
+	budget.taskMu.Lock()
+	head, queued, queueLen = budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
+	capacity = cap(budget.taskQueue)
+	orderPreserved := queueLen == 64
+	if orderPreserved {
+		position := 0
+		for index := 64; index < waiterCount; index++ {
+			if index == 80 {
+				continue
+			}
+			if budget.taskQueue[position] != originalOrder[index] {
+				orderPreserved = false
+				break
+			}
+			position++
+		}
+	}
+	budget.taskMu.Unlock()
+	if head != 0 || queued != 64 || queueLen != 64 || capacity != originalCapacity || !orderPreserved {
+		t.Fatalf("queue after cancellation compaction = head:%d waiters:%d len:%d cap:%d orderPreserved:%t, want 0,64,64,%d,true",
+			head, queued, queueLen, capacity, originalCapacity, orderPreserved)
+	}
+
+	// Waiter 63 currently owns the slot; then all remaining waiters must drain
+	// in FIFO order without leaking the active slot or queue entries.
+	for i := 0; i < 65; i++ {
+		select {
+		case release := <-acquired:
+			release()
+		case err := <-failed:
+			t.Fatal(err)
+		case <-time.After(5 * time.Second):
+			t.Fatalf("remaining FIFO waiter %d did not receive its slot", i+1)
+		}
+	}
+
+	budget.taskMu.Lock()
+	head, queued, queueLen = budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if head != 0 || queued != 0 || queueLen != 0 || active != 0 {
+		t.Fatalf("final task state = head:%d waiters:%d queue:%d active:%d, want 0,0,0,0",
+			head, queued, queueLen, active)
+	}
+}
