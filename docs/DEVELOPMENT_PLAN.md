@@ -3,7 +3,7 @@
 - Add 130 waiters in a deterministic enqueue order while one task slot is held, then release the slot through the FIFO chain.
 - Exercise the `releaseTask` compaction threshold when the consumed queue prefix reaches 65 entries, and assert that the remaining 65 waiters stay queued with the head reset to zero.
 - Drain every remaining waiter in FIFO grant order and verify that active-task accounting, waiter count, queue length, and queue head all return to zero.
-- Test-only regression; ordinary and Race execution are pending.
+- Test-only regression; the supplied root `debug.log` at log commit `2982ddb7ac2e6d0919a3023a6caed4afbb240ded` confirms `TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants` passes in ordinary mode (0.428s) and Race mode (1.307s), both with exit code 0.
 
 ### #1282 — Preserve FIFO order when a canceled middle task waiter panics
 
