@@ -49092,3 +49092,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Continued auditing the #1250 unwind path. Its regression proves the pending reservation's panicking callback is attempted and the original Context panic is preserved, but it did not combine that failure with panics from previously registered lease callbacks.
 - Added `TestParserAllocationLeaseContextPanicSettlesEveryReservationAfterReleasePanics`. It registers two earlier reservations, then triggers a post-admission Context panic while the pending callback also panics. One earlier callback panics as well. The test requires release order `[3 2 1]`, proving cleanup continues through all reservations, the original Context panic remains primary, and repeated finalization does not retry any callback.
 - Test-only change; production code is unchanged. The new test has not been executed. Run it in ordinary and Race modes, then the `TestParserAllocation` Race group and complete `internal/syntax` Race suite. No GitHub Actions/CI state was consulted.
+
+
+### #1284 — Preserve FIFO after cancellation on a compacted task queue
+
+- Audited the task-waiter queue after #1283's repeated-grant compaction. Existing regressions covered cancellation while the queue head had advanced but before compaction; they did not cover removing the first and a middle waiter after compaction reset the head to zero.
+- Added `TestBudgetAcquireTaskCancellationAfterQueueCompactionPreservesFIFO`. It deterministically enqueues 130 waiters, drives the queue through the compaction threshold, cancels the first remaining waiter and a later middle waiter, verifies the compacted queue retains the exact relative FIFO order, and drains all surviving grants.
+- Test-only coverage; no production defect or behavior change is asserted. Both #1283 and #1284 still require user-run test results.
+- Next: run both focused regressions in normal and Race modes, then inspect any reported failures before expanding the task-budget audit. No GitHub Actions/CI state was consulted.
