@@ -2,7 +2,8 @@
 
 - Added a syntax-layer regression spanning three distinct revision encodings: the oldest revision is an XRef stream, the middle revision is a hybrid classic table plus supplemental XRef stream, and the newest revision is a classic table.
 - The test verifies newest `/Root` precedence, retention of older in-use objects, the middle hybrid compressed-object entry and XRef-stream self-entry, and actual resolver reads from all three revisions.
-- Test-only coverage; no production parsing defect is asserted. The first user-run attempt was blocked before test execution by `go vet` detecting a `%d` diagnostic format mismatch for `syntax.Number`; corrected to `%v` in commit `1220573f32a72f45e44cc28ea6daad97f3314f0b`. The corrected test still requires ordinary and Race execution.
+- The first user-run attempt was blocked before test execution by `go vet` detecting a `%d` diagnostic format mismatch for `syntax.Number`; corrected to `%v` in commit `1220573f32a72f45e44cc28ea6daad97f3314f0b`.
+- The next user run reached the parser and exposed a malformed fixture: compressed object 5 referenced object stream 10 while the supplemental XRef stream declared `/Size 8`. Corrected the fixture to include object stream 6, give it a matching in-use XRef entry, and cover objects 5–7 in the supplemental stream's `/Index`. This is a test-fixture correction, not a production parser change; the corrected ordinary and Race runs are still required.
 - Focused validation required:
   `go test ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s`
   `go test -race ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s`
