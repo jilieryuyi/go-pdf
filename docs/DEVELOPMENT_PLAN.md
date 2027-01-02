@@ -48495,3 +48495,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - The passing evidence validates the previous malformed-fixture correction and the cache-reservation panic test, but did not exercise a panic from the producer's caller-supplied `Context.Err` after parser and cache reservations had both been acquired.
 - Added `TestObjectResolverLeasedPublicationContextPanicReleasesProducerAndWaiterClaims`. It gates the cache-reservation callback until a leased waiter has joined, then makes the producer context panic at the publication checkpoint. The test checks the original panic, waiter wakeup without a lease, exactly-once cache reservation release, complete parser allocation release, empty cache state, and removal of the in-flight call, including after Close.
 - No new execution result is claimed for this change. Run the Lease-focused normal and Race tests first, followed by the full syntax package and Race run.
+
+
+### #1217 — Reuse the shared publication-panic test context helper
+
+- The newly supplied `debug.log` is the only root `debug*.log` file (4,411 bytes); the remote tree is complete and contains no numbered log shards.
+- All four fresh test commands fail at compile time because `panicAfterCacheReservationContext` was redeclared in `resolver_test.go`, although the same helper already exists in `resolver_context_panic_mutex_test.go`. The duplicate also used a different field name, producing additional undefined-field errors.
+- Removed the duplicate type and method. The leased publication test now uses the shared helper's `reserved` flag and expects its established panic diagnostic, preserving the intended timing: the context panics only after the cache reservation callback marks the result reserved.
+- No tests have been executed for this correction. Re-run the four syntax/Lease commands, all with `-count=1` and the Race variants.

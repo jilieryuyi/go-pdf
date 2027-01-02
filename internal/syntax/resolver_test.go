@@ -224,18 +224,6 @@ func (c *cancelAfterNestedLengthReadContext) Err() error {
 	return c.Context.Err()
 }
 
-type panicAfterCacheReservationContext struct {
-	context.Context
-	panicOnErr bool
-}
-
-func (c *panicAfterCacheReservationContext) Err() error {
-	if c.panicOnErr {
-		panic("resolver publication context panic")
-	}
-	return c.Context.Err()
-}
-
 type callbackReaderAt func([]byte, int64) (int, error)
 
 func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
@@ -23433,11 +23421,11 @@ func TestObjectResolverLeasedPublicationContextPanicReleasesProducerAndWaiterCla
 
 	// The producer has completed parsing and obtained both reservations.
 	// The next publication Context.Err call must panic after this callback.
-	ctx.panicOnErr = true
+	ctx.reserved = true
 	close(allowReservation)
 	select {
 	case recovered := <-producerDone:
-		if recovered != "resolver publication context panic" {
+		if recovered != "resolver publication context panic under mutex" {
 			t.Fatalf("producer panic = %v, want publication context panic", recovered)
 		}
 	case <-time.After(5 * time.Second):
@@ -23448,7 +23436,7 @@ func TestObjectResolverLeasedPublicationContextPanicReleasesProducerAndWaiterCla
 		waiter.release()
 		t.Fatal("waiter received a lease after publication panic")
 	}
-	if waiter.err == nil || !strings.Contains(waiter.err.Error(), "resolver publication context panic") {
+	if waiter.err == nil || !strings.Contains(waiter.err.Error(), "resolver publication context panic under mutex") {
 		t.Fatalf("waiter error = %v, want publication panic diagnostic", waiter.err)
 	}
 	if admitted == 0 || admitted != parserReleased {
