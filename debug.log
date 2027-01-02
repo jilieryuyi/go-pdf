@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   77ec992c..46b2288c  main       -> origin/main
-Updating 77ec992c..46b2288c
+   0cbf028a..a622f83f  main       -> origin/main
+Updating 0cbf028a..a622f83f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |   7 ++
- limits_budget_concurrency_test.go | 138 ++++++++++++++++++++++++++++++++++++++
- 2 files changed, 145 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          | 6 ++++++
+ limits_budget_concurrency_test.go | 2 +-
+ 2 files changed, 7 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,19 +20,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO$' -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf
-# [github.com/jilieryuyi/go-pdf]
-.\limits_budget_concurrency_test.go:1579:99: (*testing.common).Fatalf format %t has arg originalCapacity of wrong type int
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	3.325s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO$' -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf
-# [github.com/jilieryuyi/go-pdf]
-.\limits_budget_concurrency_test.go:1579:99: (*testing.common).Fatalf format %t has arg originalCapacity of wrong type int
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	2.131s
 
-===== exit 1 =====
+===== exit 0 =====
