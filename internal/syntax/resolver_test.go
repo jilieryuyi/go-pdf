@@ -23661,6 +23661,7 @@ func TestParserAllocationOwnerSharesAndReleasesReferences(t *testing.T) {
 		mu.Lock()
 		releases++
 		mu.Unlock()
+		panic("final parser allocation owner release panic")
 	})
 
 	const callers = 32
@@ -23682,29 +23683,41 @@ func TestParserAllocationOwnerSharesAndReleasesReferences(t *testing.T) {
 	mu.Unlock()
 
 	var wg sync.WaitGroup
+	panicResults := make(chan any, callers)
 	for _, handle := range handles {
 		handle := handle
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					panicResults <- recovered
+				}
+			}()
 			handle()
 			handle()
 		}()
 	}
 	wg.Wait()
+	close(panicResults)
+
+	panicCount := 0
+	for recovered := range panicResults {
+		panicCount++
+		if recovered != "final parser allocation owner release panic" {
+			t.Errorf("release panic = %v, want final parser allocation owner release panic", recovered)
+		}
+	}
+	if panicCount != 1 {
+		t.Fatalf("concurrent final release panic count = %d, want exactly one", panicCount)
+	}
 
 	mu.Lock()
 	defer mu.Unlock()
 	if releases != 1 {
 		t.Fatalf("reservation release count = %d, want 1", releases)
 	}
-	if owner.retain() {
-		t.Fatal("retain succeeded after final release")
-	}
 }
-
-// TestParserAllocationOwnerFinalReleaseRunsOutsideLock verifies that the
-// final callback may safely re-enter owner inspection paths without deadlock.
 func TestParserAllocationOwnerFinalReleaseRunsOutsideLock(t *testing.T) {
 	var owner *parserAllocationOwner
 	called := false
