@@ -6,31 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f9f0a432..898c32a3  main       -> origin/main
-Updating f9f0a432..898c32a3
+   968bed16..f7fc7a6a  main       -> origin/main
+Updating 968bed16..f7fc7a6a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   8 ++
- internal/syntax/resolver_test.go | 202 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 210 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |   7 ++
+ internal/syntax/resolver_test.go | 207 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 214 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.066s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.685s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.190s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverEvictionReleasePanic|TestObjectResolverConcurrentLeaseWaitersAndCancellation|TestObjectResolverLeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter)' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.274s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.316s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.027s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolver(EvictionReleasePanic|EvictionReleasePanicDoesNotPoisonInflightWaiter|ConcurrentLeaseWaitersAndCancellation|LeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter|CallerParserLeaseSurvivesPanickingCloseCacheRelease))' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.309s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
+--- FAIL: TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly (0.00s)
+    resolver_test.go:24649: canceled waiter result: release=true err=<nil>, want context.Canceled without lease
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	18.354s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
