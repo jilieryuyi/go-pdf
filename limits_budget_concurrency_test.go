@@ -1354,7 +1354,6 @@ func TestBudgetAcquireTaskCancellationAfterQueueCompactionPreservesFIFO(t *testi
 	}
 }
 
-
 // Appending to a full queue with a consumed prefix must compact before growth.
 func TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity(t *testing.T) {
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})

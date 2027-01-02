@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   76c5088c..82b6e5bc  main       -> origin/main
-Updating 76c5088c..82b6e5bc
+   ff1edc11..dcdb217a  main       -> origin/main
+Updating ff1edc11..dcdb217a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  17 ++-
- limits_budget_concurrency_test.go | 235 ++++++++++++++++++++++++++++++++++++++
- 2 files changed, 251 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |   8 +++
+ limits_budget_concurrency_test.go | 112 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 120 insertions(+)
 
 ===== exit 0 =====
 
@@ -19,22 +19,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	3.111s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.984s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.645s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCancellationAfterQueueCompactionPreservesFIFO$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.458s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskCancellationAfterQueueCompactionPreservesFIFO$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	1.540s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.943s
 
 ===== exit 0 =====
