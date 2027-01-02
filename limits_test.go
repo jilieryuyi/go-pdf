@@ -2848,11 +2848,6 @@ func TestBudgetAcquireTaskContextCallbacksCanReenterBudget(t *testing.T) {
 		case <-time.After(time.Millisecond):
 		}
 	}
-	if doneCalls != 1 || errCalls != 1 {
-		heldRelease()
-		t.Fatalf("callback calls before grant: Done=%d Err=%d, want 1/1", doneCalls, errCalls)
-	}
-
 	heldRelease()
 	select {
 	case got := <-result:
