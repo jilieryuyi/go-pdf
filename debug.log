@@ -6,34 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   54f32188..7484ee62  main       -> origin/main
-Updating 54f32188..7484ee62
+   ad9f273a..578bc195  main       -> origin/main
+Updating ad9f273a..578bc195
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  21 ++++++
- document_pdf_test.go     | 179 +++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 200 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFResolvesCompressedPagesFromHybridXRefRevision$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.320s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFResolvesCompressedPagesFromHybridXRefRevision$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.878s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ docs/DEVELOPMENT_PLAN.md | 4 ++--
+ document_pdf_test.go     | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf	8.673s
+FAIL	github.com/jilieryuyi/go-pdf	10.619s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -44,116 +30,120 @@ FAIL
 
 ===== exit 1 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s =====
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf	0.081s
+FAIL	github.com/jilieryuyi/go-pdf	0.087s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s =====
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 --- FAIL: TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision (0.00s)
-    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: resolve object stream 6: parse object 6 at offset 365: expected endstream at byte 203 (declared stream length 141)
+    document_pdf_test.go:383: OpenPDF should resolve compressed Pages and Page objects supplied by the hybrid revision: pdf malformed_pdf stage=pages operation=OpenPDF: resolve page tree node 2 0: read compressed object 2 from object stream 6: parse compressed object 2: unexpected trailing token at byte 2
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf	0.123s
+FAIL	github.com/jilieryuyi/go-pdf	1.570s
 FAIL
 
 ===== exit 1 =====
