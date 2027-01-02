@@ -6,23 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   40abfdd4..888e12da  main       -> origin/main
-Updating 40abfdd4..888e12da
+   d552b1ae..aa2292ba  main       -> origin/main
+Updating d552b1ae..aa2292ba
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 27 ++++++++++++++++++++++
- internal/syntax/resolver.go      | 30 +++++++++++++++---------
- internal/syntax/resolver_test.go | 50 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 96 insertions(+), 11 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverIndirectStreamLengthUsesParserAllocationLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.789s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*StreamLength' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.216s
+ docs/DEVELOPMENT_PLAN.md | 9 +++++++++
+ 1 file changed, 9 insertions(+)
 
 ===== exit 0 =====
 
@@ -30,7 +18,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.216s
 --- FAIL: TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases (0.00s)
     resolver_compressed_container_lease_test.go:138: Resolve panic = parser allocation release panic, want decoded payload release panic
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.288s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.642s
 FAIL
 
 ===== exit 1 =====
@@ -39,7 +27,25 @@ FAIL
 --- FAIL: TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases (0.00s)
     resolver_compressed_container_lease_test.go:138: Resolve panic = parser allocation release panic, want decoded payload release panic
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	17.387s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	19.967s
 FAIL
 
 ===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases$' -count=1 -v -timeout=60s =====
+=== RUN   TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases
+    resolver_compressed_container_lease_test.go:138: Resolve panic = parser allocation release panic, want decoded payload release panic
+--- FAIL: TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases (0.00s)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.124s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease$' -count=1 -v -timeout=60s =====
+=== RUN   TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease
+--- PASS: TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease (0.00s)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.154s
+
+===== exit 0 =====
