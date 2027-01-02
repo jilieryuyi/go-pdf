@@ -1,3 +1,10 @@
+### #1246 — Combine eviction panic with final parser-lease release panic
+
+- Read the complete root `debug*.log` set at main `d3d516c8`; the recursive tree is complete and contains only `debug.log` (1,778 bytes). The focused #1246 regression failed in ordinary and Race modes, and the full `internal/syntax` Race run failed at the same assertion: the producer observed the parser-release panic instead of the intended eviction callback panic.
+- Root cause was in the test's panic injection schedule: counting parser release callbacks assumed a fixed number/order of parser reservations and could trigger the second callback during producer cleanup, before the eviction callback panic became observable. That made the combined regression nondeterministic with respect to internal allocation count.
+- Changed the regression to gate parser-release panic injection with a mutex-protected boolean. It remains disabled throughout producer publication, eviction callback execution, producer cleanup, and resolver Close; it is enabled only immediately before the waiter performs its final release. This makes the two panic boundaries explicit without assuming how many parser allocations the object uses.
+- Test-only change; no production defect established. The corrected regression has not yet been executed. Validate its focused ordinary and Race runs, then the complete `internal/syntax` Race suite. No GitHub Actions/CI information was consulted.
+
 ### #1245 — Release canceled leased waiter claims independently during eviction panic
 
 - The root `debug*.log` set contains only `debug.log` (1,452 bytes). It confirms #1244's focused regression, related lease/eviction/waiter regressions, the complete `internal/syntax` package, and the package Race run all pass after the checkout fast-forwarded to `898c32a3`.
