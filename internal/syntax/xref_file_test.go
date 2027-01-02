@@ -2467,7 +2467,8 @@ func TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence(t *testing.T) {
 	wantEntries := map[uint32]XRefEntry{
 		1: {Kind: XRefInUse, Offset: oldObjectOffset, Generation: 0},
 		4: {Kind: XRefInUse, Offset: middleObjectOffset, Generation: 0},
-		5: {Kind: XRefCompressed, ObjectStream: 10, ObjectStreamIndex: 0},
+		5: {Kind: XRefCompressed, ObjectStream: 6, ObjectStreamIndex: 0},
+		6: {Kind: XRefInUse, Offset: uint64(objectStreamOffset), Generation: 0},
 		7: {Kind: XRefInUse, Offset: uint64(supplementOffset), Generation: 0},
 		8: {Kind: XRefInUse, Offset: newestObjectOffset, Generation: 0},
 	}
@@ -2481,7 +2482,7 @@ func TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewObjectResolver() error = %v", err)
 	}
-	for objectNumber, want := range map[uint32]Number{1: 101, 4: 404, 8: 808} {
+	for objectNumber, want := range map[uint32]Number{1: 101, 4: 404, 5: 505, 8: 808} {
 		resolved, resolveErr := resolver.Resolve(Reference{ObjectNumber: objectNumber, Generation: 0})
 		if resolveErr != nil {
 			t.Errorf("Resolve(%d 0 R) error = %v", objectNumber, resolveErr)
