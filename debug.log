@@ -6,37 +6,66 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   52de26ce..82645433  main       -> origin/main
-Updating 52de26ce..82645433
+   fa25ed66..d1d5ef02  main       -> origin/main
+Updating fa25ed66..d1d5ef02
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 12 ++++++++++++
- document_pdf.go          |  6 ++++++
- document_pdf_test.go     | 21 +++++++++++++++++++++
- 3 files changed, 39 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 11 ++++++++
+ document_pdf.go          | 71 ++++++++++++++++++++++++++++++++++--------------
+ document_pdf_test.go     | 10 +++++++
+ 3 files changed, 72 insertions(+), 20 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf
+# [github.com/jilieryuyi/go-pdf]
+vet.exe: .\form_xobject.go:169:71: not enough arguments in call to pageResourceNames
+	have (*syntax.ObjectResolver, syntax.Dictionary)
+	want (context.Context, *syntax.ObjectResolver, syntax.Object)
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.517s
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\form_xobject.go:169:62: not enough arguments in call to pageResourceNames
+	have (*syntax.ObjectResolver, syntax.Dictionary)
+	want (context.Context, *syntax.ObjectResolver, syntax.Object)
+.\document_pdf_test.go:1305:34: not enough arguments in call to pageUserUnit
+	have (nil, syntax.Object)
+	want (context.Context, *syntax.ObjectResolver, syntax.Object)
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFStrictNestedPageTreeCountValidation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.078s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestResolvePDFValueContextHonorsCancellationBeforeResolution|TestClassifyOpenPDFParseErrorPreservesContextErrors|TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit)$' -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\form_xobject.go:169:62: not enough arguments in call to pageResourceNames
+	have (*syntax.ObjectResolver, syntax.Dictionary)
+	want (context.Context, *syntax.ObjectResolver, syntax.Object)
+.\document_pdf_test.go:1305:34: not enough arguments in call to pageUserUnit
+	have (nil, syntax.Object)
+	want (context.Context, *syntax.ObjectResolver, syntax.Object)
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFStrictNestedPageTreeCountValidation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.519s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestResolvePDFValueContextHonorsCancellationBeforeResolution|TestClassifyOpenPDFParseErrorPreservesContextErrors|TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit)$' -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\form_xobject.go:169:62: not enough arguments in call to pageResourceNames
+	have (*syntax.ObjectResolver, syntax.Dictionary)
+	want (context.Context, *syntax.ObjectResolver, syntax.Object)
+.\document_pdf_test.go:1305:34: not enough arguments in call to pageUserUnit
+	have (nil, syntax.Object)
+	want (context.Context, *syntax.ObjectResolver, syntax.Object)
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
