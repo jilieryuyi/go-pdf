@@ -913,3 +913,59 @@ func TestNonStreamObjectReleasesParserOnlyTokenCapacity(t *testing.T) {
 		t.Fatalf("PAU after lease cleanup: admitted=%d released=%d", totalAdmitted, totalReleased)
 	}
 }
+
+
+func TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic(t *testing.T) {
+	entered := make(chan struct{})
+	resume := make(chan struct{})
+	var releases atomic.Int32
+	wantPanic := "late admission release panic"
+
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		close(entered)
+		<-resume
+		return func() {
+			releases.Add(1)
+			panic(wantPanic)
+		}, nil
+	})
+
+	type acquireResult struct {
+		err   error
+		panic any
+	}
+	acquired := make(chan acquireResult, 1)
+	go func() {
+		result := acquireResult{}
+		func() {
+			defer func() {
+				result.panic = recover()
+			}()
+			result.err = lease.acquire(context.Background(), 1)
+		}()
+		acquired <- result
+	}()
+
+	<-entered
+	// The lease is finalized while admission is still outstanding. The
+	// reservation returned afterward must be released directly by acquire,
+	// and its panic must not be swallowed or retried by the finalized lease.
+	lease.Release()
+	close(resume)
+
+	result := <-acquired
+	if result.panic != wantPanic {
+		t.Fatalf("late admission release panic = %v, want %q", result.panic, wantPanic)
+	}
+	if result.err != nil {
+		t.Fatalf("acquire error = %v, want nil when release callback panics", result.err)
+	}
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("late admission release calls = %d, want 1", got)
+	}
+
+	lease.Release()
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("release calls after repeated cleanup = %d, want 1", got)
+	}
+}
