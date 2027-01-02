@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   53508a10..1c2ee1d4  main       -> origin/main
-Updating 53508a10..1c2ee1d4
+   136f9c57..6c32df03  main       -> origin/main
+Updating 136f9c57..6c32df03
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 11 +++-
- .../syntax/read_at_window_budget_panic_test.go     | 64 ++++++++++++++++++++++
- 2 files changed, 73 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           | 11 +++--
+ .../syntax/read_at_window_budget_panic_test.go     | 48 ++++++++++++++++++++++
+ 2 files changed, 56 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadAtWindowDoesNotLeakResourcesWhenReadSlotContextDonePanics$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.878s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.193s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadAtWindowDoesNotLeakResourcesWhenReadSlotContextDonePanics$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.452s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.282s
 
 ===== exit 0 =====
