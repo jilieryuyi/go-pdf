@@ -2013,14 +2013,16 @@ func TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution(t
 	}
 	var releaseOnce sync.Once
 	releaseReader := func() { releaseOnce.Do(func() { close(reader.release) }) }
-	defer releaseReader()
 	resolver, err := syntax.NewObjectResolver(reader, int64(len(data)), syntax.XRefTable{Entries: map[uint32]syntax.XRefEntry{
 		7: {Kind: syntax.XRefInUse, Offset: 0},
 	}}, syntax.ResolverOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resolver.Close()
+	defer func() {
+		releaseReader()
+		resolver.Close()
+	}()
 
 	ref := syntax.Reference{ObjectNumber: 7}
 	producerDone := make(chan error, 1)
