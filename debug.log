@@ -6,26 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   195126a3..e24c585c  main       -> origin/main
-Updating 195126a3..e24c585c
+   6fce9b41..ca3cb6bd  main       -> origin/main
+Updating 6fce9b41..ca3cb6bd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 +++++
- internal/syntax/resolver_test.go | 70 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 78 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |  8 ++++
+ internal/syntax/resolver_test.go | 87 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 95 insertions(+)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberAdmissionPanicReleasesObjectStreamLeases$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.788s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.751s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.715s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.406s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberAdmissionFailureCancellationReleasesObjectStreamLeases$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.292s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.945s
 
 ===== exit 0 =====
