@@ -6,63 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0eb0dfc8..85658d04  main       -> origin/main
-Updating 0eb0dfc8..85658d04
+   ab8d4bd6..34dfaffd  main       -> origin/main
+Updating ab8d4bd6..34dfaffd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  19 +++
- internal/syntax/resolver.go      | 262 +++++++++++++++++++++++++--------------
- internal/syntax/resolver_test.go | 224 ++++++++++++++++++++++++++++++++-
- 3 files changed, 412 insertions(+), 93 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |   9 ++++
+ internal/syntax/resolver_test.go | 103 ++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 111 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	21.342s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	1.690s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestObjectResolverResolveWithLeaseSurvivesEvictionAndClose (0.00s)
-    resolver_test.go:23097: ResolveWithLease: parse object 1 at offset 0: expected endobj at byte 13: got kind=9 raw="endobj\\n2"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	25.490s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*Lease|TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases' -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverResolveWithLeaseSurvivesEvictionAndClose (0.00s)
-    resolver_test.go:23097: ResolveWithLease: parse object 1 at offset 0: expected endobj at byte 13: got kind=9 raw="endobj\\n2"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.619s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.144s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestObjectResolver.*Lease|TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases' -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverResolveWithLeaseSurvivesEvictionAndClose (0.00s)
-    resolver_test.go:23097: ResolveWithLease: parse object 1 at offset 0: expected endobj at byte 13: got kind=9 raw="endobj\\n2"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.445s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.851s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverResolveWithLeaseSurvivesEvictionAndClose (0.00s)
-    resolver_test.go:23097: ResolveWithLease: parse object 1 at offset 0: expected endobj at byte 13: got kind=9 raw="endobj\\n2"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.247s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.739s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestObjectResolverResolveWithLeaseSurvivesEvictionAndClose (0.00s)
-    resolver_test.go:23097: ResolveWithLease: parse object 1 at offset 0: expected endobj at byte 13: got kind=9 raw="endobj\\n2"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	16.577s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.545s
 
-===== exit 1 =====
+===== exit 0 =====
