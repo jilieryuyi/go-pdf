@@ -6,22 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c1b4c499..3b54695a  main       -> origin/main
-Updating c1b4c499..3b54695a
+   ebdaefd2..ff9b6519  main       -> origin/main
+Updating ebdaefd2..ff9b6519
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  8 +++++
- limits.go                         | 37 ++++++++++++++++++---
- limits_budget_concurrency_test.go | 69 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 110 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          | 12 ++++++--
+ limits.go                         |  5 +--
+ limits_budget_concurrency_test.go | 64 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 77 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf	2.549s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf	2.895s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	2.394s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf	2.691s
 
 ===== exit 0 =====
