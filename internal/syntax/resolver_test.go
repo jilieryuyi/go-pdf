@@ -295,8 +295,9 @@ func (c *resolverWaiterContext) Err() error {
 type resolverWaiterDeliveryContext struct {
 	context.Context
 	calls       int
-	joined      chan struct{}
-	deliver     chan struct{}
+	joined        chan struct{}
+	deliver       chan struct{}
+	allowDelivery chan struct{}
 }
 
 func (c *resolverWaiterDeliveryContext) Err() error {
