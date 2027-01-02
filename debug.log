@@ -6,11 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   32bd0f98..881269dd  main       -> origin/main
-Updating 32bd0f98..881269dd
+   ef266acc..0c92ccfe  main       -> origin/main
+Updating ef266acc..0c92ccfe
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,16 +20,16 @@ ok  	github.com/jilieryuyi/go-pdf	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquireQueuedGrantErrPanicReleasesReservation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.152s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.106s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.146s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.111s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.147s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.133s
 
 ===== exit 0 =====
