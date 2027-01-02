@@ -592,9 +592,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	var cacheReserveErr error
 	cacheReservationStarted := false
 	if resolveErr == nil && r.opts.ReserveCachedBytes != nil {
-		cacheReservationStarted = true
 		retained := estimateIndirectObjectSize(object)
 		if retained <= r.opts.MaxCachedBytes {
+			// Only an actual external reservation attempt changes waiter
+			// cancellation semantics. Oversized objects bypass the callback
+			// and remain eligible for the pre-reservation retry path.
+			cacheReservationStarted = true
 			cacheRelease, cacheReserveErr = r.opts.ReserveCachedBytes(retained)
 		}
 	}

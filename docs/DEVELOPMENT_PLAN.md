@@ -1,3 +1,11 @@
+### #1234 — Keep oversized cache bypasses retryable after producer cancellation
+
+- Re-read the complete root `debug*.log` set at main `df6b15b0643d626106d48ba7801c96311fa00916`. The recursive Git tree is complete (230 entries) and contains exactly one root match: `debug.log` (1,203 bytes). It records the #1232 focused late-cancellation regression passing, plus fresh uncached `internal/syntax` and Race package passes for commit `3358db3`.
+- Audited the Resolver in-flight publication path. `cacheReservationStarted` was set before checking whether the resolved object fit `MaxCachedBytes`. An oversized object never invokes `ReserveCachedBytes`, but cancellation at publication was nevertheless classified as occurring after cache reservation began. That incorrectly prevented active waiters from retrying a canceled producer even though no external cache-reservation side effect had started.
+- Moved the flag assignment into the `retained <= MaxCachedBytes` branch, immediately before the external callback. The producer-cancellation retry classification now tracks the actual reservation boundary; oversized objects that bypass the callback remain on the retryable path.
+- Source and plan changes are committed directly to main. This change has not yet been executed in a local Go test run; request fresh user validation with the focused Resolver cancellation/waiter tests and the complete syntax package, including Race.
+- Next: add a deterministic regression for an oversized-object producer canceled at publication while a live waiter is attached, then continue auditing Resolver in-flight publication and ownership transfer. No GitHub Actions/CI information was consulted.
+
 ### #1233 — Correct Stream.Data cancellation regression fixture
 
 - Corrected the #1232 regression's PDF fixture to contain actual stream line breaks rather than literal backslash-n bytes. Replaced a whole-struct equality check with explicit zero-result field checks so the assertion remains valid for the non-comparable token/slice fields in `IndirectObject`.
