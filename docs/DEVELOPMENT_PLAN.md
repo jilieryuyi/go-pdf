@@ -15,7 +15,7 @@
 - Focused validation required:
   `go test . -run '^TestOpenPDFRejectsEncryptionInheritedFromPreviousRevision$' -count=25 -timeout=120s`
   `go test -race . -run '^TestOpenPDFRejectsEncryptionInheritedFromPreviousRevision$' -count=25 -timeout=120s`
-- The current root `debug.log` validates #1309 only and predates this regression; no execution result is claimed for #1310.
+- Validation update: the user-provided root `debug.log` at `cdcf44687f47a8282fbac1b36f3436ca4a6e6d02` records the #1310 focused test passing 25 times in ordinary and Race modes, plus `go vet ./...` and `go test ./... -timeout=300s` exiting successfully.
 
 ### #1309 — Fail closed for every present trailer /Encrypt value
 
