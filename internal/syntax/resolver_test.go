@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"container/list"
 	"bytes"
 	"context"
 	"errors"
@@ -23019,5 +23020,48 @@ func TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics(t *testing
 	}
 	if owner.retain() {
 		t.Fatal("retain succeeded after the panicking final release")
+	}
+}
+
+func TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases(t *testing.T) {
+	resolver := &ObjectResolver{
+		opts:  ResolverOptions{MaxCachedObjects: 1, MaxCachedBytes: 1 << 20},
+		cache: make(map[Reference]*list.Element),
+		lru:   list.New(),
+	}
+	var parserReleases, cacheReleases int
+	resolver.mu.Lock()
+	releases := resolver.cacheObjectLocked(
+		Reference{ObjectNumber: 1},
+		IndirectObject{ObjectNumber: 1, Value: String("first")},
+		func() { parserReleases++ },
+		func() { cacheReleases++ },
+	)
+	resolver.mu.Unlock()
+	runCacheReservationReleases(releases)
+
+	resolver.mu.Lock()
+	releases = resolver.cacheObjectLocked(
+		Reference{ObjectNumber: 2},
+		IndirectObject{ObjectNumber: 2, Value: String("second")},
+		func() { parserReleases++ },
+		func() { cacheReleases++ },
+	)
+	resolver.mu.Unlock()
+	runCacheReservationReleases(releases)
+	if parserReleases != 1 || cacheReleases != 1 {
+		t.Fatalf("eviction releases = parser %d, cache %d; want 1 each", parserReleases, cacheReleases)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close() error = %v", err)
+	}
+	if parserReleases != 2 || cacheReleases != 2 {
+		t.Fatalf("Close releases = parser %d, cache %d; want 2 each", parserReleases, cacheReleases)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("second Close() error = %v", err)
+	}
+	if parserReleases != 2 || cacheReleases != 2 {
+		t.Fatalf("second Close repeated releases = parser %d, cache %d", parserReleases, cacheReleases)
 	}
 }

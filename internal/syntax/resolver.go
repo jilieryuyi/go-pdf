@@ -103,10 +103,11 @@ func resolverParserAllocationAdmission(admit func(uint64) (func(), error)) parse
 }
 
 type cachedObject struct {
-	ref    Reference
-	object IndirectObject
-	size   int64
-	owner  *parserAllocationOwner
+	ref          Reference
+	object       IndirectObject
+	size         int64
+	owner        *parserAllocationOwner
+	cacheRelease func()
 }
 
 // parserAllocationOwner shares one parser-allocation reservation across cache
@@ -462,6 +463,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 
 	var object IndirectObject
 	var objectLease *parserAllocationLease
+	var parserRelease func()
 	var cacheRelease func()
 	completed := false
 	defer func() {
@@ -482,6 +484,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 				func() {
 					defer func() { _ = recover() }()
 					cacheRelease()
+				}()
+			}
+			if parserRelease != nil {
+				func() {
+					defer func() { _ = recover() }()
+					parserRelease()
 				}()
 			}
 			if objectLease != nil {
@@ -528,21 +536,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 			cacheRelease, cacheReserveErr = r.opts.ReserveCachedBytes(retained)
 		}
 	}
-	// Keep parser-owned object-graph reservations alive until the resolver has
-	// either retained the object in its cache or decided to return it uncached.
-	// The parser lease then follows the same eviction/Close lifecycle as the
-	// retained-object cache reservation.
+	// Keep parser-owned allocations and the parent cache-byte reservation as
+	// separate resources. Parser ownership can later be reference-counted for
+	// caller leases; cache-byte accounting belongs only to the retained entry.
 	if objectLease != nil {
 		leaseToRelease := objectLease
-		parserRelease := func() { leaseToRelease.Release() }
-		if cacheRelease == nil {
-			cacheRelease = parserRelease
-		} else {
-			externalRelease := cacheRelease
-			cacheRelease = func() {
-				runCacheReservationReleases([]func(){parserRelease, externalRelease})
-			}
-		}
+		parserRelease = func() { leaseToRelease.Release() }
 		objectLease = nil
 	}
 
@@ -579,14 +578,17 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 			} else if r.closed {
 				// Close won the race; this result remains caller-owned and uncached.
 			} else {
-				releases = r.cacheObjectLocked(ref, object, cacheRelease)
+				releases = r.cacheObjectLocked(ref, object, parserRelease, cacheRelease)
+				parserRelease = nil
 				cacheRelease = nil
 			}
 		}
+		if parserRelease != nil {
+			releases = append(releases, parserRelease)
+			parserRelease = nil
+		}
 		if cacheRelease != nil {
 			releases = append(releases, cacheRelease)
-			// Ownership transfers to the detached release list. Clear the local
-			// lease before invoking callbacks so panic cleanup cannot release it twice.
 			cacheRelease = nil
 		}
 		call.object = object
@@ -1344,23 +1346,26 @@ func runCacheReservationReleases(releases []func()) {
 
 // cacheObjectLocked inserts an object while r.mu is held. It returns
 // reservation releases for the caller to invoke only after dropping r.mu.
-func (r *ObjectResolver) cacheObjectLocked(ref Reference, object IndirectObject, release func()) []func() {
+func (r *ObjectResolver) cacheObjectLocked(ref Reference, object IndirectObject, parserRelease, cacheRelease func()) []func() {
 	retained := estimateIndirectObjectSize(object)
 	var releases []func()
-	// An entry larger than the entire cache budget is returned to the caller
-	// but never retained. This avoids evicting the whole cache for one object.
+	// An entry larger than the entire cache budget is returned uncached. Both
+	// resources are detached independently; parser ownership must not absorb
+	// the parent cache-byte reservation.
 	if retained > r.opts.MaxCachedBytes {
-		if release != nil {
-			releases = append(releases, release)
+		if parserRelease != nil {
+			releases = append(releases, parserRelease)
+		}
+		if cacheRelease != nil {
+			releases = append(releases, cacheRelease)
 		}
 		return releases
 	}
-	// The newly created owner reference belongs to this cache entry. Future
-	// caller leases can retain the same owner before eviction or Close detaches
-	// the cache reference. The final callback remains outside r.mu.
+	// The owner reference belongs to the cache entry. Caller leases will
+	// retain parser allocations; cache-byte accounting ends at eviction/Close.
 	var owner *parserAllocationOwner
-	if release != nil {
-		owner = newParserAllocationOwner(release)
+	if parserRelease != nil {
+		owner = newParserAllocationOwner(parserRelease)
 	}
 	for len(r.cache) >= r.opts.MaxCachedObjects || r.cacheBytes > r.opts.MaxCachedBytes-retained {
 		oldest := r.lru.Back()
@@ -1374,8 +1379,11 @@ func (r *ObjectResolver) cacheObjectLocked(ref Reference, object IndirectObject,
 		if cached.owner != nil {
 			releases = append(releases, cached.owner.releaseReference)
 		}
+		if cached.cacheRelease != nil {
+			releases = append(releases, cached.cacheRelease)
+		}
 	}
-	item := cachedObject{ref: ref, object: object, size: retained, owner: owner}
+	item := cachedObject{ref: ref, object: object, size: retained, owner: owner, cacheRelease: cacheRelease}
 	r.cache[ref] = r.lru.PushFront(item)
 	r.cacheBytes += retained
 	return releases
@@ -1396,6 +1404,9 @@ func (r *ObjectResolver) Close() error {
 		cached := element.Value.(cachedObject)
 		if cached.owner != nil {
 			releases = append(releases, cached.owner.releaseReference)
+		}
+		if cached.cacheRelease != nil {
+			releases = append(releases, cached.cacheRelease)
 		}
 		element = previous
 	}
