@@ -6,25 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ece6aed6..cf3f93ed  main       -> origin/main
-Updating ece6aed6..cf3f93ed
+   83f29f60..8bc43884  main       -> origin/main
+Updating 83f29f60..8bc43884
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   7 +
- .../resolver_publication_release_panic_test.go     | 179 +++++++++++++++++++++
- 2 files changed, 186 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                           |  17 +-
+ .../resolver_publication_release_panic_test.go     | 183 +++++++++++++++++++++
+ 2 files changed, 196 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_publication_release_panic_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.641s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverPublishedWaiterContextPanicAfterCloseReleasesLeaseAfterProducerCacheReleasePanic|TestObjectResolverWaiterContextPanicReleasesOnlyItsPublishedLease)$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.617s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverPublishedWaiterContextPanicAfterCloseReleasesLeaseAfterProducerCacheReleasePanic|TestObjectResolverWaiterContextPanicReleasesOnlyItsPublishedLease)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.247s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.404s
 
 ===== exit 0 =====
