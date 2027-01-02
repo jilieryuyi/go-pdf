@@ -3,7 +3,7 @@
 - Add a deterministic two-slot regression with 130 queued waiters. Alternate the two continuously occupied slots while granting the first 65 waiters, forcing the queue-head compaction threshold to run with 65 live waiters remaining.
 - Cancel a middle waiter after compaction and verify the remaining waiter identities stay in FIFO order, then drain both slots through the remaining queue.
 - Assert queue head, waiter count, queue length, and active-task accounting return to zero.
-- Test-only regression; ordinary and Race test execution are pending user-supplied root `debug*.log` evidence.
+- Test-only regression. The supplied root `debug.log` at log commit `fd0b1a6ea86b2c832592aaa97f297ee8a1efa217` confirms `go test ./... -timeout=300s` passes (root package 12.179s), which includes this regression in ordinary mode. The focused Race run is not present in the log and remains pending.
 
 ### #1283 — Compact the task waiter queue after sustained FIFO grants
 
