@@ -6,8 +6,8 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c26e92f3..45fa1c08  main       -> origin/main
-Updating c26e92f3..45fa1c08
+   9344d9ae..1b302444  main       -> origin/main
+Updating 9344d9ae..1b302444
 Fast-forward
  docs/DEVELOPMENT_PLAN.md          |  6 ++++++
  limits_budget_concurrency_test.go | 13 ++++++++++---
@@ -15,16 +15,22 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w limits_budget_concurrency_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	3.345s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.406s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	3.215s
+ok  	github.com/jilieryuyi/go-pdf	0.428s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.375s
+ok  	github.com/jilieryuyi/go-pdf	1.307s
 
 ===== exit 0 =====
