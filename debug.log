@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0e5fc63e..a77a3fd4  main       -> origin/main
-Updating 0e5fc63e..a77a3fd4
+   82384f32..813322d4  main       -> origin/main
+Updating 82384f32..813322d4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 ++++++++
- limits_test.go           | 65 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 75 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 12 +++++++++++
+ limits_test.go           | 53 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 65 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.781s
+ok  	github.com/jilieryuyi/go-pdf	2.689s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.528s
+ok  	github.com/jilieryuyi/go-pdf	2.483s
 
 ===== exit 0 =====
