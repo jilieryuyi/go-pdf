@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   2d94b878..8d8a7b6f  main       -> origin/main
-Updating 2d94b878..8d8a7b6f
+   145285de..eade00e5  main       -> origin/main
+Updating 145285de..eade00e5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 10 ++++++-
- internal/syntax/stream_test.go | 59 ++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 68 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md       |  13 +++-
+ internal/syntax/stream_test.go | 158 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 170 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,6 +22,16 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.526s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.412s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose$' -count=20 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.106s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose$' -count=10 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.636s
 
 ===== exit 0 =====
