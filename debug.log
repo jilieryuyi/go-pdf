@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   fed79d7a..4423b806  main       -> origin/main
-Updating fed79d7a..4423b806
+   b93e1090..ab6859b7  main       -> origin/main
+Updating b93e1090..ab6859b7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 11 +++-
- .../source_read_budget_done_panic_race_test.go     | 72 ++++++++++++++++++++++
- 2 files changed, 81 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |  9 ++-
+ .../source_read_budget_done_panic_race_test.go     | 85 ++++++++++++++++++++++
+ 2 files changed, 93 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.354s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.459s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.310s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.272s
 
 ===== exit 0 =====
