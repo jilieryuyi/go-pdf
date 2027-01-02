@@ -6,26 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d3d516c8..95545289  main       -> origin/main
-Updating d3d516c8..95545289
+   f9743f9e..f9e044a8  main       -> origin/main
+Updating f9743f9e..f9e044a8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 7 +++++++
- internal/syntax/resolver_test.go | 9 +++++++--
- 2 files changed, 14 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  7 +++++++
+ internal/syntax/resolver_test.go | 31 ++++++++++++++++++++++++-------
+ 2 files changed, 31 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.682s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationOwnerSharesAndReleasesReferences$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.536s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.291s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocationOwnerSharesAndReleasesReferences$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.316s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.026s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.945s
 
 ===== exit 0 =====
