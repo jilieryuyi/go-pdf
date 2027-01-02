@@ -6,26 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   bc90bc57..78c96644  main       -> origin/main
-Updating bc90bc57..78c96644
+   32a92733..16dd33d9  main       -> origin/main
+Updating 32a92733..16dd33d9
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   8 ++
- internal/syntax/resolver_test.go | 185 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 193 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |  8 +++++
+ internal/syntax/resolver_test.go | 70 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 78 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.076s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.201s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberCallerLeaseSurvivesClose$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.267s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.518s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverLeasedOversizedWaiterRetriesAfterCloseAtPublication$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.426s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.676s
 
 ===== exit 0 =====
