@@ -2798,3 +2798,38 @@ func TestObjectStreamMemberCountHasAbsoluteCeiling(t *testing.T) {
 		t.Fatalf("validateObjectStreamMetadata() error = %v, want ErrResourceLimit", err)
 	}
 }
+
+
+func TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader(t *testing.T) {
+	data, xref := makeObjectStreamPDF(t, true)
+	invalidEntry := xref.Entries[5]
+	invalidEntry.ObjectStreamIndex = 2
+	xref.Entries[5] = invalidEntry
+
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 5}); err == nil {
+		t.Fatal("compressed member with an out-of-range object-stream index unexpectedly resolved")
+	}
+
+	// Per-member metadata validation must reject the bad xref index before a
+	// decoded-call/header cache is created. The same container remains usable
+	// for a different member whose index is valid.
+	resolver.mu.Lock()
+	callsAfterInvalidMember := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if callsAfterInvalidMember != 0 {
+		t.Fatalf("decoded object-stream calls after invalid member = %d, want 0", callsAfterInvalidMember)
+	}
+
+	valid, err := resolver.Resolve(Reference{ObjectNumber: 6})
+	if err != nil {
+		t.Fatalf("resolve valid sibling after invalid member: %v", err)
+	}
+	array, ok := valid.Value.(Array)
+	if !ok || len(array) != 2 || array[0] != Number(1) || array[1] != Number(2) {
+		t.Fatalf("valid sibling value = %#v, want [1 2]", valid.Value)
+	}
+}

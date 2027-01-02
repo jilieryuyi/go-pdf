@@ -49703,3 +49703,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test -race ./internal/syntax -run '^TestObjectStreamHeaderPermanentFailuresAreCachedWithoutRetainingBudget$' -count=10 -timeout=120s`
 - Validation status: the new regression is committed to `main`; fresh execution results are pending.
 - Next: audit header-index parsing against decoded-stream metadata changes and caller-specific parse options, ensuring the shared header cache key is valid for all consumers of a decoded-call lease.
+
+
+### #1338 — Keep invalid compressed-member metadata outside the shared header cache
+
+- Audited the shared /ObjStm header cache against per-member metadata and parser-option variation. Production callers have one resolver-owned normalized `ObjectStreamOptions` value, and the stream is obtained from the resolver's cached container object; header construction is therefore shared only for the same immutable decoded payload and resolver configuration.
+- Per-member `ObjectStreamIndex` is intentionally not part of the header cache: it is validated before decoded-payload acquisition, while the cached header is an index for all members. Added `TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader` to verify an out-of-range xref member index is rejected before any decoded-call/header cache is created, and a valid sibling member from the same compressed container still resolves correctly.
+- This is regression coverage for the existing validation/cache boundary. No production defect or behavior change was found or introduced.
+- Focused validation:
+  `go test ./internal/syntax -run '^TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader$' -count=20 -timeout=120s`
+  `go test -race ./internal/syntax -run '^TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader$' -count=10 -timeout=120s`
+- Validation status: the new regression is committed to `main`; fresh ordinary and Race results are pending.
+- Next: inspect shared header parsing's parser-option dependencies and confirm the resolver's options are immutable for the lifetime of active decoded-call leases; avoid introducing a cache key for values that cannot vary through supported public APIs.
