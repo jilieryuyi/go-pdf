@@ -1,3 +1,10 @@
+### #1279 — Transfer a concurrently granted task slot after waiter cancellation
+
+- Extend #1276's grant/cancellation race to include a second FIFO waiter already queued behind the first.
+- Added TestBudgetAcquireTaskCanceledGrantTransfersSlotToFollower. It gates the first waiter's Done callback, queues a follower, grants the first waiter, then makes its cancellation channel ready before Done returns. Either select outcome must relinquish the first grant and let the follower acquire and release the slot.
+- The test repeats the simultaneous-ready interleaving 64 times and checks canceled return, follower ownership, zero final active-task accounting, and empty queue state.
+- Test-only coverage; no production defect has been established. Ordinary and Race execution are pending.
+
 ### #1278 — Preserve FIFO handoff when a granted task waiter's Context.Done panics
 
 - Extend #1277's granted-slot rollback case to include a second FIFO waiter already queued behind the first waiter.
