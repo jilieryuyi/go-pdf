@@ -1,3 +1,10 @@
+### #1248 — Verify concurrent calls to one parser lease after release panic
+
+- Audited the shared `parserAllocationOwner` lease handle after #1247. The prior concurrent regression uses 32 independent lease closures, which exercises owner reference-count contention but does not exercise concurrent calls to the same closure's `sync.Once` while its final callback panics.
+- Added `TestParserAllocationOwnerConcurrentSameLeaseReleasePanicIsOneShot`. It releases the producer reference, starts 32 goroutines against the same idempotent handle, and requires exactly one goroutine to observe the final callback panic, all other calls to return normally, and the underlying callback to run exactly once. A post-race repeated call must remain a no-op.
+- Test-only regression; inspection of `releaseReference` and `lease` found no production defect. The new test has not been executed. The current available local environment has no repository checkout and provides Go 1.23.2, while `go.mod` requires Go 1.26; do not treat this as a passing local test.
+- Validate the focused test in ordinary and Race modes, then run the `internal/syntax` package Race suite. No GitHub Actions/CI information was consulted.
+
 ### #1247 — Verify concurrent final parser-owner release panic is one-shot
 
 - The complete root `debug*.log` set contains only `debug.log` (1,111 bytes). It confirms the corrected #1246 focused ordinary test (7.682s), focused Race test (2.291s), and full `internal/syntax` Race suite (18.026s) all pass after checkout to `95545289`.
