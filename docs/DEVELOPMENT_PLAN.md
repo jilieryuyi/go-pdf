@@ -1,8 +1,14 @@
+### #1278 — Preserve FIFO handoff when a granted task waiter's Context.Done panics
+
+- Extend #1277's granted-slot rollback case to include a second FIFO waiter already queued behind the first waiter.
+- Added TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower. It blocks the first waiter's Done callback, queues a follower, grants the first waiter, then triggers its Done panic. The regression requires cleanup to transfer the granted slot to the follower, keep active-task accounting at one while the follower owns it, and drain all queue and slot accounting after release.
+- Test-only coverage; no production defect has been established. Ordinary and Race execution are pending. Run this test together with #1277 and the related task waiter panic regressions.
+
 ### #1277 — Release a granted task slot when Context.Done panics after admission
 
 - Cover the distinct rollback branch where a queued task waiter is granted its slot while the caller-provided Context.Done() callback is blocked, and that callback then panics instead of returning a channel.
 - Added TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot. It verifies the panic is preserved, the concurrently granted active slot is returned, queue accounting is empty, and a follow-up acquisition succeeds. The test repeats the interleaving to exercise scheduling variation.
-- Ordinary and Race execution are pending; no local test execution is claimed. Run this focused test together with #1273 and #1276 in ordinary and Race modes.
+- The root `debug.log` at log commit `20f4da9ccb774f72d03dcdb5000526b1c514c936` confirms the focused #1273, #1276, and #1277 tests pass in ordinary mode (0.171s) and Race mode (2.396s), both exit 0. The broader root-package test passed in 11.008s. These are user-supplied log results; no local test execution is claimed.
 
 ### #1276 — Release a granted task slot when cancellation and final Context.Err panic race
 
