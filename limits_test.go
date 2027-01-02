@@ -2796,6 +2796,113 @@ func TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter(t *testi
 }
 
 
+func TestBudgetAcquireTaskContextErrCanReleaseTaskReentrantly(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 2})
+	heldFirst, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire first held slot: %v", err)
+	}
+	heldSecond, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		heldFirst()
+		t.Fatalf("acquire second held slot: %v", err)
+	}
+	defer heldFirst()
+	defer heldSecond()
+
+	errCalls := 0
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done:    func() <-chan struct{} { return nil },
+		err: func() error {
+			errCalls++
+			if errCalls == 2 {
+				// The first waiter owns a granted slot while the second waiter
+				// remains queued. Releasing the other held slot must transfer
+				// that slot to the second waiter without corrupting ownership.
+				heldSecond()
+				if got := budget.ActiveTasks(); got != 2 {
+					t.Errorf("active tasks after reentrant Context.Err release = %d, want 2", got)
+				}
+			}
+			return nil
+		},
+	}
+
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	firstResult := make(chan acquireResult, 1)
+	secondResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(ctx)
+		firstResult <- acquireResult{release: release, err: acquireErr}
+	}()
+
+	waitForQueued := func(want int) {
+		t.Helper()
+		deadline := time.After(time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == want {
+				return
+			}
+			select {
+			case <-deadline:
+				t.Fatalf("queued waiters = %d, want %d", queued, want)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+	waitForQueued(1)
+
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		secondResult <- acquireResult{release: release, err: acquireErr}
+	}()
+	waitForQueued(2)
+
+	heldFirst()
+	select {
+	case got := <-firstResult:
+		if got.err != nil || got.release == nil {
+			t.Fatalf("first waiter result = (release:%t, err:%v), want release and nil error",
+				got.release != nil, got.err)
+		}
+		got.release()
+	case <-time.After(time.Second):
+		t.Fatal("first waiter did not finish after reentrant Context.Err release")
+	}
+
+	select {
+	case got := <-secondResult:
+		if got.err != nil || got.release == nil {
+			t.Fatalf("second waiter result = (release:%t, err:%v), want release and nil error",
+				got.release != nil, got.err)
+		}
+		got.release()
+	case <-time.After(time.Second):
+		t.Fatal("second waiter did not receive the slot released reentrantly by Context.Err")
+	}
+
+	if errCalls != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after both reentrant grants and releases = %d, want 0", got)
+	}
+	budget.taskMu.Lock()
+	waiters := budget.taskWaiters
+	queueLength := len(budget.taskQueue) - budget.taskQueueHead
+	budget.taskMu.Unlock()
+	if waiters != 0 || queueLength != 0 {
+		t.Fatalf("queue after reentrant grants = waiters:%d len:%d, want 0/0", waiters, queueLength)
+	}
+}
+
 func TestBudgetAcquireTaskContextDoneCanReleaseTaskReentrantly(t *testing.T) {
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
 	heldRelease, err := budget.AcquireTask(context.Background())
