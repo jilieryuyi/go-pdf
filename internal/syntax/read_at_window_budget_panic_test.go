@@ -211,3 +211,70 @@ func TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics(t *testing.T)
 		t.Fatalf("resources after follow-up nested read = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(resolver.readSlots))
 	}
 }
+
+type panicReadWindowContextErrContext struct {
+	context.Context
+	checks  int
+	panicAt int
+}
+
+func (c *panicReadWindowContextErrContext) Err() error {
+	c.checks++
+	if c.checks == c.panicAt {
+		panic("read-window budget post-grant Context.Err panic")
+	}
+	return nil
+}
+
+func (panicReadWindowContextErrContext) Done() <-chan struct{} {
+	return nil
+}
+
+func TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("data")), 4, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       4,
+		MaxObjectBytes:         4,
+		MaxConcurrentReadBytes: 4,
+		MaxConcurrentReads:     1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &panicReadWindowContextErrContext{
+		Context: context.Background(),
+		panicAt: 3, // read-window preflight, budget preflight, then post-grant check.
+	}
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		_, _, _, _ = resolver.readAtWindowContext(ctx, 4, 0, true)
+	}()
+	select {
+	case recovered := <-result:
+		if recovered != "read-window budget post-grant Context.Err panic" {
+			t.Fatalf("post-grant Context.Err panic = %v, want injected panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("read-window admission did not return after post-grant Context.Err panic")
+	}
+
+	resolver.readBudget.mu.Lock()
+	used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("resources after post-grant Context.Err panic = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(resolver.readSlots))
+	}
+
+	_, n, readErr, release := resolver.readAtWindowContext(context.Background(), 4, 0, true)
+	if readErr != nil || n != 4 || release == nil {
+		t.Fatalf("follow-up read = (%d, %v, release nil: %t), want (4, nil, false)", n, readErr, release == nil)
+	}
+	release()
+	resolver.readBudget.mu.Lock()
+	used, waiters = resolver.readBudget.used, len(resolver.readBudget.waiters)
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("resources after follow-up read = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(resolver.readSlots))
+	}
+}
