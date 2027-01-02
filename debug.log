@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c6e76e60..8851ffef  main       -> origin/main
-Updating c6e76e60..8851ffef
+   9d798a62..b5157722  main       -> origin/main
+Updating 9d798a62..b5157722
 Fast-forward
  docs/DEVELOPMENT_PLAN.md                           |  13 ++
- .../resolver_decoded_header_lease_shutdown_test.go | 179 +++++++++++++++++++++
- 2 files changed, 192 insertions(+)
- create mode 100644 internal/syntax/resolver_decoded_header_lease_shutdown_test.go
+ .../resolver_header_budget_cancel_retry_test.go    | 139 +++++++++++++++++++++
+ 2 files changed, 152 insertions(+)
+ create mode 100644 internal/syntax/resolver_header_budget_cancel_retry_test.go
 
 ===== exit 0 =====
 
@@ -23,16 +23,16 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.868s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.489s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamHeaderLeaseSurvivesResolverCloseUntilLastConsumer$' -count=20 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.086s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationCanRetryAfterCompetingLeaseRelease$' -count=20 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.154s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamHeaderLeaseSurvivesResolverCloseUntilLastConsumer$' -count=10 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.262s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationCanRetryAfterCompetingLeaseRelease$' -count=10 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.462s
 
 ===== exit 0 =====
