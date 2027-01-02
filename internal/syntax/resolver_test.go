@@ -24341,6 +24341,7 @@ func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnersh
 	cacheReleases := [2]int{}
 	var parserAdmitted, parserReleased uint64
 	parserReleaseCalls := 0
+	panicOnParserRelease := false
 	releaseEntered := make(chan struct{})
 	allowReleasePanic := make(chan struct{})
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
@@ -24356,9 +24357,9 @@ func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnersh
 				mu.Lock()
 				parserReleased += units
 				parserReleaseCalls++
-				call := parserReleaseCalls
+				shouldPanic := panicOnParserRelease
 				mu.Unlock()
-				if call == 2 {
+				if shouldPanic {
 					panic("final parser allocation release panic")
 				}
 			}, nil
@@ -24515,6 +24516,10 @@ func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnersh
 		waiter.release()
 		t.Fatalf("cache releases after Close = %v, want [1 1]", gotCacheReleases)
 	}
+
+	mu.Lock()
+	panicOnParserRelease = true
+	mu.Unlock()
 
 	var parserReleasePanic any
 	func() {
