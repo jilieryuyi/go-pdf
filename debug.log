@@ -6,29 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8cb6751f..3358db31  main       -> origin/main
-Updating 8cb6751f..3358db31
+   df6b15b0..8cd3b3f4  main       -> origin/main
+Updating df6b15b0..8cd3b3f4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 15 ++++++++++-
- internal/syntax/resolver_test.go | 58 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 72 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md    | 8 ++++++++
+ internal/syntax/resolver.go | 5 ++++-
+ 2 files changed, 12 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverStreamDataCopyFailurePrefersLateCancellation$' -count=1 -v -timeout=60s =====
-=== RUN   TestObjectResolverStreamDataCopyFailurePrefersLateCancellation
---- PASS: TestObjectResolverStreamDataCopyFailurePrefersLateCancellation (0.00s)
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver(CanceledIndirectLengthProducerDoesNotPoisonActiveWaiter|DoesNotCacheEntryLargerThanBudget)$' -count=1 -v -timeout=120s =====
+=== RUN   TestObjectResolverCanceledIndirectLengthProducerDoesNotPoisonActiveWaiter
+--- PASS: TestObjectResolverCanceledIndirectLengthProducerDoesNotPoisonActiveWaiter (0.00s)
+=== RUN   TestObjectResolverDoesNotCacheEntryLargerThanBudget
+--- PASS: TestObjectResolverDoesNotCacheEntryLargerThanBudget (0.00s)
 PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.204s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.337s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.577s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.185s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.280s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=240s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.388s
 
 ===== exit 0 =====
