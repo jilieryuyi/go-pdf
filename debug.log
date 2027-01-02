@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   83f29f60..8bc43884  main       -> origin/main
-Updating 83f29f60..8bc43884
+   24acfb6e..5eb53712  main       -> origin/main
+Updating 24acfb6e..5eb53712
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  17 +-
- .../resolver_publication_release_panic_test.go     | 183 +++++++++++++++++++++
- 2 files changed, 196 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |   9 +-
+ .../resolver_publication_release_panic_test.go     | 126 +++++++++++++++++++++
+ 2 files changed, 133 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.641s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.499s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.404s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.308s
 
 ===== exit 0 =====
