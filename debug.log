@@ -6,22 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   85d6959a..d9b615cd  main       -> origin/main
-Updating 85d6959a..d9b615cd
+   c1b4c499..3b54695a  main       -> origin/main
+Updating c1b4c499..3b54695a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- limits.go                         | 16 +++++++++++++--
- limits_budget_concurrency_test.go | 43 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 64 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |  8 +++++
+ limits.go                         | 37 ++++++++++++++++++---
+ limits_budget_concurrency_test.go | 69 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 110 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf	2.587s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf	2.549s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	2.407s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf	2.394s
 
 ===== exit 0 =====
