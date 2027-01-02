@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a96e7083..dfc7ce2e  main       -> origin/main
-Updating a96e7083..dfc7ce2e
+   feee55c3..408d6152  main       -> origin/main
+Updating feee55c3..408d6152
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 12 ++++++++
- limits_test.go           | 74 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 86 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++
+ limits_test.go           | 69 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 79 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,7 +20,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	11.960s
+ok  	github.com/jilieryuyi/go-pdf	12.115s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskContextCallbacksCanReenterBudget$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.305s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskContextDoneCanReleaseTaskReentrantly$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.236s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskContextCallbacksCanReenterBudget$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.502s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskContextDoneCanReleaseTaskReentrantly$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.453s
 
 ===== exit 0 =====
