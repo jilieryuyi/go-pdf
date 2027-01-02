@@ -222,6 +222,78 @@ func appendHybridOpenTestRevision(data []byte, previousXRefOffset uint64, rootRe
 	return data, uint64(classicXRefOffset)
 }
 
+
+func appendHybridOpenTestCompressedCatalogRevision(data []byte, previousXRefOffset uint64) []byte {
+	objectStreamMembers := []byte("1 0 << /Type /Catalog /Pages 2 0 R >>")
+	objectStreamHeader := []byte("1 0 ")
+	objectStreamOffset := len(data)
+	objectStream := fmt.Sprintf(
+		"6 0 obj\\n<< /Type /ObjStm /N 1 /First %d /Length %d >>\\nstream\\n",
+		len(objectStreamHeader),
+		len(objectStreamMembers),
+	)
+	data = append(data, []byte(objectStream)...)
+	data = append(data, objectStreamMembers...)
+	data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+
+	classicXRefOffset := len(data)
+	classicTable := "xref\\n0 1\\n0000000000 65535 f \\n"
+	placeholderTrailer := fmt.Sprintf(
+		"trailer\\n<< /Size 7 /Root 1 0 R /Prev %d /XRefStm %010d >>\\n",
+		previousXRefOffset,
+		0,
+	)
+	supplementOffset := classicXRefOffset + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf(
+		"trailer\\n<< /Size 7 /Root 1 0 R /Prev %d /XRefStm %010d >>\\n",
+		previousXRefOffset,
+		supplementOffset,
+	)
+	data = append(data, []byte(classicTable+trailer)...)
+
+	records := []byte{
+		2, 0, 0, 0, 6, 0, 0, // object 1: compressed Catalog in object stream 6, member 0
+		1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0, // object 4: XRef stream
+		1, byte(objectStreamOffset >> 24), byte(objectStreamOffset >> 16), byte(objectStreamOffset >> 8), byte(objectStreamOffset), 0, 0, // object 6: object stream
+	}
+	stream := fmt.Sprintf(
+		"4 0 obj\\n<< /Type /XRef /Size 7 /W [1 4 2] /Index [1 1 4 1 6 1] /Length %d >>\\nstream\\n",
+		len(records),
+	)
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+	data = append(data, []byte(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", classicXRefOffset))...)
+	return data
+}
+
+func TestOpenPDFResolvesCompressedCatalogFromHybridXRefRevision(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	startXRef := bytes.LastIndex(data, []byte("startxref\\n"))
+	if startXRef < 0 {
+		t.Fatal("original PDF has no startxref")
+	}
+	var previousXRefOffset uint64
+	if _, err := fmt.Sscanf(string(data[startXRef+len("startxref\\n"):]), "%d", &previousXRefOffset); err != nil {
+		t.Fatalf("parse original startxref: %v", err)
+	}
+
+	data = appendHybridOpenTestCompressedCatalogRevision(data, previousXRefOffset)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatalf("OpenPDF should resolve the compressed Catalog supplied by the hybrid revision: %v", err)
+	}
+	defer doc.Close()
+
+	count, err := doc.PageCount()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("PageCount = %d, want 1 from the compressed Catalog", count)
+	}
+}
+
 func TestOpenPDFUsesNewestRootAcrossHybridIncrementalRevision(t *testing.T) {
 	data := bytes.Replace(
 		minimalPDFForOpenTest(),
