@@ -103,3 +103,58 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 		}
 	}
 }
+
+
+func TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases(t *testing.T) {
+	data := []byte("10 0 obj\\n<< /Type /ObjStm /N 1 /First 4 /Length 8 >>\\nstream\\n5 0 /Foo\\nendstream\\nendobj")
+	var mu sync.Mutex
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		10: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		5:  {Kind: XRefCompressed, ObjectStream: 10, ObjectStreamIndex: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			mu.Lock()
+			admitted += units
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				released += units
+				mu.Unlock()
+				panic("parser allocation release panic")
+			}, nil
+		},
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() { panic("decoded payload release panic") }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "decoded payload release panic" {
+				t.Fatalf("Resolve panic = %v, want decoded payload release panic", recovered)
+			}
+		}()
+		_, _ = resolver.Resolve(Reference{ObjectNumber: 5})
+	}()
+
+	// The container remains cache-owned after the compressed operation. Close
+	// must settle that final reference even though every external parser
+	// reservation callback panics after recording its exactly-once release.
+	func() {
+		defer func() { _ = recover() }()
+		_ = resolver.Close()
+	}()
+
+	mu.Lock()
+	defer mu.Unlock()
+	if admitted == 0 {
+		t.Fatal("compressed member parsing did not acquire parser allocation reservations")
+	}
+	if released != admitted {
+		t.Fatalf("parser allocation reservations released = %d, admitted = %d; cleanup was interrupted by a release panic", released, admitted)
+	}
+}
