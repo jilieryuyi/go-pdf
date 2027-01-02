@@ -49664,3 +49664,16 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test -race ./internal/syntax -run '^TestDecodedObjectStreamConcurrentLeaseHandoffKeepsSinglePayloadUntilLastRelease$' -count=10 -timeout=120s`
 - Validation status: the new stress regression has not been executed in this environment. Obtain fresh ordinary and Race results before treating the handoff stress as verified.
 - Next: inspect decoded-stream cache/header lease interactions and resolver shutdown with many outstanding consumers, distinguishing payload ownership from separately budgeted header-index ownership.
+
+
+### #1335 — Keep shared object-stream header indexes alive across resolver Close
+
+- The latest complete root `debug*.log` set contains only `debug.log`. It confirms #1334's 48-consumer decoded-payload lease handoff test passed in ordinary mode with `-count=20` and Race mode with `-count=10`. The full `go test ./... -timeout=300s` exited 0, but all listed package results were cached.
+- Continued the ownership audit at the separate /ObjStm header-index budget. The decoded payload and parsed header are both owned by the shared decoded-call lease count, but the header index has an independent aggregate reservation that must not be released by cache shutdown or by an arbitrary consumer dropping its lease.
+- Added `TestDecodedObjectStreamHeaderLeaseSurvivesResolverCloseUntilLastConsumer`. It builds one shared payload/header, admits 48 additional consumer leases, closes the resolver while all leases remain outstanding, and releases the consumer leases concurrently. The test requires the header index and its independent budget reservation to remain live until the producer's final lease is released; final cleanup must clear both decoded/header budgets and invoke the external decoded reservation release exactly once.
+- This is lifecycle regression coverage only; the audit did not establish a production defect or change production behavior.
+- Focused validation:
+  `go test ./internal/syntax -run '^TestDecodedObjectStreamHeaderLeaseSurvivesResolverCloseUntilLastConsumer$' -count=20 -timeout=120s`
+  `go test -race ./internal/syntax -run '^TestDecodedObjectStreamHeaderLeaseSurvivesResolverCloseUntilLastConsumer$' -count=10 -timeout=120s`
+- Validation status: the new regression has not been executed in the available environment. Await fresh ordinary and Race logs before treating this additional lifecycle edge as verified.
+- Next: inspect header-budget admission failure and cancellation retry semantics under competing object streams, especially ensuring a transient admission failure cannot poison an otherwise reusable decoded-call header cache.
