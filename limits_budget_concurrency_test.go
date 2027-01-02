@@ -1176,10 +1176,17 @@ func TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants(t *testing.T) {
 	head := budget.taskQueueHead
 	queued := budget.taskWaiters
 	queueLen := len(budget.taskQueue)
+	backingTailCleared := true
+	for _, waiter := range budget.taskQueue[:cap(budget.taskQueue)][queueLen:] {
+		if waiter != nil {
+			backingTailCleared = false
+			break
+		}
+	}
 	budget.taskMu.Unlock()
-	if head != 0 || queued != waiters-65 || queueLen != waiters-65 {
-		t.Fatalf("queue after compaction = head:%d waiters:%d len:%d, want 0,%d,%d",
-			head, queued, queueLen, waiters-65, waiters-65)
+	if head != 0 || queued != waiters-65 || queueLen != waiters-65 || !backingTailCleared {
+		t.Fatalf("queue after compaction = head:%d waiters:%d len:%d backingTailCleared:%t, want 0,%d,%d,true",
+			head, queued, queueLen, backingTailCleared, waiters-65, waiters-65)
 	}
 
 	for i := 64; i < waiters; i++ {
