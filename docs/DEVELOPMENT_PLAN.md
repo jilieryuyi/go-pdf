@@ -49133,3 +49133,9 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Extended the cancellation-triggered compaction regression to inspect the full retained backing array, not only the visible queue slice.
 - Assert every slot from the compacted queue length through its capacity is nil, proving removed/granted waiter pointers are cleared and do not remain retained by the queue's backing array after compaction.
 - Test-only coverage; production code is unchanged. Run gofmt and the focused ordinary/Race tests. No GitHub Actions/CI state was consulted.
+
+### #1290 — Verify grant-triggered compaction clears stale backing-array references
+
+- Extended the repeated-FIFO-grant compaction regression to inspect the retained backing array after compaction and assert every slot beyond the visible queue length is nil.
+- This independently exercises the grant-triggered compaction call site; #1289 already checks the cancellation-triggered path. The regression verifies stale waiter pointers are cleared regardless of which operation crosses the compaction threshold.
+- Test-only coverage; production code is unchanged. Run gofmt and the focused test in normal and Race modes. No GitHub Actions/CI state was consulted.
