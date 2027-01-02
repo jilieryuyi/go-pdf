@@ -1,3 +1,10 @@
+### #1284 — Preserve multi-slot FIFO order through queue compaction and cancellation
+
+- Add a deterministic two-slot regression with 130 queued waiters. Alternate the two continuously occupied slots while granting the first 65 waiters, forcing the queue-head compaction threshold to run with 65 live waiters remaining.
+- Cancel a middle waiter after compaction and verify the remaining waiter identities stay in FIFO order, then drain both slots through the remaining queue.
+- Assert queue head, waiter count, queue length, and active-task accounting return to zero.
+- Test-only regression; ordinary and Race test execution are pending user-supplied root `debug*.log` evidence.
+
 ### #1283 — Compact the task waiter queue after sustained FIFO grants
 
 - Add 130 waiters in a deterministic enqueue order while one task slot is held, then release the slot through the FIFO chain.
