@@ -1,3 +1,10 @@
+### #1264 — Isolate waiter lease cleanup when a sibling delivery Context panics
+
+- Rechecked the remote `main` head and all root `debug*.log` files. The only log is `debug.log` (1,112 bytes); it runs #1262 only, so #1263 remains unverified.
+- Extended the published-waiter ownership audit to two simultaneous waiters: one pauses at its final delivery checkpoint and panics from caller-provided `Context.Err`, while the sibling successfully receives its own parser lease. The resolver is closed while both leases exist. The regression requires the panicking waiter's deferred abandonment to release only its own reference, leaving the sibling's lease live until explicitly released.
+- Added `TestObjectResolverWaiterContextPanicReleasesOnlyItsPublishedLease`. It combines the post-publication cache-release panic, two independently provisioned waiter leases, resolver Close, and one waiter's final Context panic; it checks parser allocation lifetime and exactly-once cache callback behavior.
+- This test-only regression is committed directly to `main`; it has not been executed. Validate #1263 and #1264 in focused ordinary and Race runs.
+
 ### #1263 — Release a published waiter lease when its final delivery context panics after Close
 
 - The supplied root `debug.log` (1,129 bytes; the only root `debug*.log` match) records checkout of #1262 commit `c7b74b7a`, successful gofmt, focused ordinary testing (8.452s), and focused Race testing (2.640s). #1262 is verified in both modes.

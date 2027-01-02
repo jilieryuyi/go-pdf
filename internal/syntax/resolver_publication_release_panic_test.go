@@ -485,3 +485,182 @@ func TestObjectResolverPublishedWaiterContextPanicAfterCloseReleasesLeaseAfterPr
 		t.Fatalf("cache reservation release calls after repeated Close = %d, want 2", got)
 	}
 }
+
+
+func TestObjectResolverWaiterContextPanicReleasesOnlyItsPublishedLease(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n7 0 obj null endobj")
+	source := &resolverPublicationReleasePanicReader{
+		data:    data,
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var admittedUnits atomic.Int64
+	var releasedUnits atomic.Int64
+	var cacheReservationCount atomic.Int32
+	var cacheReleaseCalls atomic.Int32
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(bytes.Index(data, []byte("1 0 obj")))},
+		7: {Kind: XRefInUse, Offset: uint64(bytes.Index(data, []byte("7 0 obj")))},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admittedUnits.Add(int64(units))
+			return func() { releasedUnits.Add(int64(units)) }, nil
+		},
+		ReserveCachedBytes: func(int64) (func(), error) {
+			reservation := cacheReservationCount.Add(1)
+			return func() {
+				call := cacheReleaseCalls.Add(1)
+				if reservation == 1 && call == 1 {
+					panic("published cache reservation release panic")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("seed cache: %v", err)
+	}
+	resolver.source = source
+
+	producerDone := make(chan any, 1)
+	go func() {
+		defer func() { producerDone <- recover() }()
+		_, release, resolveErr := resolver.ResolveContextWithLease(context.Background(), Reference{ObjectNumber: 7})
+		if release != nil {
+			release()
+		}
+		if resolveErr != nil {
+			panic(resolveErr)
+		}
+	}()
+	select {
+	case <-source.entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not enter the source read")
+	}
+
+	panickingContext := &resolverWaiterDeliveryPanicContext{
+		Context:       context.Background(),
+		joined:        make(chan struct{}),
+		deliver:       make(chan struct{}),
+		allowDelivery: make(chan struct{}),
+	}
+	type waiterResult struct {
+		object  IndirectObject
+		release func()
+		err     error
+	}
+	panickingWaiterDone := make(chan any, 1)
+	go func() {
+		defer func() { panickingWaiterDone <- recover() }()
+		_, release, resolveErr := resolver.ResolveContextWithLease(panickingContext, Reference{ObjectNumber: 7})
+		if release != nil {
+			release()
+		}
+		if resolveErr != nil {
+			panic(resolveErr)
+		}
+	}()
+	select {
+	case <-panickingContext.joined:
+	case <-time.After(2 * time.Second):
+		t.Fatal("panicking waiter did not join the in-flight resolution")
+	}
+
+	survivingWaiterDone := make(chan waiterResult, 1)
+	go func() {
+		object, release, resolveErr := resolver.ResolveContextWithLease(context.Background(), Reference{ObjectNumber: 7})
+		survivingWaiterDone <- waiterResult{object: object, release: release, err: resolveErr}
+	}()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[Reference{ObjectNumber: 7}]
+		waiters := 0
+		if call != nil {
+			waiters = call.waiters
+		}
+		resolver.mu.Unlock()
+		if waiters == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("in-flight waiter count = %d, want 2", waiters)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(source.release)
+	select {
+	case <-panickingContext.deliver:
+	case <-time.After(2 * time.Second):
+		t.Fatal("panicking waiter did not reach the post-publication delivery checkpoint")
+	}
+	select {
+	case recovered := <-producerDone:
+		if recovered != "published cache reservation release panic" {
+			t.Fatalf("producer panic = %v, want cache reservation release panic", recovered)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not finish after publication cleanup panic")
+	}
+
+	var surviving waiterResult
+	select {
+	case surviving = <-survivingWaiterDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("surviving waiter did not receive its independent lease")
+	}
+	if surviving.err != nil {
+		t.Fatalf("surviving waiter resolve: %v", surviving.err)
+	}
+	if surviving.release == nil {
+		t.Fatal("surviving waiter received a nil parser lease")
+	}
+	if _, ok := surviving.object.Value.(Null); !ok {
+		t.Fatalf("surviving waiter object value = %T, want Null", surviving.object.Value)
+	}
+
+	if err := resolver.Close(); err != nil {
+		surviving.release()
+		t.Fatalf("Close while waiters own published leases: %v", err)
+	}
+	if got := cacheReleaseCalls.Load(); got != 2 {
+		surviving.release()
+		t.Fatalf("cache reservation release calls after Close = %d, want 2", got)
+	}
+	if outstanding := admittedUnits.Load() - releasedUnits.Load(); outstanding <= 0 {
+		surviving.release()
+		t.Fatalf("parser allocation units after Close = %d, want both waiter leases to retain allocations", outstanding)
+	}
+
+	close(panickingContext.allowDelivery)
+	select {
+	case recovered := <-panickingWaiterDone:
+		if recovered != "waiter delivery context panic" {
+			surviving.release()
+			t.Fatalf("panicking waiter panic = %v, want delivery context panic", recovered)
+		}
+	case <-time.After(2 * time.Second):
+		surviving.release()
+		t.Fatal("panicking waiter did not unwind")
+	}
+	if outstanding := admittedUnits.Load() - releasedUnits.Load(); outstanding <= 0 {
+		surviving.release()
+		t.Fatalf("parser allocation units after panicking waiter cleanup = %d, want surviving lease to retain allocations", outstanding)
+	}
+
+	surviving.release()
+	if outstanding := admittedUnits.Load() - releasedUnits.Load(); outstanding != 0 {
+		t.Fatalf("parser allocation units after surviving waiter release = %d, want 0", outstanding)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close: %v", err)
+	}
+	if got := cacheReleaseCalls.Load(); got != 2 {
+		t.Fatalf("cache reservation release calls after repeated Close = %d, want exactly 2", got)
+	}
+}
