@@ -6,7 +6,7 @@
 - Focused validation:
   `go test . -run '^TestContentFiltersContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
   `go test -race . -run '^TestContentFiltersContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
-- Validation status: implementation and deterministic regression are committed for fresh user-side execution; no passing result is claimed.
+- Validation status: passed in the user-provided `debug.log` at checkout `b2d4c39ee826369956fbd7f2af61c04659e3a20b`. `go vet ./...` passed; `go test ./... -timeout=300s` passed (root package 10.621s; subpackages cached); the focused regression passed in ordinary mode (0.080s) and race mode (2.305s).
 ### #1322 — Cover strict nested page-tree /Count validation
 
 - Added a four-object PDF fixture with a root Pages node, a nested Pages node, and a leaf Page. The fixture regenerates every XRef offset from the final serialized bytes.
