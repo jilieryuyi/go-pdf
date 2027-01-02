@@ -173,7 +173,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 
 	// The object resolver already bounds encoded stream bytes. MaxDecodedBytes
 	// applies only to the filter output, which may be larger or smaller.
-	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
+	filters, err := contentFiltersContext(ctx, d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 		return nil, classifyContentDecodeError(op, err)

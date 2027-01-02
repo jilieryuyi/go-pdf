@@ -645,11 +645,11 @@ func (d *Document) DecodePageContentStreamContext(ctx context.Context, pageIndex
 	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
 	if err != nil { return nil, err }
 	if streamIndex < 0 || streamIndex >= len(refs) { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContentStream", fmt.Errorf("content stream index out of range")) }
-	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
+	object, err := d.pdfState.objects.ResolveContext(ctx, refs[streamIndex])
 	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
 	stream, ok := object.Value.(syntax.Stream)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", fmt.Errorf("page Contents reference is not a stream")) }
-	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
+	filters, err := contentFiltersContext(ctx, d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
 	decoded, releaseDecoded, err := content.DecodeWithBudgetLeaseContext(ctx, stream.Data, filters, maxDecodedBytes, func(n int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", n)
@@ -695,7 +695,7 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 		stream, ok := object.Value.(syntax.Stream)
 		if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("Contents[%d] is not a stream", index)) }
-		filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
+		filters, err := contentFiltersContext(ctx, d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 		remaining := maxDecodedBytes-int64(len(output))
 		decodeBudget := remaining
@@ -760,14 +760,22 @@ func appendWithinDecodedBudget(dst, src []byte, limit int64) ([]byte, error) {
 
 
 func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syntax.Object) ([]content.Filter, error) {
+	return contentFiltersContext(context.Background(), objects, filterValue, paramsValue)
+}
+
+// contentFiltersContext resolves every indirect filter and DecodeParms value
+// through the caller Context so cancellation also covers metadata resolution.
+func contentFiltersContext(ctx context.Context, objects *syntax.ObjectResolver, filterValue, paramsValue syntax.Object) ([]content.Filter, error) {
+	if ctx == nil { return nil, fmt.Errorf("nil context") }
+	if err := ctx.Err(); err != nil { return nil, err }
 	if filterValue == nil {
 		if paramsValue == nil { return nil, nil }
-		resolvedParams, err := resolvePDFValue(objects, paramsValue)
+		resolvedParams, err := resolvePDFValueContext(ctx, objects, paramsValue)
 		if err != nil { return nil, err }
 		if _, ok := resolvedParams.(syntax.Null); ok { return nil, nil }
 		return nil, fmt.Errorf("DecodeParms requires Filter")
 	}
-	resolved, err := resolvePDFValue(objects, filterValue)
+	resolved, err := resolvePDFValueContext(ctx, objects, filterValue)
 	if err != nil { return nil, err }
 	var names []syntax.Object
 	switch value := resolved.(type) {
@@ -780,7 +788,7 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 	}
 	var params []syntax.Object
 	if paramsValue != nil {
-		resolvedParams, err := resolvePDFValue(objects, paramsValue)
+		resolvedParams, err := resolvePDFValueContext(ctx, objects, paramsValue)
 		if err != nil { return nil, err }
 		switch value := resolvedParams.(type) {
 		case syntax.Null:
@@ -798,23 +806,22 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 	}
 	filters := make([]content.Filter, 0, len(names))
 	for index, rawName := range names {
-		resolvedName, err := resolvePDFValue(objects, rawName)
+		if err := ctx.Err(); err != nil { return nil, err }
+		resolvedName, err := resolvePDFValueContext(ctx, objects, rawName)
 		if err != nil { return nil, fmt.Errorf("resolve Filter[%d]: %w", index, err) }
 		name, ok := resolvedName.(syntax.Name)
 		if !ok { return nil, fmt.Errorf("Filter[%d] must resolve to a Name", index) }
 		filter := content.Filter{Name: string(name)}
 		if len(params) != 0 && index < len(params) {
 			paramObject := params[index]
-			paramObject, err = resolvePDFValue(objects, paramObject)
+			paramObject, err = resolvePDFValueContext(ctx, objects, paramObject)
 			if err != nil { return nil, fmt.Errorf("resolve DecodeParms[%d]: %w", index, err) }
 			if _, ok := paramObject.(syntax.Null); !ok && paramObject != nil {
 				dict, ok := paramObject.(syntax.Dictionary)
 				if !ok { return nil, fmt.Errorf("DecodeParms[%d] must be a dictionary or null", index) }
-				if err := setContentFilterParam(objects, &filter, dict, "Predictor"); err != nil { return nil, err }
-				if err := setContentFilterParam(objects, &filter, dict, "Colors"); err != nil { return nil, err }
-				if err := setContentFilterParam(objects, &filter, dict, "Columns"); err != nil { return nil, err }
-				if err := setContentFilterParam(objects, &filter, dict, "BitsPerComponent"); err != nil { return nil, err }
-				if err := setContentFilterParam(objects, &filter, dict, "EarlyChange"); err != nil { return nil, err }
+				for _, key := range []string{"Predictor", "Colors", "Columns", "BitsPerComponent", "EarlyChange"} {
+					if err := setContentFilterParamContext(ctx, objects, &filter, dict, key); err != nil { return nil, err }
+				}
 			}
 		}
 		filters = append(filters, filter)
@@ -823,9 +830,15 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 }
 
 func setContentFilterParam(objects *syntax.ObjectResolver, filter *content.Filter, dict syntax.Dictionary, key string) error {
+	return setContentFilterParamContext(context.Background(), objects, filter, dict, key)
+}
+
+func setContentFilterParamContext(ctx context.Context, objects *syntax.ObjectResolver, filter *content.Filter, dict syntax.Dictionary, key string) error {
+	if ctx == nil { return fmt.Errorf("nil context") }
+	if err := ctx.Err(); err != nil { return err }
 	raw, exists := dict[key]
 	if !exists { return nil }
-	resolved, err := resolvePDFValue(objects, raw)
+	resolved, err := resolvePDFValueContext(ctx, objects, raw)
 	if err != nil { return fmt.Errorf("resolve DecodeParms /%s: %w", key, err) }
 	number, ok := resolved.(syntax.Number)
 	if !ok || math.Trunc(float64(number)) != float64(number) || number < 0 || number >= syntax.Number(maxIntValue()) {
@@ -846,16 +859,13 @@ func setContentFilterParam(objects *syntax.ObjectResolver, filter *content.Filte
 		if number != 1 && number != 2 && number != 4 && number != 8 && number != 16 { return fmt.Errorf("DecodeParms /BitsPerComponent value %v is unsupported", number) }
 		filter.BitsPerComponent = int(number)
 	case "EarlyChange":
-		if filter.Name != "LZWDecode" && filter.Name != "LZW" {
-			return fmt.Errorf("DecodeParms /EarlyChange requires LZWDecode")
-		}
+		if filter.Name != "LZWDecode" && filter.Name != "LZW" { return fmt.Errorf("DecodeParms /EarlyChange requires LZWDecode") }
 		if number != 0 && number != 1 { return fmt.Errorf("DecodeParms /EarlyChange must be 0 or 1") }
 		value := int(number)
 		filter.EarlyChange = &value
 	}
 	return nil
 }
-
 func pageContentRefsAt(state *pdfState, pageIndex int) ([]syntax.Reference, error) {
 	if pageIndex < 0 || pageIndex >= len(state.pageContents) {
 		return nil, wrapError(ErrInvalidInput, "content", "PageContentStream", fmt.Errorf("page index %d out of range", pageIndex))

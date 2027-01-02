@@ -1,3 +1,12 @@
+### #1328 — Propagate Context through indirect content-filter metadata resolution
+
+- Reviewed the cancellation path after #1327 and found that `DecodePageContentStreamContext`, `DecodePageContentsContext`, and Form XObject parsing still called the non-contextual `contentFilters` helper. Indirect `/Filter`, `/DecodeParms`, array members, and individual predictor parameters therefore used `ObjectResolver.Resolve` and could remain blocked behind an in-flight object even after the caller canceled.
+- Added `contentFiltersContext` and a Context-aware DecodeParms parameter resolver. The existing synchronous helper remains as a `context.Background()` compatibility wrapper. Updated context-bearing page decode and Form parsing paths to use the new helper; the single-stream decode path also resolves its content stream through `ResolveContext`.
+- Added a deterministic regression that blocks an indirect `/Filter` object in `ReaderAt`, proves the caller has joined the resolver's in-flight request, cancels, and requires the filter helper to return `context.Canceled` before the producer is released.
+- Focused validation:
+  `go test . -run '^TestContentFiltersContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestContentFiltersContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
+- Validation status: implementation and deterministic regression are committed for fresh user-side execution; no passing result is claimed.
 ### #1322 — Cover strict nested page-tree /Count validation
 
 - Added a four-object PDF fixture with a root Pages node, a nested Pages node, and a leaf Page. The fixture regenerates every XRef offset from the final serialized bytes.

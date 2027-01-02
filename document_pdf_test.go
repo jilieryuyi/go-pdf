@@ -2114,3 +2114,32 @@ func TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit(t *testing.T) {
 		})
 	}
 }
+
+func TestContentFiltersContextPropagatesCancellationWhileWaitingForResolution(t *testing.T) {
+	data := []byte("7 0 obj /FlateDecode endobj")
+	reader := &blockingPDFObjectReaderAt{started: make(chan struct{}), release: make(chan struct{}), data: data}
+	var releaseOnce sync.Once
+	releaseReader := func() { releaseOnce.Do(func() { close(reader.release) }) }
+	resolver, err := syntax.NewObjectResolver(reader, int64(len(data)), syntax.XRefTable{Entries: map[uint32]syntax.XRefEntry{
+		7: {Kind: syntax.XRefInUse, Offset: 0},
+	}}, syntax.ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	defer func() { releaseReader(); resolver.Close() }()
+	ref := syntax.Reference{ObjectNumber: 7}
+	producerDone := make(chan error, 1)
+	go func() { _, err := resolver.ResolveContext(context.Background(), ref); producerDone <- err }()
+	select { case <-reader.started: case <-time.After(5 * time.Second): t.Fatal("producer did not enter ReaderAt") }
+	base, cancel := context.WithCancel(context.Background())
+	ctx := &observedPDFResolveContext{Context: base, waiting: make(chan struct{})}
+	waiterDone := make(chan error, 1)
+	go func() { _, err := contentFiltersContext(ctx, resolver, ref, nil); waiterDone <- err }()
+	select { case <-ctx.waiting: case <-time.After(5 * time.Second): t.Fatal("content filter resolver did not join the in-flight resolution") }
+	cancel()
+	select {
+	case err := <-waiterDone:
+		if !errors.Is(err, context.Canceled) { t.Fatalf("contentFiltersContext() error = %v, want context.Canceled", err) }
+	case <-time.After(5 * time.Second): t.Fatal("content filter resolution did not stop waiting after cancellation")
+	}
+	releaseReader()
+	select { case err := <-producerDone: if err != nil { t.Fatalf("background producer ResolveContext(): %v", err) }; case <-time.After(5 * time.Second): t.Fatal("background producer did not finish after ReaderAt was released") }
+}
