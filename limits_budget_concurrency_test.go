@@ -1440,10 +1440,17 @@ func TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity(t *testing.T) {
 	orderPreserved := length == 2 &&
 		budget.taskQueue[0] == secondWaiter &&
 		budget.taskQueue[1] != nil
+	backingTailCleared := true
+	for _, waiter := range budget.taskQueue[:capacity][length:] {
+		if waiter != nil {
+			backingTailCleared = false
+			break
+		}
+	}
 	budget.taskMu.Unlock()
-	if head != 0 || length != 2 || capacity != 2 || !orderPreserved {
-		t.Fatalf("queue after enqueue compaction = head:%d len:%d cap:%d orderPreserved:%t, want 0,2,2,true",
-			head, length, capacity, orderPreserved)
+	if head != 0 || length != 2 || capacity != 2 || !orderPreserved || !backingTailCleared {
+		t.Fatalf("queue after enqueue compaction = head:%d len:%d cap:%d orderPreserved:%t backingTailCleared:%t, want 0,2,2,true,true",
+			head, length, capacity, orderPreserved, backingTailCleared)
 	}
 
 	first.release()
