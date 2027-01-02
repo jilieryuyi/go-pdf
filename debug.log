@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3ee7a5e7..bc9d5211  main       -> origin/main
-Updating 3ee7a5e7..bc9d5211
+   a96e7083..dfc7ce2e  main       -> origin/main
+Updating a96e7083..dfc7ce2e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 12 +++++++++++
- limits_test.go           | 56 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 68 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 12 ++++++++
+ limits_test.go           | 74 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 86 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,7 +20,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	13.379s
+ok  	github.com/jilieryuyi/go-pdf	11.960s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.262s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskContextCallbacksCanReenterBudget$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.305s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.720s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskContextCallbacksCanReenterBudget$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.502s
 
 ===== exit 0 =====
