@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   400126e9..4c470ca3  main       -> origin/main
-Updating 400126e9..4c470ca3
+   bcf84bfa..c7b74b7a  main       -> origin/main
+Updating bcf84bfa..c7b74b7a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  6 ++--
- .../resolver_publication_release_panic_test.go     | 35 +++++++++++++++++-----
- 2 files changed, 30 insertions(+), 11 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |  12 +-
+ .../resolver_publication_release_panic_test.go     | 147 +++++++++++++++++++++
+ 2 files changed, 155 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -19,12 +19,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.763s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.452s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.257s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheReleasePanic$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.640s
 
 ===== exit 0 =====
