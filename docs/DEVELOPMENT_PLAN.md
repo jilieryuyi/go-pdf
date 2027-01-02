@@ -1,8 +1,14 @@
+### #1260 — Attempt every cache cleanup callback when owner release panics
+
+- Audited the shared cache-release runner used by both LRU eviction and `Close`. It records the first panic while continuing through the detached callback batch, and each parser owner marks its final release consumed before invoking the external callback.
+- Added direct resolver regressions for two cached entries whose parser-owner release callbacks panic during `Close`, and for LRU eviction where the parser-owner release panics before the parent cache-byte reservation callback. The tests require every callback in the detached batch to run, the first panic to remain observable, cache state to be detached before callbacks execute, and repeated `Close` not to replay callbacks.
+- These tests are committed to `main` but have not yet been executed. Run the focused tests in ordinary and Race modes before treating #1260 as verified. No GitHub Actions/CI information was consulted.
+
 ### #1259 — Verify cache reservation ownership across concurrent Close and partial reservation rejection
 
 - Audited cache-byte reservation admission and publication against `Close`. The callback executes outside resolver locks; publication rechecks `closed` under `r.mu`, so a reservation acquired after a concurrent `Close` must be returned rather than inserted into the cache. A callback that returns both a release function and an error must likewise roll back that partial reservation while leaving object resolution successful and uncached.
 - Added focused regressions for a cache reservation callback held open while another goroutine calls `Close`, and for a callback returning a release function together with an error. Both require the returned reservation to be released exactly once, the successful caller lease to remain valid until explicitly released, and the cache/in-flight state to remain empty.
-- These tests have been committed to `main` but have not yet been executed. Run the two focused tests in ordinary and Race modes before treating #1259 as verified. No GitHub Actions/CI information was consulted.
+- The complete root `debug*.log` set contains only `debug.log` (1,314 bytes). It records successful `gofmt`, focused ordinary testing (7.422s), and focused Race testing (2.340s) after pulling commit `03fa3d27`. All commands exited 0. The new #1259 tests are verified in ordinary and Race modes. No GitHub Actions/CI information was consulted.
 
 ### #1258 — Preserve decoded-release panic while compressed-member parser leases also panic during cleanup
 
