@@ -1,13 +1,13 @@
-### #1331 — Verify Form traversal call sites propagate cancellation during indirect local-resource resolution
+### #1331 — Verify cancellation and cleanup across Form traversal builders
 
-- The previous helper-level cancellation regression proved that the context-aware /XObject category resolver stops waiting on a shared in-flight indirect-object resolution. It did not prove that each page/Form traversal builder actually passes its caller Context into that helper.
-- Added a deterministic indirect Form-local /XObject category fixture with a ReaderAt gate on the category object. A background resolver owns the in-flight read while the traversal API joins it; canceling the traversal Context must return context.Canceled before the producer is released.
-- Covered the page XObject tree walker and recursive Form image, path, and text display-list builders in one table-driven regression. Each subtest creates an independent document/resolver and releases the blocked producer after checking waiter cancellation.
-- This test is added for fresh execution; no result is claimed for the new call-site regression in this commit.
+- The prior helper-level regression covers cancellation while waiting on an in-flight indirect-object resolution. This integration regression exercises the complete page/Form traversal entry points against an indirect Form-local /XObject category.
+- Added a deterministic ReaderAt gate for that category object. A background resolver owns the in-flight read while each traversal starts resolving the Form's local resource names; canceling the caller Context must return context.Canceled before the producer is released.
+- Covered the page XObject tree walker and recursive Form image, path, and text display-list builders in one table-driven regression. Each subtest uses an independent document/resolver and checks that cancellation releases all document task slots and decoded-byte budget reservations.
+- This test is added for fresh execution; no result is claimed for the new integration regression in this commit.
 - Suggested focused verification:
-  `go test . -run '^TestFormTraversalCallSitesPropagateCancellationWhileWaitingForIndirectXObjectCategory$' -count=1 -timeout=120s`
-  `go test -race . -run '^TestFormTraversalCallSitesPropagateCancellationWhileWaitingForIndirectXObjectCategory$' -count=1 -timeout=120s`
-- Next: inspect fresh ordinary and Race logs, then audit any remaining Context-taking Form APIs for background-context wrappers and verify task/resource release after cancellation.
+  `go test . -run '^TestFormTraversalBuildersPropagateCancellationWhileResolvingIndirectLocalResources$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestFormTraversalBuildersPropagateCancellationWhileResolvingIndirectLocalResources$' -count=1 -timeout=120s`
+- Next: inspect fresh ordinary and Race logs, then continue auditing distinct resolver/cache ownership transitions and cancellation cleanup.
 
 ### #1330 — Propagate Context through recursive Form resource lookup
 

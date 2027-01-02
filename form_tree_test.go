@@ -808,7 +808,7 @@ func formIndirectXObjectCategoryPDFForTest() ([]byte, int64) {
 	return data.Bytes(), int64(offsets[9])
 }
 
-func TestFormTraversalCallSitesPropagateCancellationWhileWaitingForIndirectXObjectCategory(t *testing.T) {
+func TestFormTraversalBuildersPropagateCancellationWhileResolvingIndirectLocalResources(t *testing.T) {
 	builders := []struct {
 		name string
 		build func(context.Context, *Document) error
@@ -892,6 +892,12 @@ func TestFormTraversalCallSitesPropagateCancellationWhileWaitingForIndirectXObje
 				}
 			case <-time.After(5 * time.Second):
 				t.Fatal("Form traversal remained blocked after caller cancellation")
+			}
+			if active := doc.budget.ActiveTasks(); active != 0 {
+				t.Fatalf("active document tasks after canceled Form traversal = %d, want 0", active)
+			}
+			if used := doc.budget.Used("decoded_bytes"); used != 0 {
+				t.Fatalf("decoded-byte budget after canceled Form traversal = %d, want 0", used)
 			}
 
 			releaseReader()
