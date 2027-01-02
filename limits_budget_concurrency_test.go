@@ -4,6 +4,7 @@ import (
 	"context"
 	"runtime"
 	"sync"
+	"time"
 	"testing"
 )
 
@@ -112,7 +113,9 @@ func TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics(t *testing.
 }
 
 
-type panicTaskDoneContext struct { context.Context }
+type panicTaskDoneContext struct {
+	context.Context
+}
 
 func (panicTaskDoneContext) Done() <-chan struct{} {
 	panic("task budget queued Context.Done panic")
@@ -121,7 +124,9 @@ func (panicTaskDoneContext) Done() <-chan struct{} {
 func TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower(t *testing.T) {
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
 	held, err := budget.AcquireTask(context.Background())
-	if err != nil { t.Fatalf("initial AcquireTask() error = %v", err) }
+	if err != nil {
+		t.Fatalf("initial AcquireTask() error = %v", err)
+	}
 
 	func() {
 		defer func() {
@@ -134,8 +139,9 @@ func TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower(t *te
 
 	budget.taskMu.Lock()
 	if budget.taskWaiters != 0 || len(budget.taskQueue) != 0 || budget.taskQueueHead != 0 {
+		waiters, head, queued := budget.taskWaiters, budget.taskQueueHead, len(budget.taskQueue)
 		budget.taskMu.Unlock()
-		t.Fatalf("task queue after Done panic = waiters:%d head:%d queue:%d, want empty", budget.taskWaiters, budget.taskQueueHead, len(budget.taskQueue))
+		t.Fatalf("task queue after Done panic = waiters:%d head:%d queue:%d, want empty", waiters, head, queued)
 	}
 	budget.taskMu.Unlock()
 
@@ -144,19 +150,31 @@ func TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower(t *te
 	go func() {
 		release, acquireErr := budget.AcquireTask(context.Background())
 		followerResult <- acquireErr
-		if acquireErr == nil { followerRelease <- release }
+		if acquireErr == nil {
+			followerRelease <- release
+		}
 	}()
 
 	// Wait until the follower is enqueued before returning the held slot.
+	deadline := time.Now().Add(5 * time.Second)
 	for {
 		budget.taskMu.Lock()
 		queued := budget.taskWaiters
 		budget.taskMu.Unlock()
-		if queued == 1 { break }
+		if queued == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("follower did not enter the task queue")
+		}
 		runtime.Gosched()
 	}
 	held()
-	if err := <-followerResult; err != nil { t.Fatalf("follower AcquireTask() error = %v", err) }
+	if err := <-followerResult; err != nil {
+		t.Fatalf("follower AcquireTask() error = %v", err)
+	}
 	(<-followerRelease)()
-	if got := budget.ActiveTasks(); got != 0 { t.Fatalf("active task slots after follower release = %d, want 0", got) }
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active task slots after follower release = %d, want 0", got)
+	}
 }
