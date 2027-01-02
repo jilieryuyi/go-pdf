@@ -1,8 +1,13 @@
+### #1268 — Preserve nested read admission when Context.Done panics during non-blocking slot selection
+
+- Added `TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics` for the `waitForBudget=false` branch used by nested source reads. Even when the read-slot send case is immediately available, Go evaluates the select communication operands before choosing a case; a caller-provided `Context.Done` panic must therefore propagate before slot or byte-budget ownership is acquired.
+- The regression requires zero aggregate bytes, zero budget waiters, and zero read slots after the panic, followed by a successful nested read and a fully empty resource state after release.
+- The test is committed directly to `main`; ordinary and Race execution results are pending. Run the focused test in both modes.
+
 ### #1267 — Preserve read-slot capacity when Context.Done panics during slot admission
 
-- Added `TestReadAtWindowDoesNotLeakResourcesWhenReadSlotContextDonePanics`. The test first holds the resolver's sole read slot and its aggregate byte reservation, then starts a second read whose caller-provided `Context.Done` panics while the second read is waiting to acquire a slot.
-- The regression requires the panic to propagate without disturbing the first read's ownership, without creating a budget waiter or acquiring another slot, and without leaking capacity. After releasing the original read, a follow-up read must succeed and leave both the aggregate byte budget and read-slot channel empty.
-- This isolates the earliest read admission checkpoint. Existing tests cover a `Context.Done` panic after the slot is acquired while waiting for the aggregate byte budget; this test covers the separate slot-contention boundary. The new regression is committed directly to `main` and has not yet been executed. Validate it in ordinary and Race modes.
+- Added `TestReadAtWindowDoesNotLeakResourcesWhenReadSlotContextDonePanics`. The test holds the resolver's sole read slot and aggregate byte reservation, then starts a second read whose caller-provided `Context.Done` panics while waiting to acquire a slot. The panic must leave the original read's ownership untouched and create neither a budget waiter nor an extra slot; a follow-up read must succeed and return all capacity.
+- The supplied root `debug.log` (953 bytes; the only `debug*.log` match) records the #1267 focused test passing in ordinary mode (7.878s) and Race mode (2.452s), both exit 0. #1267 is verified in both modes.
 
 ### #1266 — Release a published waiter lease when Context.Done panics
 
