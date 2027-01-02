@@ -140,6 +140,51 @@ func TestOpenPDFRejectsEncryptionInheritedFromPreviousRevision(t *testing.T) {
 	}
 }
 
+func TestOpenPDFUsesRootFromNewestIncrementalRevision(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Root 1 0 R"),
+		[]byte("/Root 99 0 R"),
+		1,
+	)
+	if bytes.Equal(data, minimalPDFForOpenTest()) {
+		t.Fatal("test fixture did not replace the original trailer /Root")
+	}
+
+	startXRef := bytes.LastIndex(data, []byte("startxref\n"))
+	if startXRef < 0 {
+		t.Fatal("original PDF has no startxref")
+	}
+	var previousXRefOffset uint64
+	if _, err := fmt.Sscanf(string(data[startXRef+len("startxref\n"):]), "%d", &previousXRefOffset); err != nil {
+		t.Fatalf("parse original startxref: %v", err)
+	}
+
+	newCatalogOffset := len(data)
+	data = append(data, []byte("4 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")...)
+	newXRefOffset := len(data)
+	data = append(data, []byte(fmt.Sprintf(
+		"xref\n4 1\n%010d 00000 n \ntrailer\n<< /Size 5 /Root 4 0 R /Prev %d >>\nstartxref\n%d\n%%%%EOF\n",
+		newCatalogOffset,
+		previousXRefOffset,
+		newXRefOffset,
+	))...)
+
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatalf("OpenPDF should use the newer valid /Root instead of resolving the superseded reference: %v", err)
+	}
+	defer doc.Close()
+
+	count, err := doc.PageCount()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("PageCount = %d, want 1 from the newer catalog", count)
+	}
+}
+
 func TestOpenPDFRejectsDirectTrailerRoot(t *testing.T) {
 	data := bytes.Replace(
 		minimalPDFForOpenTest(),
