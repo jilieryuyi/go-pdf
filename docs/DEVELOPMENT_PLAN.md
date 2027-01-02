@@ -1,3 +1,10 @@
+### #1236 — Regress oversized producer cancellation at publication
+
+- Read the complete root `debug*.log` set at main `3ae85fe877217c32ed7a9abc9e09c9c0a49ae93f`. The recursive tree is complete and contains exactly one root match, `debug.log` (771 bytes). It records uncached `go test ./internal/syntax -count=1 -timeout=60s` and `go test -race ./internal/syntax -count=1 -timeout=60s` passing for parent commit `e2aad351`; the current main tip only changes the log, so those runs do not cover the log-only tip as a distinct source revision.
+- Added a deterministic publication-boundary regression for oversized objects. It first attaches a live waiter, then holds the resolver admission/publication gate while the producer finishes parsing and releases its source-read slot. Cancellation is triggered only after that slot is returned, placing it after parsing but before publication. The active waiter must retry independently; the oversized object must bypass the cache reservation callback, remain uncached, and drain the in-flight table.
+- The new test is committed directly to main. No Go test or Race run for this new test has been performed in this session. Run the focused test, then the full syntax package and its Race variant.
+- Next: use fresh user logs to validate this exact publication-window regression, then continue auditing parser/cache ownership transfer and Close races. No GitHub Actions/CI information was consulted.
+
 ### #1235 — Cover active-waiter retry for oversized uncached objects
 
 - The latest complete root log set contains only `debug.log`; it confirms the #1234 parent commit's focused canceled-producer/oversized-cache tests, full `internal/syntax` package, and Race run all passed.
