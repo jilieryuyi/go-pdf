@@ -921,11 +921,15 @@ func TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic(t
 	var releases atomic.Int32
 	wantPanic := "late admission release panic"
 
-	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+	var lease *parserAllocationLease
+	lease = newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
 		close(entered)
 		<-resume
 		return func() {
 			releases.Add(1)
+			// The late callback must run without the lease mutex held;
+			// reentrant finalization must return rather than deadlock.
+			lease.Release()
 			panic(wantPanic)
 		}, nil
 	})
