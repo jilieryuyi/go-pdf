@@ -846,3 +846,129 @@ func TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic(t *testin
 		t.Fatalf("cache reservation release calls after repeated Close = %d, want exactly 2", got)
 	}
 }
+
+
+type resolverWaiterDonePanicContext struct {
+	context.Context
+	entered chan struct{}
+	proceed chan struct{}
+}
+
+func (c *resolverWaiterDonePanicContext) Done() <-chan struct{} {
+	close(c.entered)
+	<-c.proceed
+	panic("waiter Done panic")
+}
+
+func TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	source := &resolverPublicationReleasePanicReader{
+		data:    data,
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var admittedUnits atomic.Int64
+	var releasedUnits atomic.Int64
+	var releaseCalls atomic.Int32
+	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admittedUnits.Add(int64(units))
+			return func() {
+				releasedUnits.Add(int64(units))
+				releaseCalls.Add(1)
+				panic("parser allocation release panic")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type producerResult struct {
+		release func()
+		err     error
+	}
+	producerDone := make(chan producerResult, 1)
+	go func() {
+		_, release, resolveErr := resolver.ResolveContextWithLease(context.Background(), Reference{ObjectNumber: 7})
+		producerDone <- producerResult{release: release, err: resolveErr}
+	}()
+	select {
+	case <-source.entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not enter the source read")
+	}
+
+	waiterContext := &resolverWaiterDonePanicContext{
+		Context: context.Background(),
+		entered: make(chan struct{}),
+		proceed: make(chan struct{}),
+	}
+	waiterDone := make(chan any, 1)
+	go func() {
+		defer func() { waiterDone <- recover() }()
+		_, _, _ = resolver.ResolveContextWithLease(waiterContext, Reference{ObjectNumber: 7})
+	}()
+	select {
+	case <-waiterContext.entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("waiter did not enter Context.Done while waiting")
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[Reference{ObjectNumber: 7}]
+		waiters := 0
+		if call != nil {
+			waiters = call.waiters
+		}
+		resolver.mu.Unlock()
+		if waiters == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("in-flight waiter count = %d, want 1", waiters)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(source.release)
+	var producer producerResult
+	select {
+	case producer = <-producerDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not publish while waiter Context.Done was blocked")
+	}
+	if producer.err != nil || producer.release == nil {
+		t.Fatalf("producer result = (release nil: %t, err: %v), want successful leased result", producer.release == nil, producer.err)
+	}
+	if err := resolver.Close(); err != nil {
+		producer.release()
+		t.Fatalf("Close while waiter claim owns its lease: %v", err)
+	}
+	producer.release()
+	if outstanding := admittedUnits.Load() - releasedUnits.Load(); outstanding <= 0 {
+		t.Fatalf("parser allocation units before waiter abandonment = %d, want waiter claim to retain allocations", outstanding)
+	}
+
+	close(waiterContext.proceed)
+	select {
+	case recovered := <-waiterDone:
+		if recovered != "waiter Done panic" {
+			t.Fatalf("waiter panic = %v, want original Context.Done panic", recovered)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("waiter did not unwind after Context.Done panic")
+	}
+	if calls := releaseCalls.Load(); calls == 0 {
+		t.Fatal("abandoned published waiter did not release parser allocation callbacks")
+	}
+	if outstanding := admittedUnits.Load() - releasedUnits.Load(); outstanding != 0 {
+		t.Fatalf("parser allocation units after Done panic cleanup = %d, want 0", outstanding)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close: %v", err)
+	}
+}
