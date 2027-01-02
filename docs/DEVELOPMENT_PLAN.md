@@ -49286,3 +49286,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Reviewed the regression and current `AcquireTask` cleanup path: `Context.Done()` runs after queue publication and outside `taskMu`; the callback can re-enter by releasing the held slot, which grants the head waiter. If the callback then panics, `cleanupWaiter` observes the grant and calls `releaseTask` after unlocking, transferring the slot to the FIFO follower. The test verifies panic propagation, follower ownership, empty queue, and final slot/capacity cleanup.
 - Test-only coverage; no production defect or behavior change was established. The ordinary and Race repetitions plus full test and vet runs are evidenced by the supplied log.
 - Next: continue reviewing distinct task-slot ownership transitions only where existing tests leave a concrete gap; avoid duplicating the covered Done/Err panic, cancellation, reentrant release, and FIFO handoff cases.
+
+
+### #1298 / #1299 — Validate reentrant cancellation and simultaneous-ready cleanup
+
+- The latest complete root `debug*.log` set contains only `debug.log` (1,493 bytes). The test checkout fast-forwarded to `f9d1ab91`; the current remote `main` is `3957744f`, whose only change from the tested source is the updated debug log. The relevant Go source and test files are unchanged between those revisions.
+- The log confirms both `TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO` and `TestBudgetAcquireTaskReentrantDoneReleaseWithCancellationDoesNotLeakGrant` pass together in ordinary mode with `-count=25` and Race mode with `-count=25`.
+- `go vet ./...` and `go test ./... -timeout=300s` also exit successfully in the log; all package test results are cached, so these commands do not represent fresh full-suite execution in this run.
+- Reviewed the current `AcquireTask` source and the two regressions. The reentrant Err path releases the current waiter's grant after cancellation while preserving the next FIFO waiter; the Done path handles both ready and cancellation signals becoming available after the callback re-enters and releases the held slot. No production defect was established.
+- Next: continue only with a distinct, demonstrable task-slot ownership transition not already covered by the existing cancellation, callback-panic, reentrant-release, and FIFO transfer tests.
