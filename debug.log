@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b2178593..4a930cee  main       -> origin/main
-Updating b2178593..4a930cee
+   cdcf4468..09859c16  main       -> origin/main
+Updating cdcf4468..09859c16
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  9 +++++++++
- document_pdf_test.go     | 33 +++++++++++++++++++++++++++++++++
- 2 files changed, 42 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 12 +++++++++++-
+ document_pdf_test.go     | 45 +++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 56 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -19,18 +19,8 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsEncryptedTrailer$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.614s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsEncryptedTrailer$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.380s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.671s
+ok  	github.com/jilieryuyi/go-pdf	10.263s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -40,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsEncryptionInheritedFromPreviousRevision$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.073s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFUsesRootFromNewestIncrementalRevision$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.131s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsEncryptionInheritedFromPreviousRevision$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	1.226s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFUsesRootFromNewestIncrementalRevision$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.574s
 
 ===== exit 0 =====
