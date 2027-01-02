@@ -6,31 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ddfb4bc0..4f4854c8  main       -> origin/main
-Updating ddfb4bc0..4f4854c8
+   4407a6c9..5fe1c34b  main       -> origin/main
+Updating 4407a6c9..5fe1c34b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
- internal/syntax/resolver_test.go | 18 +++---------------
- 2 files changed, 11 insertions(+), 15 deletions(-)
+ docs/ARCHITECTURE.md        | 32 ++++++++++++++++++++++++++++++++
+ docs/DEVELOPMENT_PLAN.md    | 10 ++++++++++
+ internal/syntax/resolver.go | 12 +++++++-----
+ 3 files changed, 49 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*Lease|TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.865s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestObjectResolver.*Lease|TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.423s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.462s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.033s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	12.259s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	22.312s
 
 ===== exit 0 =====
