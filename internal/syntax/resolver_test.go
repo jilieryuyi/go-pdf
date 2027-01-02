@@ -24355,6 +24355,7 @@ func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnersh
 				mu.Lock()
 				parserReleased += units
 				mu.Unlock()
+				panic("final parser allocation release panic")
 			}, nil
 		},
 		ReserveCachedBytes: func(int64) (func(), error) {
@@ -24510,20 +24511,26 @@ func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnersh
 		t.Fatalf("cache releases after Close = %v, want [1 1]", gotCacheReleases)
 	}
 
-	waiter.release()
+	var parserReleasePanic any
+	func() {
+		defer func() { parserReleasePanic = recover() }()
+		waiter.release()
+	}()
+	if parserReleasePanic != "final parser allocation release panic" {
+		t.Fatalf("final waiter release panic = %v, want parser allocation release panic", parserReleasePanic)
+	}
 	waiter.release()
 	mu.Lock()
 	gotAdmitted, gotReleased = parserAdmitted, parserReleased
 	gotCacheReleases = cacheReleases
 	mu.Unlock()
 	if gotAdmitted != gotReleased {
-		t.Fatalf("parser allocations after waiter release = admitted %d, released %d", gotAdmitted, gotReleased)
+		t.Fatalf("parser allocations after panicking waiter release = admitted %d released %d", gotAdmitted, gotReleased)
 	}
 	if gotCacheReleases != [2]int{1, 1} {
 		t.Fatalf("cache callbacks after waiter release = %v, want [1 1]", gotCacheReleases)
 	}
 }
-
 
 func TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
