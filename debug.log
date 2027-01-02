@@ -6,14 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8ba12f8f..e6ec5326  main       -> origin/main
-Updating 8ba12f8f..e6ec5326
+   c62dfc5b..ba2a9baf  main       -> origin/main
+Updating c62dfc5b..ba2a9baf
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 25 ++++++
- internal/syntax/object_stream_test.go              | 35 ++++++++
- .../syntax/resolver_header_failure_cache_test.go   | 93 ++++++++++++++++++++++
- 3 files changed, 153 insertions(+)
- create mode 100644 internal/syntax/resolver_header_failure_cache_test.go
+ docs/DEVELOPMENT_PLAN.md | 9 +++++++++
+ 1 file changed, 9 insertions(+)
 
 ===== exit 0 =====
 
@@ -24,16 +21,6 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.988s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader$' -count=20 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.156s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader$' -count=10 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.400s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
