@@ -6,35 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   968bed16..f7fc7a6a  main       -> origin/main
-Updating 968bed16..f7fc7a6a
+   b3641563..11b67cd3  main       -> origin/main
+Updating b3641563..11b67cd3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   7 ++
- internal/syntax/resolver_test.go | 207 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 214 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
+ internal/syntax/resolver_test.go | 42 ++++++++++++++++++++++++++++++++++++----
+ 2 files changed, 46 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.685s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.598s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverEvictionReleasePanic|TestObjectResolverConcurrentLeaseWaitersAndCancellation|TestObjectResolverLeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter)' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.274s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.027s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.144s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly (0.00s)
-    resolver_test.go:24649: canceled waiter result: release=true err=<nil>, want context.Canceled without lease
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	18.354s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.774s
 
-===== exit 1 =====
+===== exit 0 =====
