@@ -275,6 +275,11 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 	if !ok {
 		return fail(wrapError(ErrMalformedPDF, "pages", "OpenPDF", fmt.Errorf("Catalog has no /Pages")))
 	}
+	if doc.mode == StrictMode {
+		if _, ok := pagesRoot.(syntax.Reference); !ok {
+			return fail(wrapError(ErrMalformedPDF, "pages", "OpenPDF", fmt.Errorf("Catalog /Pages must be an indirect reference")))
+		}
+	}
 
 	state := &pdfState{xref: xref, objects: objects, catalog: catalog}
 	walker := pageTreeWalker{

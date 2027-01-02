@@ -49457,3 +49457,16 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - This is a scope/validation-boundary decision; no production code change is needed. Existing /Root indirect-reference validation and early /Encrypt rejection remain unchanged.
 - Verification context: the latest supplied root debug.log records the compressed hybrid Page Tree + Page leaf regression passing in ordinary mode and Race mode with -count=25, the full `go test ./... -timeout=300s` passing, and `go vet ./...` passing. These results validate the prior fixture correction, not this documentation-only audit.
 - Next: continue the PDF initialization audit at another trailer/catalog boundary that directly affects current page/content APIs; avoid speculative validation of metadata that the library does not yet expose.
+
+
+### #1310 — Require the Catalog page-tree root to be indirect in strict mode
+
+- Audited the trailer-to-Catalog-to-page-tree boundary after enforcing an indirect trailer /Root. The Catalog's required /Pages entry was still passed directly to the generic PDF-value resolver, which accepts either a direct object or an indirect reference. Consequently, a direct page-tree dictionary could be accepted even in StrictMode.
+- Strict mode now requires Catalog /Pages to be a syntax.Reference before page-tree traversal, returning ErrMalformedPDF otherwise. CompatibilityMode and RepairMode retain their existing behavior; this change does not silently tighten tolerant parsing.
+- Added TestOpenPDFRejectsDirectCatalogPagesRoot using an inline /Pages dictionary and requiring ErrMalformedPDF.
+- This is a targeted conformance check for the currently supported Catalog/Page Tree path; no changes were made to generic object resolution.
+- Focused validation:
+  `go test . -run '^TestOpenPDFRejectsDirectCatalogPagesRoot$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFRejectsDirectCatalogPagesRoot$' -count=1 -timeout=120s`
+- The prior supplied debug.log contains cached full-suite results and does not validate this change. Fresh focused ordinary and Race results remain outstanding.
+- Next: inspect the focused regression results, then continue with distinct required Catalog/page-tree reference constraints.

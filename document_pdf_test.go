@@ -560,6 +560,22 @@ func TestOpenPDFRejectsDirectTrailerRoot(t *testing.T) {
 	}
 }
 
+func TestOpenPDFRejectsDirectCatalogPagesRoot(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Pages 2 0 R"),
+		[]byte("/Pages << /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>"),
+		1,
+	)
+	if bytes.Equal(data, minimalPDFForOpenTest()) {
+		t.Fatal("test fixture did not replace the Catalog /Pages reference")
+	}
+	_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("OpenPDF error = %v, want ErrMalformedPDF for direct Catalog /Pages", err)
+	}
+}
+
 func TestOpenPDFBuildsCatalogAndInheritedPageGeometry(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})

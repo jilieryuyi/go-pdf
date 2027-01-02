@@ -3891,3 +3891,8 @@ Resolver-owned indirect-object parsing passes its transient parser-allocation le
 The Resolver separately copies Stream.Data under the same lease before releasing the ReaderAt source-window lease. Source-window bytes and destination Stream.Data bytes therefore overlap in the peak admission. The transient parser lease remains alive through cache admission and publication, then transfers to cache eviction/Close cleanup as before. Resolver-side duplicate copies of ValueToken and stream-token metadata were removed because the parser now owns and budgets those copies.
 
 The exact-length replacement Token-slice reservation is conservatively retained until the overall parser lease is released; the previous direct-token capacity reservation is not yet individually returned at the slice-swap boundary. This can overstate retained PAU after detachment, but it does not understate the old/new overlap peak. Public parse/clone paths without an internal lease retain their existing unbudgeted compatibility behavior. PAU remains a deterministic weighted admission model, not a hard Go heap-byte ceiling.
+
+
+### Strict Catalog page-tree root identity
+
+In StrictMode, the Catalog's required `/Pages` entry must be an indirect reference before page-tree traversal begins. The generic PDF-value resolver intentionally accepts direct values for many dictionary fields, but that permissiveness must not bypass the page-tree root's indirect-object identity requirement. CompatibilityMode and RepairMode retain their tolerant behavior. The regression `TestOpenPDFRejectsDirectCatalogPagesRoot` protects this boundary.
