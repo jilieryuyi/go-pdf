@@ -1,3 +1,13 @@
+### #1303 — Preserve slot accounting when reentrant Context.Err release is followed by panic
+
+- Audited the post-grant `Context.Err()` callback as a caller-controlled reentrancy point. Existing tests separately cover reentrant Err release and Err-panic FIFO cleanup, but not the combined transition where the callback releases another held slot (granting a queued follower) and then panics.
+- Added `TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO` with two occupied slots, a queued head and FIFO follower. The head's post-grant Err callback reentrantly releases the second slot, granting the follower, then panics. Panic cleanup must return only the head's slot; it must not revoke or double-release the follower's independent grant. The test checks the follower retains one slot and all accounting returns to zero.
+- Test-only regression; static inspection did not establish a production defect. This test has not been run in this execution environment.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO$' -count=25 -timeout=120s`
+- Next: inspect fresh ordinary and Race logs for #1303. Do not add more callback combinations until this test is validated and another distinct uncovered ownership transition is demonstrated.
+
 ### #1301 — Transfer a reentrant Done grant to the FIFO follower when the callback panics
 
 - The #1300 log validates reentrant `Context.Done()` release racing cancellation, but the separate panic-cleanup branch was only covered with a single waiter. Existing `TestBudgetAcquireTaskDonePanicAfterGrantTransfersSlot` proves the granted slot is returned after a Done panic, without a queued follower.
