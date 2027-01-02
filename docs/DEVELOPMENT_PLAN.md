@@ -49204,3 +49204,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter$' -count=1 -timeout=120s`
   `go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter$' -count=1 -timeout=120s`
 - Next: review other context callback panic and reentrancy boundaries without expanding redundant coverage; prioritize fresh ordinary and Race results from the new focused test.
+
+
+### #1297 — Verify task Context callbacks can safely re-enter Budget inspection
+
+- The supplied root `debug.log` at main `a96e7083333f0002d9678b18e030f4e0f81218fa` contains the complete log set (one file, 1,417 bytes). It confirms `go vet ./...` and `go test ./... -timeout=300s` exit 0; the root package ran freshly in 13.379s. The #1296 cancellation-cleanup panic regression also passes independently in ordinary mode (0.262s) and Race mode (2.720s). No CI state was consulted.
+- Reviewed every caller-provided `Context` callback in `AcquireTask`: `Err` is called before locking, after immediate admission unlocks, after queue-limit unlocks, and after waiter cleanup; `Done` is called after the waiter is published and the mutex is released. The ready and cancellation branches also invoke callbacks only after their ownership cleanup/unlock steps.
+- Added `TestBudgetAcquireTaskContextCallbacksCanReenterBudget`. Its custom `Done` and `Err` methods call `Budget.ActiveTasks()` while a waiter is queued and again after grant. The test requires the callback-visible slot count to remain consistent, the waiter to be admitted, and the acquired slot to be released without deadlock.
+- Test-only regression; static review did not establish a production defect. The new test has not yet been executed. Run it in ordinary and Race modes, then rerun the task-budget regression group if either result indicates a broader issue.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskContextCallbacksCanReenterBudget$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskContextCallbacksCanReenterBudget$' -count=1 -timeout=120s`
+- No GitHub Actions/CI state was consulted.
