@@ -49690,3 +49690,16 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test -race ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationCanRetryAfterCompetingLeaseRelease$' -count=10 -timeout=120s`
 - Validation status: new test not executed here; obtain fresh ordinary and Race results before treating this competing-budget retry edge as verified.
 - Next: inspect permanent oversized-header admission and header parse-error caching separately from transient queued cancellation, ensuring each failure class has intentional retry/cache semantics.
+
+
+### #1337 — Cache permanent object-stream header admission and parse failures
+
+- Continued the header-index failure audit after #1336 verified that cancellation while queued behind another stream remains retryable. The implementation caches non-context header failures on the decoded-call record, while cancellation/deadline failures clear the builder state without poisoning the call.
+- Added `TestObjectStreamHeaderPermanentFailuresAreCachedWithoutRetainingBudget` with two deterministic cases: a valid one-member header whose reservation permanently exceeds the configured aggregate header budget, and a malformed header that fails structural parsing after reservation.
+- Each case verifies the first failure is retained as the call's cached error, a repeated acquisition returns that same error without rebuilding, no header or builder remains published, and header-budget usage/waiters return to zero. The oversized case must retain `ErrResourceLimit`; the malformed case remains a structural parse error.
+- This is test-only coverage of the existing permanent-failure caching contract. Static review found no production defect and no production logic was changed.
+- Focused validation:
+  `go test ./internal/syntax -run '^TestObjectStreamHeaderPermanentFailuresAreCachedWithoutRetainingBudget$' -count=20 -timeout=120s`
+  `go test -race ./internal/syntax -run '^TestObjectStreamHeaderPermanentFailuresAreCachedWithoutRetainingBudget$' -count=10 -timeout=120s`
+- Validation status: the new regression is committed to `main`; fresh execution results are pending.
+- Next: audit header-index parsing against decoded-stream metadata changes and caller-specific parse options, ensuring the shared header cache key is valid for all consumers of a decoded-call lease.
