@@ -49534,3 +49534,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test -race . -run '^TestOpenPDFRejectsDirectCatalogPagesRoot$' -count=1 -timeout=120s`
 - The prior supplied debug.log contains cached full-suite results and does not validate this change. Fresh focused ordinary and Race results remain outstanding.
 - Next: inspect the focused regression results, then continue with distinct required Catalog/page-tree reference constraints.
+
+### #1323 — Preserve resolver resource-limit errors in page-content APIs
+
+- Audited deferred resolution of page `/Contents` array members. `OpenPDF` retains their indirect references; stream resolution occurs later in `PageContentStreamInfo`, `PageContentStream`, and decode APIs.
+- Found a classification defect: resolver failures wrapping `syntax.ErrResourceLimit` were passed through `classifyContentDecodeError` as `ErrMalformedPDF`, even though parser/cache/read budget exhaustion is operational resource exhaustion rather than malformed document syntax. The two non-decoding stream APIs also wrapped all resolver and filter errors directly as malformed.
+- Updated the shared content error classifier to preserve `syntax.ErrResourceLimit` as `ErrResourceLimit`, and routed both metadata and encoded-stream access failures through that classifier. Context cancellation and existing PDF resource-limit classifications remain preserved.
+- Added a table regression covering all four page-content operation names against a wrapped syntax resource-limit cause.
+- Focused validation:
+  `go test . -run '^TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit$' -count=1 -timeout=120s`
+- Validation status: implementation and regression are committed to `main`; fresh user-provided execution results are pending.

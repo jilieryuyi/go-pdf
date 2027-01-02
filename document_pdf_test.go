@@ -1979,3 +1979,18 @@ func TestDocumentCloseDoesNotWaitForQueuedSingleStreamPageDecode(t *testing.T) {
 		t.Fatalf("active tasks after close and queued single-stream decode = %d, want 0", got)
 	}
 }
+
+func TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit(t *testing.T) {
+	cause := fmt.Errorf("resolve page content stream: %w", syntax.ErrResourceLimit)
+	for _, op := range []string{"PageContentStreamInfo", "PageContentStream", "DecodePageContentStream", "DecodePageContents"} {
+		t.Run(op, func(t *testing.T) {
+			err := classifyContentDecodeError(op, cause)
+			if !IsCode(err, ErrResourceLimit) {
+				t.Fatalf("classified error = %v, want ErrResourceLimit", err)
+			}
+			if IsCode(err, ErrMalformedPDF) {
+				t.Fatalf("classified error = %v, must not be ErrMalformedPDF", err)
+			}
+		})
+	}
+}

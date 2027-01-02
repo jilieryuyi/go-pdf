@@ -543,11 +543,11 @@ func (d *Document) PageContentStreamInfo(pageIndex, streamIndex int) (PageConten
 	if err != nil { return PageContentStreamInfo{}, err }
 	if streamIndex < 0 || streamIndex >= len(refs) { return PageContentStreamInfo{}, wrapError(ErrInvalidInput, "content", "PageContentStreamInfo", fmt.Errorf("content stream index out of range")) }
 	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
-	if err != nil { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", err) }
+	if err != nil { return PageContentStreamInfo{}, classifyContentDecodeError("PageContentStreamInfo", err) }
 	stream, ok := object.Value.(syntax.Stream)
 	if !ok { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", fmt.Errorf("page Contents reference is not a stream")) }
 	decodedFilters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
-	if err != nil { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", err) }
+	if err != nil { return PageContentStreamInfo{}, classifyContentDecodeError("PageContentStreamInfo", err) }
 	filters := make([]string, len(decodedFilters))
 	for index, filter := range decodedFilters { filters[index] = filter.Name }
 	return PageContentStreamInfo{Index: streamIndex, Length: len(stream.Data), Filters: filters}, nil
@@ -565,7 +565,7 @@ func (d *Document) PageContentStream(pageIndex, streamIndex int) ([]byte, error)
 	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
 	if streamIndex < 0 || streamIndex >= len(refs) { return nil, wrapError(ErrInvalidInput, "content", "PageContentStream", fmt.Errorf("content stream index out of range")) }
 	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
-	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "PageContentStream", err) }
+	if err != nil { return nil, classifyContentDecodeError("PageContentStream", err) }
 	stream, ok := object.Value.(syntax.Stream)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "content", "PageContentStream", fmt.Errorf("page Contents reference is not a stream")) }
 	return append([]byte(nil), stream.Data...), nil
@@ -694,7 +694,7 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 func classifyContentDecodeError(op string, err error) error {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return err }
 	if IsCode(err, ErrResourceLimit) { return err }
-	if errors.Is(err, content.ErrDecodedByteLimit) {
+	if errors.Is(err, syntax.ErrResourceLimit) || errors.Is(err, content.ErrDecodedByteLimit) {
 		return wrapError(ErrResourceLimit, "content", op, err)
 	}
 	return wrapError(ErrMalformedPDF, "content", op, err)
