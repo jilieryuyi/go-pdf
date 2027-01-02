@@ -1,3 +1,11 @@
+### #1238 — Preserve compressed-member caller lease across Close
+
+- Re-enumerated the complete root `debug*.log` set at main `32a9273350a5bf838987a928a4c917ad0c990b63`; only `debug.log` (1,024 bytes) exists. It confirms the #1237 focused regression, the uncached `internal/syntax` package, and its Race run passed for source commit `78c9664`. The current main tip is a log-only commit after that source revision; these runs do not validate this new test.
+- Audited the compressed object-stream lifecycle end to end. Existing tests cover decoded-payload and header-index leases, Close/cancellation interleavings, and ordinary compressed-member cache retention, but did not directly assert that `ResolveContextWithLease` transfers the compressed member's parser-allocation ownership to its caller independently of the temporary decoded/header budgets.
+- Added `TestObjectResolverCompressedMemberCallerLeaseSurvivesClose`. It resolves a real compressed member through the public leased API, verifies decoded-payload and header-index budgets have returned before the call returns, closes the resolver while the caller lease remains active, and confirms cache ownership is detached without releasing caller-owned parser allocations. Releasing the returned handle twice must settle every parser reservation exactly once.
+- Test code and this plan update are committed directly to main. The new regression has not been executed in this session. Run the focused test first, then the syntax package and its Race variant. No GitHub Actions/CI information was consulted.
+- Next: extend the same ownership audit to compressed-member parser admission failure/cancellation after header publication, ensuring the member parser lease and the container/decoded leases are each settled exactly once.
+
 ### #1237 — Preserve leased oversized waiter retry across Close
 
 - The complete root `debug*.log` set at main `bc90bc574fc6ace75a0a1790defb50acfcb21a8c` contains only `debug.log` (1,034 bytes). It confirms the #1236 publication-window regression, the complete `internal/syntax` package, and its Race run passed after updating to `6ef876f`.
