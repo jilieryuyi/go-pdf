@@ -6,8 +6,8 @@
 - Focused validation required:
   `go test . -run '^TestOpenPDFStrictNestedPageTreeCountValidation$' -count=1 -timeout=120s`
   `go test -race . -run '^TestOpenPDFStrictNestedPageTreeCountValidation$' -count=1 -timeout=120s`
-- Validation status: test added; fresh local execution is pending.
-- Next: inspect the supplied debug logs, then run the root package and full suite if the focused tests pass.
+- Validation status: the user-provided root `debug.log` at checkout `2cd3e09d4fb13daa344a062f609c0a30ce8e76d1` confirms `go vet ./...`, `go test ./... -timeout=300s`, and both focused ordinary/Race commands exit 0. The focused test passes in 0.078s ordinary and 2.443s under Race. The full root package ran freshly in 10.885s; dependency packages were reported cached.
+- No production behavior change was required; all five malformed nested `/Count` cases are rejected in StrictMode while CompatibilityMode accepts the fixture.
 
 ### #1321 — Fix page-tree cycle test subtest naming
 
