@@ -49652,3 +49652,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   go test -race ./internal/syntax -run '^TestWaitDecodedObjectStreamDonePanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=120s
 - Validation status: the new regression has not been executed in this environment. Obtain fresh ordinary and Race results before treating this edge as verified.
 - Next: continue the Resolver ownership audit at the decoded-stream publication/consumer handoff boundary without duplicating the already-covered producer panic, cancellation retry, same-key re-entry, and final-release cases.
+
+### #1334 — Stress concurrent decoded-object-stream lease handoff
+
+- The latest complete root debug*.log set contains only debug.log. It records the #1333 `Context.Done()`/final-release panic regression passing in ordinary and Race modes. The full `go test ./...` command also exited successfully, but package results were cached; it is not evidence of a fresh full-suite run.
+- Continued the decoded payload ownership audit at the consumer handoff boundary. Existing tests covered two consumers, duplicate release of one lease, producer cancellation/retry, and final cleanup, but did not exercise many simultaneous same-key consumer admissions followed by concurrent lease release while the producer retained the payload.
+- Added `TestDecodedObjectStreamConcurrentLeaseHandoffKeepsSinglePayloadUntilLastRelease`. Forty-eight consumers start together, acquire the same in-flight payload, and hold their leases until all acquisitions complete. The test verifies one external reservation, a reference count matching all live leases, concurrent release of every consumer lease without prematurely clearing the payload, and exactly-once final budget release when the producer releases last.
+- Test-only concurrency coverage; no production defect or behavior change is asserted.
+- Focused validation:
+  `go test ./internal/syntax -run '^TestDecodedObjectStreamConcurrentLeaseHandoffKeepsSinglePayloadUntilLastRelease$' -count=20 -timeout=120s`
+  `go test -race ./internal/syntax -run '^TestDecodedObjectStreamConcurrentLeaseHandoffKeepsSinglePayloadUntilLastRelease$' -count=10 -timeout=120s`
+- Validation status: the new stress regression has not been executed in this environment. Obtain fresh ordinary and Race results before treating the handoff stress as verified.
+- Next: inspect decoded-stream cache/header lease interactions and resolver shutdown with many outstanding consumers, distinguishing payload ownership from separately budgeted header-index ownership.
