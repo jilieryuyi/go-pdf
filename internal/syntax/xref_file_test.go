@@ -2424,19 +2424,22 @@ func TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence(t *testing.T) {
 		"trailer << /Size 8 /Root 4 0 R /Prev %d /XRefStm %010d >>\n",
 		oldXRefOffset, 0,
 	)
-	supplementOffset := len(data) + len(middleTable) + len(placeholderTrailer)
+	objectStream := "6 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Length 7 >>\nstream\n5 0 505\nendstream\nendobj\n"
+	objectStreamOffset := len(data) + len(middleTable) + len(placeholderTrailer)
+	supplementOffset := objectStreamOffset + len(objectStream)
 	middleTrailer := fmt.Sprintf(
 		"trailer << /Size 8 /Root 4 0 R /Prev %d /XRefStm %010d >>\n",
 		oldXRefOffset, supplementOffset,
 	)
-	data = append(data, []byte(middleTable+middleTrailer)...)
+	data = append(data, []byte(middleTable+middleTrailer+objectStream)...)
 
 	var supplementRecords []byte
-	// Object 5 is compressed in object stream 10; object 7 is this XRef stream.
-	supplementRecords = appendXRefRecord(supplementRecords, 2, 10, 0)
+	// Object 5 is compressed in object stream 6; object 7 is this XRef stream.
+	supplementRecords = appendXRefRecord(supplementRecords, 2, 6, 0)
+	supplementRecords = appendXRefRecord(supplementRecords, 1, uint32(objectStreamOffset), 0)
 	supplementRecords = appendXRefRecord(supplementRecords, 1, uint32(supplementOffset), 0)
 	supplementStream := fmt.Sprintf(
-		"7 0 obj\n<< /Type /XRef /Size 8 /W [1 4 2] /Index [5 1 7 1] /Length %d >>\nstream\n",
+		"7 0 obj\n<< /Type /XRef /Size 8 /W [1 4 2] /Index [5 3] /Length %d >>\nstream\n",
 		len(supplementRecords),
 	)
 	data = append(data, []byte(supplementStream)...)
