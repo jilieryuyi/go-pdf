@@ -6,35 +6,32 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b7bbe44b..9fb9561e  main       -> origin/main
-Updating b7bbe44b..9fb9561e
+   91893f39..655ff3ce  main       -> origin/main
+Updating 91893f39..655ff3ce
 Fast-forward
- docs/DEVELOPMENT_PLAN.md  | 14 +++++++++++++-
- form_image_display.go     |  4 ++--
- form_recursive_display.go |  4 ++--
- form_text_display.go      |  4 ++--
- form_tree.go              |  2 +-
- 5 files changed, 20 insertions(+), 8 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestResolveFormXObjectReferenceContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.619s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestResolveFormXObjectReferenceContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.535s
+ docs/DEVELOPMENT_PLAN.md |  11 +++
+ form_tree_test.go        | 179 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 190 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.058s
+ok  	github.com/jilieryuyi/go-pdf	10.403s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormTraversalBuildersPropagateCancellationWhileResolvingIndirectLocalResources$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.074s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestFormTraversalBuildersPropagateCancellationWhileResolvingIndirectLocalResources$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.537s
 
 ===== exit 0 =====
