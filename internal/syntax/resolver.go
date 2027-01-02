@@ -1189,6 +1189,12 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			}
 		}()
 		if cloneErr != nil {
+			// Stream-data detachment is part of parsing's publication boundary.
+			// Cancellation may race with an allocation-admission failure; keep
+			// cancellation precedence consistent with parseErr below.
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, nil, err
+			}
 			return IndirectObject{}, nil, cloneErr
 		}
 		// Parsing and releasing the source window form a publication boundary

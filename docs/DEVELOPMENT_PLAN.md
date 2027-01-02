@@ -1,3 +1,11 @@
+### #1231 — Preserve cancellation precedence after stream-data detachment failure
+
+- Latest main before this change: `631ea53f9bec4e4ce9d9543e61bce0e81a60ad80`. The complete root `debug*.log` set contains only `debug.log`; it confirms the #1230 focused regression, all `TestParserAllocation` tests, the complete `internal/syntax` package, and its Race run pass for parent commit `1499f69`. The current main tip adds that log and is not itself covered by those Go test runs.
+- Continued auditing Resolver's source-window-to-parser-lease handoff. The ordinary parser diagnostic path checks `ctx.Err()` before returning `parseErr`, but the separate Stream.Data detachment path returned `cloneErr` immediately. If cancellation became observable while detachment failed (for example, parser-allocation admission rejection), that diagnostic could mask cancellation.
+- Added the same cancellation checkpoint before returning the detachment error. The active parser lease remains under `readObject`'s deferred cleanup, so either cancellation or the detachment diagnostic still settles the lease.
+- Validation for this change has not yet been run in this session. Require the focused Resolver stream/cancellation coverage and the complete `internal/syntax` package, followed by Race.
+- Next: add a deterministic regression that forces cancellation to race specifically with Stream.Data detachment admission failure, then continue the Resolver resource-handoff audit. No GitHub Actions/CI information was consulted.
+
 ### #1230 — Preserve partial-admission rollback panic precedence
 
 - Latest main before this change: `5405547838e890076f9020c734f0539b49d73c96`. The complete root `debug*.log` set contains only `debug.log`; it confirms the previous admission/finalization race regression, the full `TestParserAllocation` suite, the complete `internal/syntax` package, and its Race run all pass.
