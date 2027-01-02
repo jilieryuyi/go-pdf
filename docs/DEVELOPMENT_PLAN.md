@@ -1,3 +1,10 @@
+### #1247 — Verify concurrent final parser-owner release panic is one-shot
+
+- The complete root `debug*.log` set contains only `debug.log` (1,111 bytes). It confirms the corrected #1246 focused ordinary test (7.682s), focused Race test (2.291s), and full `internal/syntax` Race suite (18.026s) all pass after checkout to `95545289`.
+- Continued auditing `parserAllocationOwner`: `releaseReference` decrements references under its mutex, marks the owner released, detaches the callback, and invokes it after unlocking. The existing 32-caller test covered concurrent idempotent release only when the final callback succeeds; it did not verify that a panic from the one final callback is propagated to exactly one releasing goroutine and cannot cause another caller to retry the callback.
+- Extended `TestParserAllocationOwnerSharesAndReleasesReferences` so all 32 independent idempotent handles release concurrently while the final allocation callback panics. Each goroutine recovers its own panic; the test requires exactly one matching panic and exactly one callback invocation, while every handle is called twice.
+- Test-only change; no production defect established by inspection. The new concurrent panic regression has not yet been executed. Run the focused owner test in ordinary and Race modes, then the full `internal/syntax` Race suite. No GitHub Actions/CI information was consulted.
+
 ### #1246 — Combine eviction panic with final parser-lease release panic
 
 - Read the complete root `debug*.log` set at main `d3d516c8`; the recursive tree is complete and contains only `debug.log` (1,778 bytes). The focused #1246 regression failed in ordinary and Race modes, and the full `internal/syntax` Race run failed at the same assertion: the producer observed the parser-release panic instead of the intended eviction callback panic.
