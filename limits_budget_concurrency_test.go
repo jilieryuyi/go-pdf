@@ -1353,3 +1353,115 @@ func TestBudgetAcquireTaskCancellationAfterQueueCompactionPreservesFIFO(t *testi
 			head, queued, queueLen, active)
 	}
 }
+
+
+// Appending to a full queue with a consumed prefix must compact before growth.
+func TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	held, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("initial AcquireTask() error = %v", err)
+	}
+	defer held()
+
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	results := make(chan acquireResult, 3)
+	startWaiter := func() {
+		go func() {
+			release, acquireErr := budget.AcquireTask(context.Background())
+			results <- acquireResult{release: release, err: acquireErr}
+		}()
+	}
+	waitForWaiters := func(want int) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("queued waiters = %d, want %d", queued, want)
+			}
+			runtime.Gosched()
+		}
+	}
+
+	startWaiter()
+	waitForWaiters(1)
+	startWaiter()
+	waitForWaiters(2)
+
+	budget.taskMu.Lock()
+	if len(budget.taskQueue) != cap(budget.taskQueue) || cap(budget.taskQueue) != 2 {
+		length, capacity := len(budget.taskQueue), cap(budget.taskQueue)
+		budget.taskMu.Unlock()
+		t.Fatalf("initial queue len/cap = %d/%d, want 2/2", length, capacity)
+	}
+	secondWaiter := budget.taskQueue[1]
+	budget.taskMu.Unlock()
+
+	held()
+	var first acquireResult
+	select {
+	case first = <-results:
+		if first.err != nil || first.release == nil {
+			t.Fatalf("first waiter AcquireTask() = (release:%t, err:%v), want release and nil error", first.release != nil, first.err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("first waiter did not receive the released slot")
+	}
+
+	budget.taskMu.Lock()
+	head := budget.taskQueueHead
+	length, capacity := len(budget.taskQueue), cap(budget.taskQueue)
+	budget.taskMu.Unlock()
+	if head != 1 || length != 2 || length != capacity {
+		t.Fatalf("queue before enqueue = head:%d len:%d cap:%d, want 1,2,2", head, length, capacity)
+	}
+
+	startWaiter()
+	waitForWaiters(2)
+
+	budget.taskMu.Lock()
+	head = budget.taskQueueHead
+	length, capacity = len(budget.taskQueue), cap(budget.taskQueue)
+	orderPreserved := length == 2 &&
+		budget.taskQueue[0] == secondWaiter &&
+		budget.taskQueue[1] != nil
+	budget.taskMu.Unlock()
+	if head != 0 || length != 2 || capacity != 2 || !orderPreserved {
+		t.Fatalf("queue after enqueue compaction = head:%d len:%d cap:%d orderPreserved:%t, want 0,2,2,true",
+			head, length, capacity, orderPreserved)
+	}
+
+	first.release()
+	for i := 0; i < 2; i++ {
+		select {
+		case got := <-results:
+			if got.err != nil || got.release == nil {
+				t.Fatalf("remaining waiter %d AcquireTask() = (release:%t, err:%v), want release and nil error",
+					i+1, got.release != nil, got.err)
+			}
+			got.release()
+		case <-time.After(5 * time.Second):
+			t.Fatalf("remaining waiter %d did not receive its slot", i+1)
+		}
+	}
+
+	budget.taskMu.Lock()
+	head = budget.taskQueueHead
+	waiters := budget.taskWaiters
+	length = len(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if head != 0 || waiters != 0 || length != 0 || active != 0 {
+		t.Fatalf("final task state = head:%d waiters:%d len:%d active:%d, want 0,0,0,0",
+			head, waiters, length, active)
+	}
+}
