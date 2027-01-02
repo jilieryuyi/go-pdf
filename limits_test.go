@@ -3384,6 +3384,7 @@ func TestBudgetAcquireTaskReentrantDonePanicTransfersGrantFIFO(t *testing.T) {
 	if err != nil {
 		t.Fatalf("acquire held slot: %v", err)
 	}
+	defer heldRelease()
 
 	doneEntered := make(chan struct{})
 	allowPanic := make(chan struct{})
