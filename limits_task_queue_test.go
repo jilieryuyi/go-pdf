@@ -256,7 +256,9 @@ func TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO
 
 	budget.taskMu.Lock()
 	head, queued, queueLength := budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
-	compactedOrder := head == 0 && queued == 65 && queueLength == 65
+	capacity := cap(budget.taskQueue)
+	active := budget.activeTasks
+	compactedOrder := head == 0 && queued == 65 && queueLength == 65 && active == 2
 	if compactedOrder {
 		for i := 0; i < 65; i++ {
 			if budget.taskQueue[i] != originalOrder[i+65] {
@@ -265,10 +267,17 @@ func TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO
 			}
 		}
 	}
+	backingTailCleared := true
+	for _, waiter := range budget.taskQueue[:capacity][queueLength:] {
+		if waiter != nil {
+			backingTailCleared = false
+			break
+		}
+	}
 	budget.taskMu.Unlock()
-	if !compactedOrder {
-		t.Fatalf("queue after multi-slot grants = head:%d waiters:%d len:%d orderPreserved:%t, want 0,65,65,true",
-			head, queued, queueLength, compactedOrder)
+	if !compactedOrder || !backingTailCleared {
+		t.Fatalf("queue after multi-slot grants = head:%d waiters:%d len:%d cap:%d active:%d orderPreserved:%t backingTailCleared:%t, want 0,65,65,%d,2,true,true",
+			head, queued, queueLength, capacity, active, compactedOrder, backingTailCleared, capacity)
 	}
 
 	cancels[canceledIndex]()
@@ -284,7 +293,9 @@ func TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO
 
 	budget.taskMu.Lock()
 	head, queued, queueLength = budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
-	orderPreserved := head == 0 && queued == 64 && queueLength == 64
+	capacity = cap(budget.taskQueue)
+	active = budget.activeTasks
+	orderPreserved := head == 0 && queued == 64 && queueLength == 64 && active == 2
 	if orderPreserved {
 		position := 0
 		for index := 65; index < waiterCount; index++ {
@@ -298,10 +309,17 @@ func TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO
 			position++
 		}
 	}
+	backingTailCleared = true
+	for _, waiter := range budget.taskQueue[:capacity][queueLength:] {
+		if waiter != nil {
+			backingTailCleared = false
+			break
+		}
+	}
 	budget.taskMu.Unlock()
-	if !orderPreserved {
-		t.Fatalf("queue after cancellation = head:%d waiters:%d len:%d orderPreserved:%t, want 0,64,64,true",
-			head, queued, queueLength, orderPreserved)
+	if !orderPreserved || !backingTailCleared {
+		t.Fatalf("queue after cancellation = head:%d waiters:%d len:%d cap:%d active:%d orderPreserved:%t backingTailCleared:%t, want 0,64,64,%d,2,true,true",
+			head, queued, queueLength, capacity, active, orderPreserved, backingTailCleared, capacity)
 	}
 
 	// Drain the remaining FIFO queue while both slots continue to be used.
