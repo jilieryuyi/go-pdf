@@ -69,3 +69,75 @@ func TestSourceReadBudgetAcquireDonePanicAfterGrantReleasesReservation(t *testin
 	}
 	budget.release(4)
 }
+
+type panicErrAfterQueuedGrantContext struct {
+	context.Context
+	checks        int
+	doneRequested chan struct{}
+	allowDone     chan struct{}
+}
+
+func (c *panicErrAfterQueuedGrantContext) Err() error {
+	c.checks++
+	if c.checks == 3 {
+		panic("source-read budget queued post-grant Context.Err panic")
+	}
+	return nil
+}
+
+func (c *panicErrAfterQueuedGrantContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	<-c.allowDone
+	return nil
+}
+
+func TestSourceReadBudgetAcquireQueuedGrantErrPanicReleasesReservation(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &panicErrAfterQueuedGrantContext{
+		Context:       context.Background(),
+		doneRequested: make(chan struct{}),
+		allowDone:     make(chan struct{}),
+	}
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		_ = budget.acquire(ctx, 8)
+	}()
+
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+	select {
+	case <-ctx.doneRequested:
+	case <-time.After(time.Second):
+		t.Fatal("queued acquire did not enter Context.Done")
+	}
+
+	// Grant the queued reservation before allowing Done to return. The ready
+	// branch's final Err checkpoint then panics and must return that grant.
+	budget.release(8)
+	close(ctx.allowDone)
+
+	select {
+	case recovered := <-result:
+		if recovered != "source-read budget queued post-grant Context.Err panic" {
+			t.Fatalf("queued post-grant Context.Err panic = %v, want injected panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("queued acquire did not return after post-grant Context.Err panic")
+	}
+
+	budget.mu.Lock()
+	used, waiters, queueNil := budget.used, len(budget.waiters), budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 || !queueNil {
+		t.Fatalf("budget after queued post-grant Context.Err panic = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, waiters, queueNil)
+	}
+
+	if err := budget.acquire(context.Background(), 4); err != nil {
+		t.Fatalf("follow-up acquire after queued post-grant panic = %v, want nil", err)
+	}
+	budget.release(4)
+}
