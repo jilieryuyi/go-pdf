@@ -1,11 +1,11 @@
-### #1227 — Preserve primary panics across nested resolver lease cleanup
+### #1227 — Investigate resolver panic-preservation regressions (fix pending)
 
-- Re-read every root `debug*.log` match at main `d552b1aea918675f41ea090b6036cf5bde0792b4`; the complete tree contains only `debug.log`.
-- The log confirms the new indirect `/Length` PAU lease test and the stream-length-focused test pass. The full `internal/syntax` normal and Race runs both fail in `TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases`; they also fail in `TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease`. In both cases a parent release callback panic masks the primary nested decode/ReaderAt panic.
-- Root cause: deferred cleanup closures passed `recover()` as an argument to the panic-preserving release helper. Capture the recovered value into a local in the deferred closure itself before calling the helper, so the original panic is retained while secondary release callbacks are attempted.
-- Updated all affected resolver cleanup call sites, including cached-result, source-window, indirect stream-length, decoded-payload, and compressed-container lease cleanup. Existing regression tests cover both reported failures; run them individually, then the complete syntax package and its Race variant.
-- The supplied log's focused stream-length tests passed; the package and Race runs did not. No new Go execution is claimed by this remote editing step. No GitHub Actions/CI information was consulted.
-- Next: verify both panic-preservation regressions, then the complete syntax package in normal and Race modes. If clean, continue the resolver's nested resource-ownership audit.
+- Re-read the complete root `debug*.log` set at main `d552b1aea918675f41ea090b6036cf5bde0792b4`; the tree contains only `debug.log`.
+- The supplied run passes `TestObjectResolverIndirectStreamLengthUsesParserAllocationLease` and `TestObjectResolver.*StreamLength`. Both `go test ./internal/syntax -count=1` and `go test -race ./internal/syntax -count=1` fail in `TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases` and `TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease`.
+- An initial hypothesis blamed passing `recover()` as a helper argument. That hypothesis was disproved with a minimal Go runtime check: `recover()` is valid when evaluated in the deferred closure as a function argument. Do not retain that speculative change.
+- Restored the resolver source to its pre-investigation implementation. No production fix is claimed. The remaining task is to trace the actual panic origin and deferred-release ordering in both failing cases, using targeted instrumentation or a focused reproduction; do not change expected panic values or weaken lease-release assertions.
+- No post-fix Go tests were run. The supplied log is pre-investigation evidence only. No GitHub Actions/CI information was consulted.
+- Next: isolate the first release callback that panics in each failing path, add a deterministic regression for the actual ordering defect, then rerun both focused tests, the syntax package, and its Race variant.
 
 ### #1226 — Include indirect stream-length parsing in the resolver PAU lease
 

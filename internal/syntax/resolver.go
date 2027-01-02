@@ -474,8 +474,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		if cachedRelease != nil {
 			defer func() {
 				if cachedRelease != nil {
-					recovered := recover()
-					releaseReadPreservingPanic(recovered, cachedRelease)
+					releaseReadPreservingPanic(recover(), cachedRelease)
 				}
 			}()
 		}
@@ -1171,10 +1170,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		// is transferred to the resolver cache. Failure and retry paths release
 		// it through the outer cleanup before another window is attempted.
 		func() {
-			defer func() {
-			recovered := recover()
-			releaseReadPreservingPanic(recovered, releaseRead)
-		}()
+			defer func() { releaseReadPreservingPanic(recover(), releaseRead) }()
 			activeLease = newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
 			object, parseErr = parseIndirectObjectWithAllocationLeaseContext(ctx, data, r.opts.Parser, false, func(ref Reference) (Number, error) {
 				return r.resolveStreamLengthWithLeaseContext(ctx, ref, activeLease)
@@ -1359,10 +1355,7 @@ func (r *ObjectResolver) resolveStreamLengthWithLeaseContext(ctx context.Context
 		var object IndirectObject
 		var parseErr error
 		func() {
-			defer func() {
-			recovered := recover()
-			releaseReadPreservingPanic(recovered, releaseRead)
-		}()
+			defer func() { releaseReadPreservingPanic(recover(), releaseRead) }()
 			object, parseErr = parseIndirectObjectWithAllocationLeaseContext(ctx, data[:n], r.opts.Parser, false, nil, lease)
 		}()
 		// Parsing can fail with a structural diagnostic at the same time that
@@ -2158,10 +2151,7 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	// The container remains live while its decoded payload and member are
 	// consumed. Cache eviction or Close may detach cache ownership meanwhile,
 	// so keep an independent parser-allocation lease for this local use.
-	defer func() {
-		recovered := recover()
-		releasePreservingPanic(recovered, releaseStream)
-	}()
+	defer func() { releasePreservingPanic(recover(), releaseStream) }()
 	stream, ok := streamObject.Value.(Stream)
 	// Resolving the container is a publication boundary even when its value
 	// has the wrong type. Prefer cancellation observed during resolution over
@@ -2189,10 +2179,7 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		}
 		return IndirectObject{}, nil, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err)
 	}
-	defer func() {
-		recovered := recover()
-		releasePreservingPanic(recovered, release)
-	}()
+	defer func() { releasePreservingPanic(recover(), release) }()
 	opts := r.objectStreamOptions()
 	header, err := r.acquireObjectStreamHeader(ctx, decodedCall, stream, decoded, opts)
 	if err != nil {
