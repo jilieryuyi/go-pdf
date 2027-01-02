@@ -3060,6 +3060,7 @@ func TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO(t *te
 	defer heldSecond()
 
 	errCalls := 0
+	var secondWaiter, thirdWaiter *taskWaiter
 	ctx := &taskCallbackPanicContext{
 		Context: context.Background(),
 		done:    func() <-chan struct{} { return nil },
@@ -3069,8 +3070,15 @@ func TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO(t *te
 				// Transfer the other held slot to waiter two, then report that
 				// waiter one was canceled so its own grant must pass to waiter three.
 				heldSecond()
-				if got := budget.ActiveTasks(); got != 2 {
-					t.Errorf("active tasks after reentrant release = %d, want 2", got)
+				budget.taskMu.Lock()
+				secondGranted := secondWaiter.granted
+				thirdGranted := thirdWaiter.granted
+				queueHead := budget.taskQueue[budget.taskQueueHead]
+				active := budget.activeTasks
+				budget.taskMu.Unlock()
+				if !secondGranted || thirdGranted || queueHead != thirdWaiter || active != 2 {
+					t.Errorf("state after reentrant release: secondGranted=%t thirdGranted=%t headIsThird=%t active=%d, want true/false/true/2",
+						secondGranted, thirdGranted, queueHead == thirdWaiter, active)
 				}
 				return context.Canceled
 			}
@@ -3120,6 +3128,10 @@ func TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO(t *te
 		thirdResult <- acquireResult{release: release, err: acquireErr}
 	}()
 	waitForQueued(3)
+	budget.taskMu.Lock()
+	secondWaiter = budget.taskQueue[budget.taskQueueHead+1]
+	thirdWaiter = budget.taskQueue[budget.taskQueueHead+2]
+	budget.taskMu.Unlock()
 
 	heldFirst()
 	select {
@@ -3130,6 +3142,15 @@ func TestBudgetAcquireTaskErrReentrantReleaseThenCancellationPreservesFIFO(t *te
 		}
 	case <-time.After(time.Second):
 		t.Fatal("first waiter did not return after reentrant release and cancellation")
+	}
+	budget.taskMu.Lock()
+	secondGranted := secondWaiter.granted
+	thirdGranted := thirdWaiter.granted
+	activeAfterCancellation := budget.activeTasks
+	budget.taskMu.Unlock()
+	if !secondGranted || !thirdGranted || activeAfterCancellation != 2 {
+		t.Fatalf("grants after first waiter cancellation: second=%t third=%t active=%d, want true/true/2",
+			secondGranted, thirdGranted, activeAfterCancellation)
 	}
 
 	for name, result := range map[string]<-chan acquireResult{
