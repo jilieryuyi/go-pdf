@@ -1,3 +1,13 @@
+### #1309 — Fail closed for every present trailer /Encrypt value
+
+- Extended the encrypted-PDF regression beyond a well-formed indirect reference. Direct dictionaries, null, and an invalid boolean value are also rejected as `ErrUnsupported` whenever the effective trailer contains the `/Encrypt` key. This locks in the deliberate fail-closed rule: unsupported encryption declarations must never be interpreted as an unencrypted document merely because their value is malformed or has the wrong object form.
+- Audited trailer `/Info` and `/ID` against current public APIs. Neither is currently consumed or exposed by the parsed-document API; they remain opaque trailer metadata until document information/identifier support is implemented. No speculative validation was added that could reject otherwise readable files without a consumer.
+- Test-only hardening; production parsing is unchanged.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFRejectsEncryptedTrailer$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFRejectsEncryptedTrailer$' -count=25 -timeout=120s`
+- The current root `debug.log` predates this test change and does not validate it.
+
 ### #1306 — Return a structured error from PageExtGState on a nil receiver
 
 - Continued the public Document API lifecycle audit and found that PageExtGState dereferenced d.mu without checking whether the receiver was nil. This differed from Page, PageCount, content-stream, and font-resource entry points, which return the standard nil-document error.
