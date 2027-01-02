@@ -6,12 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   42ba8f10..e1286e5d  main       -> origin/main
-Updating 42ba8f10..e1286e5d
+   5a0ffc76..b2d4c39e  main       -> origin/main
+Updating 5a0ffc76..b2d4c39e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 12 ++++++-
- document_pdf_test.go     | 89 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 100 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md |  9 +++++++++
+ document_pdf.go          | 46 ++++++++++++++++++++++++++++------------------
+ document_pdf_test.go     | 29 +++++++++++++++++++++++++++++
+ form_xobject.go          |  2 +-
+ 4 files changed, 67 insertions(+), 19 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,7 +22,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.726s
+ok  	github.com/jilieryuyi/go-pdf	10.621s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,12 +32,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.077s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestContentFiltersContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.080s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	8.222s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestContentFiltersContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.305s
 
 ===== exit 0 =====
