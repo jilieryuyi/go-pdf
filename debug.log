@@ -6,27 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d4b91ecb..2fc7f16d  main       -> origin/main
-Updating d4b91ecb..2fc7f16d
+   e1876459..189b9b52  main       -> origin/main
+Updating e1876459..189b9b52
 Fast-forward
  docs/DEVELOPMENT_PLAN.md                           |   8 ++
- .../syntax/resolver_decoded_producer_panic_test.go | 135 +++++++++++++++++++++
- 2 files changed, 143 insertions(+)
- create mode 100644 internal/syntax/resolver_decoded_producer_panic_test.go
+ ...resolver_decoded_producer_release_panic_test.go | 147 +++++++++++++++++++++
+ 2 files changed, 155 insertions(+)
+ create mode 100644 internal/syntax/resolver_decoded_producer_release_panic_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamProducerPanicPublishesFailureAndReleasesWaiters$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.988s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamProducerContextPanicSurvivesFinalWaiterReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.314s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamProducerPanicPublishesFailureAndReleasesWaiters$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.374s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamProducerContextPanicSurvivesFinalWaiterReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.263s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.985s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.149s
 
 ===== exit 0 =====
