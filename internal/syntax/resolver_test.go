@@ -1022,6 +1022,110 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 	}
 }
 
+func TestObjectResolverCanceledOversizedProducerAllowsActiveWaiterRetry(t *testing.T) {
+	payload := bytes.Repeat([]byte("x"), 256)
+	data := append([]byte("9 0 obj ("), payload...)
+	data = append(data, []byte(") endobj")...)
+	readerStarted := make(chan struct{})
+	allowReader := make(chan struct{})
+	var readMu sync.Mutex
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readMu.Lock()
+		readCalls++
+		call := readCalls
+		readMu.Unlock()
+		if call == 1 {
+			close(readerStarted)
+			<-allowReader
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	var reserveCalls int
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		9: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		MaxCachedBytes: 32,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			reserveCalls++
+			return func() {}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	defer cancelProducer()
+	ref := Reference{ObjectNumber: 9}
+	producerDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(producerCtx, ref)
+		producerDone <- resolveErr
+	}()
+	select {
+	case <-readerStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not enter ReaderAt")
+	}
+
+	waiterCtx := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	waiterDone := make(chan error, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(waiterCtx, ref)
+		if resolveErr == nil {
+			value, ok := object.Value.(String)
+			if !ok || len(value) != len(payload) {
+				resolveErr = fmt.Errorf("waiter payload length = %d (type %T), want %d", len(value), object.Value, len(payload))
+			}
+		}
+		waiterDone <- resolveErr
+	}()
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(2 * time.Second):
+		t.Fatal("waiter did not join the oversized producer")
+	}
+
+	cancelProducer()
+	close(allowReader)
+	select {
+	case resolveErr := <-producerDone:
+		if !errors.Is(resolveErr, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", resolveErr)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled oversized producer did not finish")
+	}
+	select {
+	case resolveErr := <-waiterDone:
+		if resolveErr != nil {
+			t.Fatalf("active waiter failed to retry oversized object: %v", resolveErr)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("active waiter did not retry oversized object")
+	}
+
+	readMu.Lock()
+	gotReadCalls := readCalls
+	readMu.Unlock()
+	if gotReadCalls != 2 {
+		t.Fatalf("ReaderAt calls = %d, want producer read plus waiter retry", gotReadCalls)
+	}
+	if reserveCalls != 0 {
+		t.Fatalf("cache reservation callback calls = %d, want 0 for oversized object", reserveCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("oversized object was cached: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight resolutions after retry = %d, want 0", inflight)
+	}
+}
+
 func TestObjectResolverDoesNotCacheEntryLargerThanBudget(t *testing.T) {
 	data := []byte("9 0 obj (a payload larger than the cache budget) endobj")
 	xref := XRefTable{Entries: map[uint32]XRefEntry{

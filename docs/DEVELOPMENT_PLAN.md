@@ -1,3 +1,11 @@
+### #1235 — Cover active-waiter retry for oversized uncached objects
+
+- The latest complete root log set contains only `debug.log`; it confirms the #1234 parent commit's focused canceled-producer/oversized-cache tests, full `internal/syntax` package, and Race run all passed.
+- Added `TestObjectResolverCanceledOversizedProducerAllowsActiveWaiterRetry`. It holds the producer in its first source read, attaches a live waiter, cancels the producer, and then releases the read. The waiter must independently retry and resolve the oversized object; the cache reservation callback must remain unused, no cache entry may be retained, and the in-flight table must drain.
+- This test covers the oversized-object retry and cache-bypass contract with a deterministic concurrent fixture. It does not by itself force cancellation specifically in the narrow post-parse/pre-publication interval; that exact boundary remains a follow-up target.
+- Test code and plan entry committed directly to main. No local Go test run was performed for this new test. Run the focused test, full syntax package, and Race on the new main tip.
+- Next: strengthen the regression to place cancellation at the publication checkpoint, then continue auditing resolver ownership handoff. No GitHub Actions/CI information was consulted.
+
 ### #1234 — Keep oversized cache bypasses retryable after producer cancellation
 
 - Re-read the complete root `debug*.log` set at main `df6b15b0643d626106d48ba7801c96311fa00916`. The recursive Git tree is complete (230 entries) and contains exactly one root match: `debug.log` (1,203 bytes). It records the #1232 focused late-cancellation regression passing, plus fresh uncached `internal/syntax` and Race package passes for commit `3358db3`.
