@@ -6,29 +6,43 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   71ecdb76..e3d7a548  main       -> origin/main
-Updating 71ecdb76..e3d7a548
+   caab4810..50819abc  main       -> origin/main
+Updating caab4810..50819abc
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  16 ++
- .../resolver_compressed_release_panic_test.go      | 105 ++++++++++++
- .../resolver_decoded_cancel_release_panic_test.go  | 180 +++++++++++++++++++++
- 3 files changed, 301 insertions(+)
- create mode 100644 internal/syntax/resolver_compressed_release_panic_test.go
- create mode 100644 internal/syntax/resolver_decoded_cancel_release_panic_test.go
+ docs/DEVELOPMENT_PLAN.md                           |  15 +++
+ .../resolver_compressed_return_dual_panic_test.go  | 116 +++++++++++++++++++++
+ ...esolver_compressed_return_release_panic_test.go | 103 ++++++++++++++++++
+ 3 files changed, 234 insertions(+)
+ create mode 100644 internal/syntax/resolver_compressed_return_dual_panic_test.go
+ create mode 100644 internal/syntax/resolver_compressed_return_release_panic_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberParserPanicSurvivesDecodedLeaseReleasePanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.923s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_compressed_return_dual_panic_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCompressedMemberParserPanicSurvivesDecodedLeaseReleasePanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.299s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberReturnReleasePanicReleasesTransferredParserLease$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.382s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestCanceledDecodedProducerReleasePanicStillAllowsSurvivingWaiterRetry|TestObjectResolverCompressedMemberParserPanicSurvivesDecodedLeaseReleasePanic|TestObjectResolverCompressedMemberAdmissionPanicReleasesObjectStreamLeases)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.308s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCompressedMemberReturnReleasePanicReleasesTransferredParserLease$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.360s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberReturnPreservesDecodedReleasePanicWhenParserLeaseReleasePanics$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.238s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCompressedMemberReturnPreservesDecodedReleasePanicWhenParserLeaseReleasePanics$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.219s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverCompressedMemberReturnReleasePanicReleasesTransferredParserLease|TestObjectResolverCompressedMemberReturnPreservesDecodedReleasePanicWhenParserLeaseReleasePanics|TestObjectResolverCompressedMemberParserPanicSurvivesDecodedLeaseReleasePanic|TestObjectResolverCompressedMemberAdmissionPanicReleasesObjectStreamLeases)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.238s
 
 ===== exit 0 =====

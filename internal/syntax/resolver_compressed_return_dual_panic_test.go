@@ -60,7 +60,7 @@ func TestObjectResolverCompressedMemberReturnPreservesDecodedReleasePanicWhenPar
 		object: IndirectObject{
 			ObjectNumber: 1, Generation: 0, Value: stream,
 		},
-		size: 1,
+		size:  1,
 		owner: containerOwner,
 	})
 	resolver.mu.Unlock()
