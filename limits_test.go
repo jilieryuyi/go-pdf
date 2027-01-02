@@ -3256,3 +3256,124 @@ func TestBudgetAcquireTaskReentrantDoneReleaseWithCancellationDoesNotLeakGrant(t
 	}
 	release()
 }
+
+func TestBudgetAcquireTaskReentrantDoneCancellationTransfersGrantFIFO(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire held slot: %v", err)
+	}
+
+	done := make(chan struct{})
+	close(done)
+	doneEntered := make(chan struct{})
+	allowDone := make(chan struct{})
+	var allowOnce sync.Once
+	defer func() {
+		allowOnce.Do(func() { close(allowDone) })
+		heldRelease()
+	}()
+
+	errCalls := 0
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done: func() <-chan struct{} {
+			close(doneEntered)
+			<-allowDone
+			// The head waiter is already queued with a FIFO follower behind
+			// it. This reentrant release grants the head immediately before
+			// returning an already-closed cancellation channel.
+			heldRelease()
+			return done
+		},
+		err: func() error {
+			errCalls++
+			if errCalls == 1 {
+				return nil
+			}
+			return context.Canceled
+		},
+	}
+
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	firstResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(ctx)
+		firstResult <- acquireResult{release: release, err: acquireErr}
+	}()
+
+	select {
+	case <-doneEntered:
+	case <-time.After(time.Second):
+		t.Fatal("head waiter did not enter Context.Done")
+	}
+
+	followerResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		followerResult <- acquireResult{release: release, err: acquireErr}
+	}()
+
+	deadline := time.After(time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		budget.taskMu.Unlock()
+		if queued == 2 {
+			break
+		}
+		select {
+		case <-deadline:
+			t.Fatalf("queued waiters = %d, want head and follower", queued)
+		case <-time.After(time.Millisecond):
+		}
+	}
+
+	allowOnce.Do(func() { close(allowDone) })
+	select {
+	case got := <-firstResult:
+		if got.release != nil || !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("head waiter result = (release:%t, err:%v), want nil release and context.Canceled",
+				got.release != nil, got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled head waiter did not return")
+	}
+
+	var followerRelease func()
+	select {
+	case got := <-followerResult:
+		if got.err != nil || got.release == nil {
+			t.Fatalf("FIFO follower result = (release:%t, err:%v), want release and nil error",
+				got.release != nil, got.err)
+		}
+		followerRelease = got.release
+	case <-time.After(time.Second):
+		t.Fatal("FIFO follower did not receive the reentrantly granted slot")
+	}
+
+	if errCalls != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
+	}
+	budget.taskMu.Lock()
+	active := budget.activeTasks
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	budget.taskMu.Unlock()
+	if active != 1 || queued != 0 || queueLen != 0 {
+		t.Fatalf("state while follower owns transferred slot: active=%d waiters=%d queueLen=%d, want 1/0/0",
+			active, queued, queueLen)
+	}
+
+	followerRelease()
+	budget.taskMu.Lock()
+	active = budget.activeTasks
+	capacity := cap(budget.taskQueue)
+	budget.taskMu.Unlock()
+	if active != 0 || capacity != 0 {
+		t.Fatalf("state after follower release: active=%d queue capacity=%d, want 0/0", active, capacity)
+	}
+}
