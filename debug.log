@@ -6,8 +6,8 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c62dfc5b..ba2a9baf  main       -> origin/main
-Updating c62dfc5b..ba2a9baf
+   7e3bc665..596d0623  main       -> origin/main
+Updating 7e3bc665..596d0623
 Fast-forward
  docs/DEVELOPMENT_PLAN.md | 9 +++++++++
  1 file changed, 9 insertions(+)
@@ -22,5 +22,15 @@ ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'Test.*(Stream|Resolver).Ownership' -count=20 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.068s [no tests to run]
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'Test.(Stream|Resolver).*Ownership' -count=10 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.135s [no tests to run]
 
 ===== exit 0 =====
