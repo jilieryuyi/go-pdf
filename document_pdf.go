@@ -251,6 +251,9 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 	if !ok {
 		return fail(wrapError(ErrMalformedPDF, "catalog", "OpenPDF", fmt.Errorf("trailer has no /Root")))
 	}
+	if _, ok := root.(syntax.Reference); !ok {
+		return fail(wrapError(ErrMalformedPDF, "catalog", "OpenPDF", fmt.Errorf("trailer /Root must be an indirect reference")))
+	}
 	catalogObject, err := resolvePDFValue(objects, root)
 	if err != nil {
 		// Resource exhaustion is an operational failure, not malformed input.

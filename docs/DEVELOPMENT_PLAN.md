@@ -49347,3 +49347,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s`
   `go test -race . -run '^TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s`
 - Next: inspect fresh ordinary and Race logs for this cancellation/reentrant-ownership transition before expanding the audit.
+
+### #1307 — Require trailer /Root to be an indirect Catalog reference
+
+- Audited the OpenPDF trailer-to-Catalog boundary. The resolver correctly rejects missing, free, stale-generation, cyclic, and out-of-range indirect references, but OpenPDF passed /Root directly to resolvePDFValue, which also accepts an inline dictionary. That allowed a non-conforming direct Catalog value to be accepted as a valid PDF trailer /Root; the PDF trailer's /Root entry must be an indirect reference.
+- Added an explicit /Root reference-type check before resolution and a regression that replaces the valid fixture's /Root 1 0 R with an inline Catalog dictionary and requires ErrMalformedPDF.
+- The change does not alter valid indirect-reference handling. No test execution is claimed until fresh user-provided logs include the focused regression.
+- Focused validation:
+  go test . -run '^TestOpenPDFRejectsDirectTrailerRoot$' -count=1 -timeout=120s
+- Next: validate the regression from a fresh log, then inspect whether optional trailer entries /Info, /Encrypt, and /ID are intentionally unsupported or silently ignored in ways that affect document correctness.
+

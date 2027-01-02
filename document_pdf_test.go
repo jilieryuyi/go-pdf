@@ -77,6 +77,22 @@ func TestDocumentPDFAPIsRejectNilReceiver(t *testing.T) {
 	}
 }
 
+func TestOpenPDFRejectsDirectTrailerRoot(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Root 1 0 R"),
+		[]byte("/Root << /Type /Catalog /Pages 2 0 R >>"),
+		1,
+	)
+	if bytes.Equal(data, minimalPDFForOpenTest()) {
+		t.Fatal("test fixture did not replace the trailer /Root reference")
+	}
+	_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("OpenPDF error = %v, want ErrMalformedPDF for direct trailer /Root", err)
+	}
+}
+
 func TestOpenPDFBuildsCatalogAndInheritedPageGeometry(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
