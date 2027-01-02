@@ -1,8 +1,18 @@
+### #1301 — Transfer a reentrant Done grant to the FIFO follower when the callback panics
+
+- The #1300 log validates reentrant `Context.Done()` release racing cancellation, but the separate panic-cleanup branch was only covered with a single waiter. Existing `TestBudgetAcquireTaskDonePanicAfterGrantTransfersSlot` proves the granted slot is returned after a Done panic, without a queued follower.
+- Added `TestBudgetAcquireTaskReentrantDonePanicTransfersGrantFIFO`: pause the head waiter's `Done()` callback, queue a FIFO follower, then have the callback reentrantly release the held slot (granting the head) and panic. The panic must propagate while cleanup transfers the grant exactly once to the follower, preserving FIFO and returning all queue/slot accounting to zero.
+- Test-only change; no production defect was established. The new test has not been run. Local execution is not claimed.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskReentrantDonePanicTransfersGrantFIFO$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskReentrantDonePanicTransfersGrantFIFO$' -count=25 -timeout=120s`
+- Next: validate #1301 in ordinary and Race modes, then continue only if a distinct untested callback/ownership transition is found.
+
 ### #1300 — Preserve FIFO ownership after reentrant Done release races cancellation
 
 - Read the complete root `debug*.log` set at log commit `cd1b867b47b02878266ba3ee091bdb4b5c5a0380`; it contains only `debug.log` (1,589 bytes). The log records `go vet ./...` and `go test ./... -timeout=300s` exiting successfully after checkout `7a5878c9`. It also records both #1298 and #1299 focused tests passing with `-count=25` in ordinary and Race modes. The root package ran freshly in the full test; other packages were cached.
 - Audited the combined `Context.Done()` reentrancy + cancellation outcome with an already-queued FIFO follower. #1299 covered the simultaneous ready/Done case with no follower; existing follower-transfer tests covered cancellation/grant races without a reentrant `Done()` release. Added `TestBudgetAcquireTaskReentrantDoneCancellationTransfersGrantFIFO` to join these distinct transitions deterministically: pause the head waiter's Done callback, queue a follower, reentrantly release the held slot to grant the head, then return a closed Done channel and report cancellation. Either select outcome must transfer the single grant to the follower exactly once without bypassing FIFO.
-- Test-only change; no production defect was established. The new test has not yet been run. Local execution is not claimed.
+- Test-only change; no production defect was established. The supplied root `debug.log` at commit `6ecd0f74` records the focused #1300 test passing 25 times in ordinary mode (0.199s) and Race mode (2.530s), plus successful `go vet ./...` and `go test ./... -timeout=300s` (root package 11.236s; other packages cached). No local execution is claimed.
 - Focused validation:
   `go test . -run '^TestBudgetAcquireTaskReentrantDoneCancellationTransfersGrantFIFO$' -count=25 -timeout=120s`
   `go test -race . -run '^TestBudgetAcquireTaskReentrantDoneCancellationTransfersGrantFIFO$' -count=25 -timeout=120s`
