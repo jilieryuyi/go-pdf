@@ -185,6 +185,112 @@ func TestOpenPDFUsesRootFromNewestIncrementalRevision(t *testing.T) {
 	}
 }
 
+func appendHybridOpenTestRevision(data []byte, previousXRefOffset uint64) ([]byte, uint64) {
+	classicXRefOffset := len(data)
+	placeholderTrailer := fmt.Sprintf(
+		"trailer\n<< /Size 5 /Root 1 0 R /Prev %d /XRefStm %010d >>\n",
+		previousXRefOffset,
+		0,
+	)
+	classicTable := "xref\n0 1\n0000000000 65535 f \n"
+	supplementOffset := classicXRefOffset + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf(
+		"trailer\n<< /Size 5 /Root 1 0 R /Prev %d /XRefStm %010d >>\n",
+		previousXRefOffset,
+		supplementOffset,
+	)
+	data = append(data, []byte(classicTable+trailer)...)
+
+	streamRecords := []byte{
+		1,
+		byte(supplementOffset >> 24),
+		byte(supplementOffset >> 16),
+		byte(supplementOffset >> 8),
+		byte(supplementOffset),
+		0,
+		0,
+	}
+	stream := fmt.Sprintf(
+		"4 0 obj\n<< /Type /XRef /Size 5 /W [1 4 2] /Index [4 1] /Length %d >>\nstream\n",
+		len(streamRecords),
+	)
+	data = append(data, []byte(stream)...)
+	data = append(data, streamRecords...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	return data, uint64(classicXRefOffset)
+}
+
+func TestOpenPDFUsesNewestRootAcrossHybridIncrementalRevision(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Root 1 0 R"),
+		[]byte("/Root 99 0 R"),
+		1,
+	)
+	startXRef := bytes.LastIndex(data, []byte("startxref\n"))
+	if startXRef < 0 {
+		t.Fatal("original PDF has no startxref")
+	}
+	var originalXRefOffset uint64
+	if _, err := fmt.Sscanf(string(data[startXRef+len("startxref\n"):]), "%d", &originalXRefOffset); err != nil {
+		t.Fatalf("parse original startxref: %v", err)
+	}
+
+	data, hybridXRefOffset := appendHybridOpenTestRevision(data, originalXRefOffset)
+	newCatalogOffset := len(data)
+	data = append(data, []byte("5 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")...)
+	newestXRefOffset := len(data)
+	data = append(data, []byte(fmt.Sprintf(
+		"xref\n5 1\n%010d 00000 n \ntrailer\n<< /Size 6 /Root 5 0 R /Prev %d >>\nstartxref\n%d\n%%%%EOF\n",
+		newCatalogOffset,
+		hybridXRefOffset,
+		newestXRefOffset,
+	))...)
+
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatalf("OpenPDF should use the newest /Root across a hybrid intermediate revision: %v", err)
+	}
+	defer doc.Close()
+	count, err := doc.PageCount()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("PageCount = %d, want 1 from newest catalog", count)
+	}
+}
+
+func TestOpenPDFRejectsEncryptionInheritedAcrossHybridIncrementalRevision(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Root 1 0 R"),
+		[]byte("/Root 1 0 R /Encrypt 4 0 R"),
+		1,
+	)
+	startXRef := bytes.LastIndex(data, []byte("startxref\n"))
+	if startXRef < 0 {
+		t.Fatal("original PDF has no startxref")
+	}
+	var originalXRefOffset uint64
+	if _, err := fmt.Sscanf(string(data[startXRef+len("startxref\n"):]), "%d", &originalXRefOffset); err != nil {
+		t.Fatalf("parse original startxref: %v", err)
+	}
+
+	data, hybridXRefOffset := appendHybridOpenTestRevision(data, originalXRefOffset)
+	newestXRefOffset := len(data)
+	data = append(data, []byte(fmt.Sprintf(
+		"xref\n0 1\n0000000000 65535 f \ntrailer\n<< /Size 5 /Prev %d >>\nstartxref\n%d\n%%%%EOF\n",
+		hybridXRefOffset,
+		newestXRefOffset,
+	))...)
+
+	_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if !IsCode(err, ErrUnsupported) {
+		t.Fatalf("OpenPDF error = %v, want ErrUnsupported for /Encrypt inherited across hybrid incremental revision", err)
+	}
+}
+
 func TestOpenPDFRejectsDirectTrailerRoot(t *testing.T) {
 	data := bytes.Replace(
 		minimalPDFForOpenTest(),
