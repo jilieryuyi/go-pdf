@@ -48523,3 +48523,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - All four fresh test commands fail at compile time because `panicAfterCacheReservationContext` was redeclared in `resolver_test.go`, although the same helper already exists in `resolver_context_panic_mutex_test.go`. The duplicate also used a different field name, producing additional undefined-field errors.
 - Removed the duplicate type and method. The leased publication test now uses the shared helper's `reserved` flag and expects its established panic diagnostic, preserving the intended timing: the context panics only after the cache reservation callback marks the result reserved.
 - No tests have been executed for this correction. Re-run the four syntax/Lease commands, all with `-count=1` and the Race variants.
+
+### #1218 — Record fresh package-wide normal and Race validation
+
+- Enumerated the complete, non-truncated Git tree at main `3a646e54e1fd481baad56b88ca1d7d915f33205f`. The only repository-root path matching `debug*.log` is `debug.log` (1,845 bytes); no numbered shards or other matching files exist.
+- The log records a clean checkout and a fast-forward from `d7a9d0a2` to `33e4e40d`. The current main then advances only by `3a646e54`, which changes `debug.log` only. The tested production and test source therefore matches the current main source.
+- `go vet ./...` exits 0.
+- `go test ./... -timeout=300s` exits 0 for all seven packages, but all seven are marked `(cached)`. Record this as cached all-package evidence only.
+- `go test ./... -count=1 -timeout=300s` exits 0 with fresh execution for all seven packages: root 9.335s, `display` 0.478s, `geometry` 0.458s, `internal/content` 0.715s, `internal/font` 0.471s, `internal/image` 0.477s, and `internal/syntax` 13.542s.
+- `go test -race ./... -count=1 -timeout=600s` exits 0 with all seven packages passing Race instrumentation: root 13.781s, `display` 1.668s, `geometry` 1.546s, `internal/content` 3.009s, `internal/font` 1.619s, `internal/image` 1.548s, and `internal/syntax` 20.721s.
+- These results close the previous fresh all-package and full-repository Race validation gap. The `debug.log` pull shows no production/test source change between the validated `33e4e40d` tree and current main; the intervening current-head commit is log-only.
+- Rechecked the Resolver lease entry points and publication ownership paths against the dedicated cancellation, panic, waiter, eviction, and Close regressions. No additional deterministic defect was established; no speculative production change was made. No GitHub Actions/CI state was consulted.
