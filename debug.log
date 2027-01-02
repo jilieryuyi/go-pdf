@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4dfe8b7f..e70c9f8d  main       -> origin/main
-Updating 4dfe8b7f..e70c9f8d
+   0d47e24c..ae8b7092  main       -> origin/main
+Updating 0d47e24c..ae8b7092
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  12 +++++-
- document_pdf_test.go     | 108 +++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 119 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++
+ document_pdf_test.go     | 72 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 82 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,7 +20,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	11.160s
+ok  	github.com/jilieryuyi/go-pdf	10.833s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,16 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFResolvesCompressedCatalogFromHybridXRefRevision$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.110s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestOpenPDFUsesNewestRootAcrossHybridIncrementalRevision|TestOpenPDFRejectsEncryptionInheritedAcrossHybridIncrementalRevision)$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.098s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestOpenPDFUsesNewestRootAcrossHybridIncrementalRevision|TestOpenPDFRejectsEncryptionInheritedAcrossHybridIncrementalRevision)$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.538s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFResolvesCompressedCatalogFromHybridXRefRevision$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.541s
 
 ===== exit 0 =====
