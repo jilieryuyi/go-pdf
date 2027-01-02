@@ -1,3 +1,13 @@
+### #1311 — Resolve the effective catalog from the newest incremental revision
+
+- Added an end-to-end `OpenPDF` regression with an intentionally stale, invalid `/Root` in the original revision and a valid replacement catalog in the newest incremental revision. Opening must resolve the newer `/Root`, retain the inherited page tree, and expose the expected page count.
+- Existing syntax-layer tests already cover trailer-key precedence. This adds the missing parsed-document integration check, ensuring the resolver never attempts to use a superseded catalog reference.
+- Test-only hardening; no production parsing change is asserted.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFUsesRootFromNewestIncrementalRevision$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFUsesRootFromNewestIncrementalRevision$' -count=25 -timeout=120s`
+- The current root `debug.log` validates #1310 and predates this regression; no execution result is claimed for #1311.
+
 ### #1310 — Reject encryption inherited through incremental revisions
 
 - Added a two-revision PDF regression where the original trailer declares `/Encrypt` and the newest incremental trailer omits it. `ParseXRefChain` must inherit the older trailer key, and `OpenPDF` must reject the effective document with `ErrUnsupported` rather than treating the newest trailer in isolation.
