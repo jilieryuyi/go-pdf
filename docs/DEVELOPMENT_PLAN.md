@@ -1,11 +1,16 @@
+### #1266 — Release a published waiter lease when Context.Done panics
+
+- Added `TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic`. The waiter registers an in-flight claim and blocks inside its caller-provided `Context.Done`; the producer then publishes and transfers an independent parser lease to that claim. After resolver `Close` and producer-lease release, `Done` panics. Deferred waiter abandonment must release the now-published lease, preserve the original `Done` panic when the parser-allocation release callback also panics, and return all admitted parser allocation units to zero.
+- This covers the `Context.Done` panic boundary separately from the already-tested post-publication `Context.Err` panic boundary. The new test is committed directly to `main` and has not yet been executed. Validate it in ordinary and Race modes.
+
 ### #1265 — Preserve sibling waiter lease ownership through final parser-release panic
 
-- The complete supplied root `debug*.log` set contains only `debug.log` (1,276 bytes). It records checkout of #1264 commit `cf3f93ed`, successful gofmt, both #1263/#1264 focused tests passing in ordinary mode (7.617s) and Race mode (2.247s). Both regressions are verified.
+- The complete supplied root `debug*.log` set contains only `debug.log` (953 bytes). It records a fast-forward pull from `83f29f60` to `8bc43884`, then the #1265 focused test passing in ordinary mode (7.641s) and Race mode (2.404s), both with exit code 0. The tested checkout contains the corrected #1265 test commit `5a667adf` and its plan update `8bc43884`; the current `main` tip also includes the subsequent log-only commit `24acfb6e`.
 - Continued the multi-waiter cleanup audit by combining a delivery-context panic in one published waiter with a panic from the parser-allocation release callback when the surviving sibling relinquishes the final lease after resolver Close. The first waiter's abandonment must not trigger the final callback while the sibling lease remains; the final callback panic must be surfaced once, while every admitted parser allocation unit is still accounted as released.
 - Added `TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic`. It also preserves the producer's cache-reservation release panic and checks that repeated release/Close do not replay consumed callbacks.
 - Static review found the initial fault injection was too broad: every parser-allocation release callback panicked, including releases caused by parser buffer growth and eviction of the seeded cache entry. That could prevent the producer from reaching the intended cache-reservation panic and would make the test assert the wrong panic source.
 - Restricted the injected parser-release panic to the final target-object lease release, after the producer's LRU eviction and the panicking waiter's abandonment. Earlier parser-allocation cleanup remains accounted but non-panicking. This makes the regression isolate the intended final-sibling ownership boundary.
-- The corrected focused regression is committed directly to `main`; it has not been executed. Validate #1265 in ordinary and Race modes.
+- #1265 is verified in ordinary and Race modes by the supplied `debug.log`. No production change was indicated by this test; it validates independent sibling ownership and one-shot panic-safe final release.
 
 ### #1264 — Isolate waiter lease cleanup when a sibling delivery Context panics
 
