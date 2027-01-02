@@ -486,7 +486,6 @@ func TestObjectResolverPublishedWaiterContextPanicAfterCloseReleasesLeaseAfterPr
 	}
 }
 
-
 func TestObjectResolverWaiterContextPanicReleasesOnlyItsPublishedLease(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n7 0 obj null endobj")
 	source := &resolverPublicationReleasePanicReader{
