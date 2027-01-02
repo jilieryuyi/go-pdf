@@ -1,7 +1,14 @@
+### #1267 — Preserve read-slot capacity when Context.Done panics during slot admission
+
+- Added `TestReadAtWindowDoesNotLeakResourcesWhenReadSlotContextDonePanics`. The test first holds the resolver's sole read slot and its aggregate byte reservation, then starts a second read whose caller-provided `Context.Done` panics while the second read is waiting to acquire a slot.
+- The regression requires the panic to propagate without disturbing the first read's ownership, without creating a budget waiter or acquiring another slot, and without leaking capacity. After releasing the original read, a follow-up read must succeed and leave both the aggregate byte budget and read-slot channel empty.
+- This isolates the earliest read admission checkpoint. Existing tests cover a `Context.Done` panic after the slot is acquired while waiting for the aggregate byte budget; this test covers the separate slot-contention boundary. The new regression is committed directly to `main` and has not yet been executed. Validate it in ordinary and Race modes.
+
 ### #1266 — Release a published waiter lease when Context.Done panics
 
-- Added `TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic`. The waiter registers an in-flight claim and blocks inside its caller-provided `Context.Done`; the producer then publishes and transfers an independent parser lease to that claim. After resolver `Close` and producer-lease release, `Done` panics. Deferred waiter abandonment must release the now-published lease, preserve the original `Done` panic when the parser-allocation release callback also panics, and return all admitted parser allocation units to zero.
-- This covers the `Context.Done` panic boundary separately from the already-tested post-publication `Context.Err` panic boundary. The new test is committed directly to `main` and has not yet been executed. Validate it in ordinary and Race modes.
+- The complete supplied root `debug*.log` set contains only `debug.log` (967 bytes). It records a fast-forward pull from `24acfb6e` to `5eb53712`, then `TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic` passing in ordinary mode (7.499s) and Race mode (2.308s), both with exit code 0.
+- Added `TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic`. The waiter registers an in-flight claim and blocks inside its caller-provided `Context.Done`; the producer then publishes and transfers an independent parser lease to that claim. After resolver `Close` and producer-lease release, `Done` panics. Deferred waiter abandonment releases the now-published lease, preserves the original `Done` panic when the parser-allocation release callback also panics, and returns all admitted parser allocation units to zero.
+- This covers the `Context.Done` panic boundary separately from the already-tested post-publication `Context.Err` panic boundary. #1266 is verified in ordinary and Race modes by the supplied log.
 
 ### #1265 — Preserve sibling waiter lease ownership through final parser-release panic
 
