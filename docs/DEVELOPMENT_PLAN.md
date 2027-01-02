@@ -48816,3 +48816,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added `TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic`: admission blocks, the owning lease is finalized, and admission then returns a release callback that panics. The test requires the acquire goroutine to observe that panic, verifies the callback executes exactly once, and checks repeated lease release does not retry it.
 - This is test-only coverage of the existing direct late-release path; no production behavior was changed. The new test has not yet been executed.
 - Next: run the exact new test in normal and Race modes, then the parser-allocation lease test group and the full `internal/syntax` Race suite. No GitHub Actions/CI state was consulted.
+
+
+### #1249 — Verify reentrant finalization from a late admission release callback
+
+- The supplied root `debug.log` confirms #1248's new late-release panic test passes in normal and Race modes, the `TestParserAllocation` group passes under Race, and the complete `internal/syntax` Race suite passes against the exact `3c8b9039` checkout.
+- Continued auditing the direct-release branch in `parserAllocationLease.acquireTemporary`. When admission completes after finalization, the reservation callback is deliberately invoked directly and outside the lease mutex because the owning `Release` has already completed.
+- Strengthened the #1248 regression callback to re-enter `lease.Release()` before raising its expected panic. This checks that the direct callback path is both panic-transparent and safe against reentrant finalization (no mutex self-deadlock); the existing assertions still require exactly one callback invocation and no retry.
+- Test-only change; production code is unchanged. This strengthened regression has not yet been executed.
+- Next: run the exact regression in normal and Race modes, then the parser-allocation group and complete `internal/syntax` Race suite. No GitHub Actions/CI state was consulted.
