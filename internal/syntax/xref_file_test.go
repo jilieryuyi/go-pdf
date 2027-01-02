@@ -2385,3 +2385,107 @@ func TestParseXRefFileContextObservesCancellationAfterTailRead(t *testing.T) {
 		t.Fatalf("canceled file parse returned partial table: %#v", got)
 	}
 }
+
+
+func TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence(t *testing.T) {
+	data := []byte("%PDF-1.7\\n")
+	appendObject := func(objectNumber uint32, body string) uint64 {
+		offset := uint64(len(data))
+		data = append(data, []byte(fmt.Sprintf("%d 0 obj\\n%s\\nendobj\\n", objectNumber, body))...)
+		return offset
+	}
+	appendXRefRecord := func(records []byte, kind byte, field1 uint32, field2 uint16) []byte {
+		return append(records,
+			kind,
+			byte(field1>>24), byte(field1>>16), byte(field1>>8), byte(field1),
+			byte(field2>>8), byte(field2),
+		)
+	}
+
+	oldObjectOffset := appendObject(1, "101")
+	oldXRefOffset := len(data)
+	var oldRecords []byte
+	oldRecords = appendXRefRecord(oldRecords, 0, 0, 65535)
+	oldRecords = appendXRefRecord(oldRecords, 1, uint32(oldObjectOffset), 0)
+	oldRecords = appendXRefRecord(oldRecords, 1, uint32(oldXRefOffset), 0)
+	oldStream := fmt.Sprintf(
+		"3 0 obj\\n<< /Type /XRef /Size 4 /Root 1 0 R /W [1 4 2] /Index [0 1 1 1 3 1] /Length %d >>\\nstream\\n",
+		len(oldRecords),
+	)
+	data = append(data, []byte(oldStream)...)
+	data = append(data, oldRecords...)
+	data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+
+	middleObjectOffset := appendObject(4, "404")
+	middleXRefOffset := len(data)
+	middleTable := "xref\\n0 1\\n0000000000 65535 f\\n4 1\\n" +
+		fmt.Sprintf("%010d 00000 n\\n", middleObjectOffset)
+	placeholderTrailer := fmt.Sprintf(
+		"trailer << /Size 8 /Root 4 0 R /Prev %d /XRefStm %010d >>\\n",
+		oldXRefOffset, 0,
+	)
+	supplementOffset := len(data) + len(middleTable) + len(placeholderTrailer)
+	middleTrailer := fmt.Sprintf(
+		"trailer << /Size 8 /Root 4 0 R /Prev %d /XRefStm %010d >>\\n",
+		oldXRefOffset, supplementOffset,
+	)
+	data = append(data, []byte(middleTable+middleTrailer)...)
+
+	var supplementRecords []byte
+	// Object 5 is compressed in object stream 10; object 7 is this XRef stream.
+	supplementRecords = appendXRefRecord(supplementRecords, 2, 10, 0)
+	supplementRecords = appendXRefRecord(supplementRecords, 1, uint32(supplementOffset), 0)
+	supplementStream := fmt.Sprintf(
+		"7 0 obj\\n<< /Type /XRef /Size 8 /W [1 4 2] /Index [5 1 7 1] /Length %d >>\\nstream\\n",
+		len(supplementRecords),
+	)
+	data = append(data, []byte(supplementStream)...)
+	data = append(data, supplementRecords...)
+	data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+
+	newestObjectOffset := appendObject(8, "808")
+	newestXRefOffset := len(data)
+	newestTable := fmt.Sprintf(
+		"xref\\n8 1\\n%010d 00000 n\\ntrailer << /Size 9 /Root 8 0 R /Prev %d >>\\n",
+		newestObjectOffset, middleXRefOffset,
+	)
+	data = append(data, []byte(newestTable)...)
+	data = append(data, []byte(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", newestXRefOffset))...)
+
+	got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefFile() mixed three-revision chain error = %v", err)
+	}
+	root, ok := got.Trailer["Root"].(Reference)
+	if !ok || root != (Reference{ObjectNumber: 8, Generation: 0}) {
+		t.Fatalf("effective /Root = %#v, want newest revision 8 0 R", got.Trailer["Root"])
+	}
+
+	wantEntries := map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: oldObjectOffset, Generation: 0},
+		4: {Kind: XRefInUse, Offset: middleObjectOffset, Generation: 0},
+		5: {Kind: XRefCompressed, ObjectStream: 10, ObjectStreamIndex: 0},
+		7: {Kind: XRefInUse, Offset: uint64(supplementOffset), Generation: 0},
+		8: {Kind: XRefInUse, Offset: newestObjectOffset, Generation: 0},
+	}
+	for objectNumber, want := range wantEntries {
+		if gotEntry, exists := got.Entries[objectNumber]; !exists || gotEntry != want {
+			t.Errorf("merged entry %d = %#v, present=%v; want %#v", objectNumber, gotEntry, exists, want)
+		}
+	}
+
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), got, ResolverOptions{})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+	for objectNumber, want := range map[uint32]Number{1: 101, 4: 404, 8: 808} {
+		resolved, resolveErr := resolver.Resolve(Reference{ObjectNumber: objectNumber, Generation: 0})
+		if resolveErr != nil {
+			t.Errorf("Resolve(%d 0 R) error = %v", objectNumber, resolveErr)
+			continue
+		}
+		if resolved.Value != want {
+			t.Errorf("Resolve(%d 0 R) = %#v, want %d", objectNumber, resolved.Value, want)
+		}
+	}
+}
