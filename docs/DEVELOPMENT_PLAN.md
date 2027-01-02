@@ -49127,3 +49127,9 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Strengthened TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO so each successful AcquireTask result carries its original waiter index.
 - Assert the first 63 grants are delivered to waiter indices 0–62, then after canceling waiter 80 and triggering compaction, assert the remaining grants arrive in exact FIFO order (63–79, 81–128). This verifies the observable grant sequence, not only the compacted slice contents and final drain count.
 - Test-only coverage; production code is unchanged. Run gofmt and the focused ordinary/Race tests. No GitHub Actions/CI state was consulted.
+
+### #1289 — Verify cancellation compaction clears stale backing-array references
+
+- Extended the cancellation-triggered compaction regression to inspect the full retained backing array, not only the visible queue slice.
+- Assert every slot from the compacted queue length through its capacity is nil, proving removed/granted waiter pointers are cleared and do not remain retained by the queue's backing array after compaction.
+- Test-only coverage; production code is unchanged. Run gofmt and the focused ordinary/Race tests. No GitHub Actions/CI state was consulted.
