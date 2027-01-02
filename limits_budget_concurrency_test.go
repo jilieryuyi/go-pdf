@@ -245,6 +245,75 @@ func TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex(t *testi
 }
 
 
+type panicOnDoneAfterTaskGrantContext struct {
+	context.Context
+	doneRequested chan struct{}
+	allowPanic    chan struct{}
+}
+
+func (c *panicOnDoneAfterTaskGrantContext) Err() error { return nil }
+
+func (c *panicOnDoneAfterTaskGrantContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	<-c.allowPanic
+	panic("task budget granted Context.Done panic")
+}
+
+func TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot(t *testing.T) {
+	for i := 0; i < 32; i++ {
+		t.Run(fmt.Sprintf("iteration_%02d", i), func(t *testing.T) {
+			budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+			held, err := budget.AcquireTask(context.Background())
+			if err != nil { t.Fatalf("initial AcquireTask() error = %v", err) }
+
+			ctx := &panicOnDoneAfterTaskGrantContext{Context: context.Background(), doneRequested: make(chan struct{}), allowPanic: make(chan struct{})}
+			result := make(chan any, 1)
+			go func() {
+				defer func() { result <- recover() }()
+				_, _ = budget.AcquireTask(ctx)
+			}()
+
+			deadline := time.Now().Add(2 * time.Second)
+			for {
+				budget.taskMu.Lock()
+				queued := budget.taskWaiters
+				budget.taskMu.Unlock()
+				if queued == 1 { break }
+				if time.Now().After(deadline) { close(ctx.allowPanic); held(); t.Fatal("waiter did not enter the task queue") }
+				runtime.Gosched()
+			}
+			select {
+			case <-ctx.doneRequested:
+			case <-time.After(2 * time.Second):
+				close(ctx.allowPanic)
+				held()
+				t.Fatal("AcquireTask did not call Context.Done")
+			}
+
+			// Grant the queued waiter while its caller-provided Done callback is blocked.
+			held()
+			close(ctx.allowPanic)
+			select {
+			case recovered := <-result:
+				if recovered != "task budget granted Context.Done panic" { t.Fatalf("AcquireTask panic = %v, want injected Context.Done panic", recovered) }
+			case <-time.After(2 * time.Second):
+				t.Fatal("AcquireTask did not return after Context.Done panic")
+			}
+
+			if got := budget.ActiveTasks(); got != 0 { t.Fatalf("active task slots after granted Done panic = %d, want 0", got) }
+			budget.taskMu.Lock()
+			waiters := budget.taskWaiters
+			queueLen := len(budget.taskQueue) - budget.taskQueueHead
+			budget.taskMu.Unlock()
+			if waiters != 0 || queueLen != 0 { t.Fatalf("task queue after granted Done panic = waiters:%d queue:%d, want 0,0", waiters, queueLen) }
+
+			release, err := budget.AcquireTask(context.Background())
+			if err != nil { t.Fatalf("follow-up AcquireTask() error = %v", err) }
+			release()
+		})
+	}
+}
+
 type panicAfterTaskGrantContext struct {
 	context.Context
 	checks        int
