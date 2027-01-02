@@ -2388,10 +2388,10 @@ func TestParseXRefFileContextObservesCancellationAfterTailRead(t *testing.T) {
 
 
 func TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence(t *testing.T) {
-	data := []byte("%PDF-1.7\\n")
+	data := []byte("%PDF-1.7\n")
 	appendObject := func(objectNumber uint32, body string) uint64 {
 		offset := uint64(len(data))
-		data = append(data, []byte(fmt.Sprintf("%d 0 obj\\n%s\\nendobj\\n", objectNumber, body))...)
+		data = append(data, []byte(fmt.Sprintf("%d 0 obj\n%s\nendobj\n", objectNumber, body))...)
 		return offset
 	}
 	appendXRefRecord := func(records []byte, kind byte, field1 uint32, field2 uint16) []byte {
@@ -2409,24 +2409,24 @@ func TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence(t *testing.T) {
 	oldRecords = appendXRefRecord(oldRecords, 1, uint32(oldObjectOffset), 0)
 	oldRecords = appendXRefRecord(oldRecords, 1, uint32(oldXRefOffset), 0)
 	oldStream := fmt.Sprintf(
-		"3 0 obj\\n<< /Type /XRef /Size 4 /Root 1 0 R /W [1 4 2] /Index [0 1 1 1 3 1] /Length %d >>\\nstream\\n",
+		"3 0 obj\n<< /Type /XRef /Size 4 /Root 1 0 R /W [1 4 2] /Index [0 1 1 1 3 1] /Length %d >>\nstream\n",
 		len(oldRecords),
 	)
 	data = append(data, []byte(oldStream)...)
 	data = append(data, oldRecords...)
-	data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
 
 	middleObjectOffset := appendObject(4, "404")
 	middleXRefOffset := len(data)
-	middleTable := "xref\\n0 1\\n0000000000 65535 f\\n4 1\\n" +
-		fmt.Sprintf("%010d 00000 n\\n", middleObjectOffset)
+	middleTable := "xref\n0 1\n0000000000 65535 f\n4 1\n" +
+		fmt.Sprintf("%010d 00000 n\n", middleObjectOffset)
 	placeholderTrailer := fmt.Sprintf(
-		"trailer << /Size 8 /Root 4 0 R /Prev %d /XRefStm %010d >>\\n",
+		"trailer << /Size 8 /Root 4 0 R /Prev %d /XRefStm %010d >>\n",
 		oldXRefOffset, 0,
 	)
 	supplementOffset := len(data) + len(middleTable) + len(placeholderTrailer)
 	middleTrailer := fmt.Sprintf(
-		"trailer << /Size 8 /Root 4 0 R /Prev %d /XRefStm %010d >>\\n",
+		"trailer << /Size 8 /Root 4 0 R /Prev %d /XRefStm %010d >>\n",
 		oldXRefOffset, supplementOffset,
 	)
 	data = append(data, []byte(middleTable+middleTrailer)...)
@@ -2436,21 +2436,21 @@ func TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence(t *testing.T) {
 	supplementRecords = appendXRefRecord(supplementRecords, 2, 10, 0)
 	supplementRecords = appendXRefRecord(supplementRecords, 1, uint32(supplementOffset), 0)
 	supplementStream := fmt.Sprintf(
-		"7 0 obj\\n<< /Type /XRef /Size 8 /W [1 4 2] /Index [5 1 7 1] /Length %d >>\\nstream\\n",
+		"7 0 obj\n<< /Type /XRef /Size 8 /W [1 4 2] /Index [5 1 7 1] /Length %d >>\nstream\n",
 		len(supplementRecords),
 	)
 	data = append(data, []byte(supplementStream)...)
 	data = append(data, supplementRecords...)
-	data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
 
 	newestObjectOffset := appendObject(8, "808")
 	newestXRefOffset := len(data)
 	newestTable := fmt.Sprintf(
-		"xref\\n8 1\\n%010d 00000 n\\ntrailer << /Size 9 /Root 8 0 R /Prev %d >>\\n",
+		"xref\n8 1\n%010d 00000 n\ntrailer << /Size 9 /Root 8 0 R /Prev %d >>\n",
 		newestObjectOffset, middleXRefOffset,
 	)
 	data = append(data, []byte(newestTable)...)
-	data = append(data, []byte(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", newestXRefOffset))...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", newestXRefOffset))...)
 
 	got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
 	if err != nil {
