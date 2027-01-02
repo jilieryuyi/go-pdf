@@ -49113,5 +49113,5 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 
 - Continued auditing the three task-queue compaction entry points. #1283 covers grant-triggered compaction, #1284 covers cancellation after compaction, and #1285 covers enqueue-triggered compaction. The remaining removeTaskWaiterLocked threshold path had no direct regression.
 - Added TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO. It builds a 129-entry queue, advances the head to 64 without crossing the grant compaction threshold, then cancels one queued waiter. Removing that entry reduces the slice length to 128 and crosses the cancellation compaction threshold. The test checks the head resets, the backing capacity is retained, all remaining waiter identities preserve FIFO order, and the queue drains without a slot leak.
-- Test-only coverage; no production defect or behavior change is asserted. The regression has not yet been executed.
+- Test-only coverage; no production defect or behavior change is asserted. The regression has not yet been executed. The grant schedule stops at head 64 so cancellation, rather than grant, is the operation that crosses the compaction threshold.
 - Next: run the focused test in normal and Race modes, then continue auditing task queue cleanup invariants. No GitHub Actions/CI state was consulted.
