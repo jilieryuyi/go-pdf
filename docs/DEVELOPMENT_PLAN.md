@@ -1,3 +1,12 @@
+### #1227 — Preserve primary panics across nested resolver lease cleanup
+
+- Re-read every root `debug*.log` match at main `d552b1aea918675f41ea090b6036cf5bde0792b4`; the complete tree contains only `debug.log`.
+- The log confirms the new indirect `/Length` PAU lease test and the stream-length-focused test pass. The full `internal/syntax` normal and Race runs both fail in `TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases`; they also fail in `TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease`. In both cases a parent release callback panic masks the primary nested decode/ReaderAt panic.
+- Root cause: deferred cleanup closures passed `recover()` as an argument to the panic-preserving release helper. Capture the recovered value into a local in the deferred closure itself before calling the helper, so the original panic is retained while secondary release callbacks are attempted.
+- Updated all affected resolver cleanup call sites, including cached-result, source-window, indirect stream-length, decoded-payload, and compressed-container lease cleanup. Existing regression tests cover both reported failures; run them individually, then the complete syntax package and its Race variant.
+- The supplied log's focused stream-length tests passed; the package and Race runs did not. No new Go execution is claimed by this remote editing step. No GitHub Actions/CI information was consulted.
+- Next: verify both panic-preservation regressions, then the complete syntax package in normal and Race modes. If clean, continue the resolver's nested resource-ownership audit.
+
 ### #1226 — Include indirect stream-length parsing in the resolver PAU lease
 
 - Current remote main at the start of this change: `3a2206fbb175252afed242cf2433d09d5ba146db`.
