@@ -4,8 +4,8 @@ import (
 	"context"
 	"runtime"
 	"sync"
-	"time"
 	"testing"
+	"time"
 )
 
 func TestBudgetReserveLeaseConcurrentReservationsRespectLimit(t *testing.T) {
