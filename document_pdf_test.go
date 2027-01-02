@@ -196,7 +196,8 @@ func appendHybridOpenTestRevision(data []byte, previousXRefOffset uint64, rootRe
 	classicTable := "xref\n0 1\n0000000000 65535 f \n"
 	supplementOffset := classicXRefOffset + len(classicTable) + len(placeholderTrailer)
 	trailer := fmt.Sprintf(
-		"trailer\n<< /Size 5 /Root 1 0 R /Prev %d /XRefStm %010d >>\n",
+		"trailer\n<< /Size 5 /Root %s /Prev %d /XRefStm %010d >>\n",
+		rootReference,
 		previousXRefOffset,
 		supplementOffset,
 	)
