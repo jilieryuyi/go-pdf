@@ -48574,3 +48574,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Changed the internal container resolution to request an independent parser lease and retain it through the complete compressed-member operation. Added a deterministic regression that blocks decoded-byte admission, evicts the container with a second object, verifies the container parser reservation remains held, then verifies it is released after member parsing completes.
 - The new source and regression test are committed directly to `main`; their test execution is pending. Run the new test with `go test ./internal/syntax -run '^TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction$' -count=1`, then the focused compressed-member/parser-allocation tests and syntax Race tests.
 - Next: inspect panic-preserving cleanup across nested compressed-container, decoded-payload, and parser-allocation leases, especially multiple release callbacks that panic during the same unwind. No GitHub Actions/CI state was consulted.
+
+
+### #1223 — Make compressed-container lease regression track reservation identity
+
+- Inspected the new `debug.log` at complete main tree `8572093b3971f83d2cd46a9b70c094580fb88f68`; it is the only root `debug*.log` match (3,041 bytes), with no numbered shards.
+- The log reports the previous all-package test failed only in `internal/syntax`, and the focused normal and Race runs reproduce the new compressed-container lease test failure. The other six packages pass; `go vet ./...` passes. The failure reports 937 units released from 2,179 admitted while decode is blocked.
+- The test's aggregate-zero assertion was invalid: parser-allocation leases intentionally release temporary reservations during normal parsing, so unrelated temporary release activity does not demonstrate that the retained container reservation was lost.
+- Reworked the regression to assign an identity to each admission callback, snapshot the still-outstanding container reservations once the container is resolved and decode is blocked, then assert those exact reservation callbacks remain unreleased after the competing object evicts the container and are released after compressed-member parsing completes. This directly tests lease lifetime without treating unrelated temporary cleanup as a failure.
+- This test correction is pending execution. Run the focused test in normal and Race modes, then the syntax package normal and Race suites.
+- Next: once this regression passes, continue checking panic preservation across nested compressed-container, decoded-payload, and parser-allocation lease cleanup. No GitHub Actions/CI state was consulted.

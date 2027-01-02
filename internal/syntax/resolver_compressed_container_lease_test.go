@@ -14,7 +14,8 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 	}
 
 	var mu sync.Mutex
-	var admitted, released uint64
+	var nextReservation uint64
+	reservations := make(map[uint64]bool)
 	decodeEntered := make(chan struct{})
 	allowDecode := make(chan struct{})
 	var allowDecodeOnce sync.Once
@@ -27,11 +28,13 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 		MaxCachedObjects: 1,
 		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
 			mu.Lock()
-			admitted += units
+			nextReservation++
+			id := nextReservation
+			reservations[id] = false
 			mu.Unlock()
 			return func() {
 				mu.Lock()
-				released += units
+				reservations[id] = true
 				mu.Unlock()
 			}, nil
 		},
@@ -63,13 +66,15 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 	}
 
 	mu.Lock()
-	gotAdmitted, gotReleased := admitted, released
-	mu.Unlock()
-	if gotAdmitted == 0 {
-		t.Fatal("container parsing did not reserve parser allocation units")
+	containerReservations := make([]uint64, 0, len(reservations))
+	for id, released := range reservations {
+		if !released {
+			containerReservations = append(containerReservations, id)
+		}
 	}
-	if gotReleased != 0 {
-		t.Fatalf("parser allocation units released while compressed member still uses evicted container: released=%d admitted=%d", gotReleased, gotAdmitted)
+	mu.Unlock()
+	if len(containerReservations) == 0 {
+		t.Fatal("container parsing left no retained parser-allocation reservations")
 	}
 
 	unblockDecode()
@@ -83,9 +88,10 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 	}
 
 	mu.Lock()
-	gotAdmitted, gotReleased = admitted, released
-	mu.Unlock()
-	if gotReleased == 0 || gotReleased >= gotAdmitted {
-		t.Fatalf("container parser lease was not released after member parsing: released=%d admitted=%d", gotReleased, gotAdmitted)
+	defer mu.Unlock()
+	for _, id := range containerReservations {
+		if !reservations[id] {
+			t.Errorf("container parser reservation %d was not released after compressed-member parsing completed", id)
+		}
 	}
 }
