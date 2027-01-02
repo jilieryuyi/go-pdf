@@ -6,49 +6,63 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c22b3ed0..afd43bb5  main       -> origin/main
-Updating c22b3ed0..afd43bb5
+   8b1052fc..935a422f  main       -> origin/main
+Updating 8b1052fc..935a422f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  9 +++++
- internal/syntax/parser_allocation.go               | 12 ++++++
- .../syntax/parser_allocation_context_panic_test.go | 47 ++++++++++++++++++++++
- 3 files changed, 68 insertions(+)
- create mode 100644 internal/syntax/parser_allocation_context_panic_test.go
+ docs/DEVELOPMENT_PLAN.md                           | 10 +++
+ internal/syntax/resolver.go                        |  6 +-
+ .../resolver_compressed_container_lease_test.go    | 91 ++++++++++++++++++++++
+ 3 files changed, 106 insertions(+), 1 deletion(-)
+ create mode 100644 internal/syntax/resolver_compressed_container_lease_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	20.221s
-ok  	github.com/jilieryuyi/go-pdf/display	0.197s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.154s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.545s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	15.637s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.167s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	27.931s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	12.157s
+ok  	github.com/jilieryuyi/go-pdf/display	0.265s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.202s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.451s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.259s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.239s
+--- FAIL: TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction (0.00s)
+    resolver_compressed_container_lease_test.go:72: parser allocation units released while compressed member still uses evicted container: released=937 admitted=2179
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	22.415s
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./... -count=1 -timeout=600s =====
-ok  	github.com/jilieryuyi/go-pdf	13.089s
-ok  	github.com/jilieryuyi/go-pdf/display	1.270s
-ok  	github.com/jilieryuyi/go-pdf/geometry	1.179s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.305s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	1.227s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	1.181s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.347s
-
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationLeaseReleasesAdmissionWhenContextErrPanics$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.171s
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.244s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction$' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction (0.00s)
+    resolver_compressed_container_lease_test.go:72: parser allocation units released while compressed member still uses evicted container: released=937 admitted=2179
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.159s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolverCompressedMember|TestParserAllocation' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction (0.00s)
+    resolver_compressed_container_lease_test.go:72: parser allocation units released while compressed member still uses evicted container: released=937 admitted=2179
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.197s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestObjectResolverCompressedMember|TestParserAllocation' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction (0.00s)
+    resolver_compressed_container_lease_test.go:72: parser allocation units released while compressed member still uses evicted container: released=937 admitted=2179
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.392s
+FAIL
+
+===== exit 1 =====
