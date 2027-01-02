@@ -1,3 +1,10 @@
+### #1263 — Release a published waiter lease when its final delivery context panics after Close
+
+- The supplied root `debug.log` (1,129 bytes; the only root `debug*.log` match) records checkout of #1262 commit `c7b74b7a`, successful gofmt, focused ordinary testing (8.452s), and focused Race testing (2.640s). #1262 is verified in both modes.
+- Extended the ownership audit beyond cancellation: a caller-supplied `Context.Err` may panic at the final waiter-delivery checkpoint. If the producer has already unwound from a cache-release panic and the resolver has subsequently closed, the waiter claim is the remaining parser-owner reference. Its deferred abandonment must release that final reference without stranding allocations or replaying cache callbacks.
+- Added `TestObjectResolverPublishedWaiterContextPanicAfterCloseReleasesLeaseAfterProducerCacheReleasePanic`. It pauses the waiter at its final delivery check, observes the producer's eviction cleanup panic, closes the resolver while the waiter still owns its lease, then makes `Context.Err` panic and verifies the lease is relinquished exactly once.
+- The new regression is committed for local ordinary and Race execution; it has not been executed in this session.
+
 ### #1262 — Release a published leased waiter when cancellation wins delivery after producer cleanup panic
 
 - The supplied root `debug.log` (1,104 bytes; the only root `debug*.log` match) records a checkout at corrected #1261 commit `4c470ca3`, successful gofmt, focused ordinary testing (7.763s), and focused Race testing (2.257s). #1261 is now verified in both modes.
