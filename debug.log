@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   24acfb6e..5eb53712  main       -> origin/main
-Updating 24acfb6e..5eb53712
+   53508a10..1c2ee1d4  main       -> origin/main
+Updating 53508a10..1c2ee1d4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   9 +-
- .../resolver_publication_release_panic_test.go     | 126 +++++++++++++++++++++
- 2 files changed, 133 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           | 11 +++-
+ .../syntax/read_at_window_budget_panic_test.go     | 64 ++++++++++++++++++++++
+ 2 files changed, 73 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.499s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadAtWindowDoesNotLeakResourcesWhenReadSlotContextDonePanics$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.878s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverWaiterDonePanicReleasesPublishedLeaseAndPreservesPanic$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.308s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadAtWindowDoesNotLeakResourcesWhenReadSlotContextDonePanics$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.452s
 
 ===== exit 0 =====
