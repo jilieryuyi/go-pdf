@@ -114,7 +114,6 @@ func TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics(t *testing.
 	}
 }
 
-
 type panicTaskDoneContext struct {
 	context.Context
 }
@@ -181,7 +180,6 @@ func TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower(t *te
 	}
 }
 
-
 type panicOnSecondTaskErrContext struct {
 	context.Context
 	checks int
@@ -245,7 +243,6 @@ func TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex(t *testi
 	}
 }
 
-
 type panicOnDoneAfterTaskGrantContext struct {
 	context.Context
 	doneRequested chan struct{}
@@ -265,7 +262,9 @@ func TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot(t *testing.T) {
 		t.Run(fmt.Sprintf("iteration_%02d", i), func(t *testing.T) {
 			budget := NewBudget(Limits{MaxConcurrentTasks: 1})
 			held, err := budget.AcquireTask(context.Background())
-			if err != nil { t.Fatalf("initial AcquireTask() error = %v", err) }
+			if err != nil {
+				t.Fatalf("initial AcquireTask() error = %v", err)
+			}
 
 			ctx := &panicOnDoneAfterTaskGrantContext{Context: context.Background(), doneRequested: make(chan struct{}), allowPanic: make(chan struct{})}
 			result := make(chan any, 1)
@@ -279,8 +278,14 @@ func TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot(t *testing.T) {
 				budget.taskMu.Lock()
 				queued := budget.taskWaiters
 				budget.taskMu.Unlock()
-				if queued == 1 { break }
-				if time.Now().After(deadline) { close(ctx.allowPanic); held(); t.Fatal("waiter did not enter the task queue") }
+				if queued == 1 {
+					break
+				}
+				if time.Now().After(deadline) {
+					close(ctx.allowPanic)
+					held()
+					t.Fatal("waiter did not enter the task queue")
+				}
 				runtime.Gosched()
 			}
 			select {
@@ -296,20 +301,28 @@ func TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot(t *testing.T) {
 			close(ctx.allowPanic)
 			select {
 			case recovered := <-result:
-				if recovered != "task budget granted Context.Done panic" { t.Fatalf("AcquireTask panic = %v, want injected Context.Done panic", recovered) }
+				if recovered != "task budget granted Context.Done panic" {
+					t.Fatalf("AcquireTask panic = %v, want injected Context.Done panic", recovered)
+				}
 			case <-time.After(2 * time.Second):
 				t.Fatal("AcquireTask did not return after Context.Done panic")
 			}
 
-			if got := budget.ActiveTasks(); got != 0 { t.Fatalf("active task slots after granted Done panic = %d, want 0", got) }
+			if got := budget.ActiveTasks(); got != 0 {
+				t.Fatalf("active task slots after granted Done panic = %d, want 0", got)
+			}
 			budget.taskMu.Lock()
 			waiters := budget.taskWaiters
 			queueLen := len(budget.taskQueue) - budget.taskQueueHead
 			budget.taskMu.Unlock()
-			if waiters != 0 || queueLen != 0 { t.Fatalf("task queue after granted Done panic = waiters:%d queue:%d, want 0,0", waiters, queueLen) }
+			if waiters != 0 || queueLen != 0 {
+				t.Fatalf("task queue after granted Done panic = waiters:%d queue:%d, want 0,0", waiters, queueLen)
+			}
 
 			release, err := budget.AcquireTask(context.Background())
-			if err != nil { t.Fatalf("follow-up AcquireTask() error = %v", err) }
+			if err != nil {
+				t.Fatalf("follow-up AcquireTask() error = %v", err)
+			}
 			release()
 		})
 	}
@@ -418,7 +431,7 @@ func TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot(t *testing.T) 
 
 type panicOnCanceledTaskErrContext struct {
 	context.Context
-	done chan struct{}
+	done   chan struct{}
 	checks int
 }
 
@@ -512,7 +525,6 @@ func TestBudgetAcquireTaskCancellationErrPanicRemovesWaiterAndUnblocksFollower(t
 	}
 }
 
-
 // A Done panic after grant must pass the slot to the next FIFO waiter.
 func TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower(t *testing.T) {
 	for i := 0; i < 32; i++ {
@@ -524,9 +536,9 @@ func TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower(t *testing.T) {
 			}
 
 			ctx := &panicOnDoneAfterTaskGrantContext{
-				Context: context.Background(),
+				Context:       context.Background(),
 				doneRequested: make(chan struct{}),
-				allowPanic: make(chan struct{}),
+				allowPanic:    make(chan struct{}),
 			}
 			firstResult := make(chan any, 1)
 			go func() {
@@ -561,7 +573,7 @@ func TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower(t *testing.T) {
 
 			type acquireResult struct {
 				release func()
-				err error
+				err     error
 			}
 			followerResult := make(chan acquireResult, 1)
 			go func() {
@@ -612,12 +624,11 @@ func TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower(t *testing.T) {
 	}
 }
 
-
 type cancelAfterTaskGrantContext struct {
 	context.Context
 	doneRequested chan struct{}
-	allowDone chan struct{}
-	done chan struct{}
+	allowDone     chan struct{}
+	done          chan struct{}
 }
 
 func (c *cancelAfterTaskGrantContext) Err() error {
@@ -646,10 +657,10 @@ func TestBudgetAcquireTaskCanceledGrantTransfersSlotToFollower(t *testing.T) {
 			}
 
 			ctx := &cancelAfterTaskGrantContext{
-				Context: context.Background(),
+				Context:       context.Background(),
 				doneRequested: make(chan struct{}),
-				allowDone: make(chan struct{}),
-				done: make(chan struct{}),
+				allowDone:     make(chan struct{}),
+				done:          make(chan struct{}),
 			}
 			firstResult := make(chan error, 1)
 			go func() {
@@ -684,7 +695,7 @@ func TestBudgetAcquireTaskCanceledGrantTransfersSlotToFollower(t *testing.T) {
 
 			type acquireResult struct {
 				release func()
-				err error
+				err     error
 			}
 			followerResult := make(chan acquireResult, 1)
 			go func() {
@@ -950,9 +961,6 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesQueuedFollower(t *testing
 		})
 	}
 }
-
-
-
 
 type gatedPanicOnCanceledTaskErrContext struct {
 	*panicOnCanceledTaskErrContext

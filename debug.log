@@ -6,26 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   96c78d00..6a0dbcdd  main       -> origin/main
-Updating 96c78d00..6a0dbcdd
+   d683d390..938090ea  main       -> origin/main
+Updating d683d390..938090ea
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |   9 +++-
- limits_budget_concurrency_test.go | 103 ++++++++++++++++++++++++++++++++++++++
- 2 files changed, 111 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |  16 ++-
+ limits_budget_concurrency_test.go | 273 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 288 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.875s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w limits_budget_concurrency_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance$' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf
+# [github.com/jilieryuyi/go-pdf]
+.\limits_budget_concurrency_test.go:1058:44: (*testing.common).Fatalf format %v arg first.release is a func value, not called
+.\limits_budget_concurrency_test.go:1097:45: (*testing.common).Fatalf format %v arg got.release is a func value, not called
+.\limits_budget_concurrency_test.go:1107:40: (*testing.common).Fatalf format %v arg got.release is a func value, not called
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskGrantedCancellationErrPanicTransfersSlotToFollower$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.705s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance$' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf
+# [github.com/jilieryuyi/go-pdf]
+.\limits_budget_concurrency_test.go:1058:44: (*testing.common).Fatalf format %v arg first.release is a func value, not called
+.\limits_budget_concurrency_test.go:1097:45: (*testing.common).Fatalf format %v arg got.release is a func value, not called
+.\limits_budget_concurrency_test.go:1107:40: (*testing.common).Fatalf format %v arg got.release is a func value, not called
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskGrantedCancellationErrPanicTransfersSlotToFollower$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.373s
-
-===== exit 0 =====
+===== exit 1 =====
