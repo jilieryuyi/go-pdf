@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	"runtime"
 	"sync"
 	"testing"
 )
@@ -108,4 +109,54 @@ func TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics(t *testing.
 	if got := budget.ActiveTasks(); got != 0 {
 		t.Fatalf("active task slots after follow-up release = %d, want 0", got)
 	}
+}
+
+
+type panicTaskDoneContext struct { context.Context }
+
+func (panicTaskDoneContext) Done() <-chan struct{} {
+	panic("task budget queued Context.Done panic")
+}
+
+func TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	held, err := budget.AcquireTask(context.Background())
+	if err != nil { t.Fatalf("initial AcquireTask() error = %v", err) }
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "task budget queued Context.Done panic" {
+				t.Fatalf("queued AcquireTask panic = %v, want injected Done panic", recovered)
+			}
+		}()
+		_, _ = budget.AcquireTask(panicTaskDoneContext{Context: context.Background()})
+	}()
+
+	budget.taskMu.Lock()
+	if budget.taskWaiters != 0 || len(budget.taskQueue) != 0 || budget.taskQueueHead != 0 {
+		budget.taskMu.Unlock()
+		t.Fatalf("task queue after Done panic = waiters:%d head:%d queue:%d, want empty", budget.taskWaiters, budget.taskQueueHead, len(budget.taskQueue))
+	}
+	budget.taskMu.Unlock()
+
+	followerResult := make(chan error, 1)
+	followerRelease := make(chan func(), 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		followerResult <- acquireErr
+		if acquireErr == nil { followerRelease <- release }
+	}()
+
+	// Wait until the follower is enqueued before returning the held slot.
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		budget.taskMu.Unlock()
+		if queued == 1 { break }
+		runtime.Gosched()
+	}
+	held()
+	if err := <-followerResult; err != nil { t.Fatalf("follower AcquireTask() error = %v", err) }
+	(<-followerRelease)()
+	if got := budget.ActiveTasks(); got != 0 { t.Fatalf("active task slots after follower release = %d, want 0", got) }
 }
