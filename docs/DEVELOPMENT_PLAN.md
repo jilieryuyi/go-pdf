@@ -3,7 +3,7 @@
 - Add a deterministic regression for cancellation cleanup after the task queue head has advanced and a live FIFO waiter remains ahead of the canceled waiter.
 - Queue a later follower behind the canceled waiter, inject a panic from the cancellation branch's final `Context.Err()`, and verify that removal preserves the two surviving waiter identities and their FIFO order.
 - Verify that both surviving waiters receive and release the slot in order, with zero active slots and an empty queue at completion.
-- Test-only regression; ordinary and Race execution are pending.
+- The supplied root `debug.log` at log commit `2bfbb9a023f462e486a903929f1529d8e56658b3` records both focused ordinary and Race commands failing during test compilation: three `Fatalf` calls passed release-function values to `%v`. The assertions now report whether each release function is non-nil rather than formatting the function value. The focused ordinary and Race tests must be rerun; no pass is claimed.
 
 ### #1281 — Preserve an already-queued follower when cancellation Context.Err panics
 
