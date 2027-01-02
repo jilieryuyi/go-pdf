@@ -1,3 +1,10 @@
+### #1280 — Transfer a granted task slot after cancellation Context.Err panics
+
+- Combine #1276's final cancellation-checkpoint panic with #1279's queued FIFO follower.
+- Added TestBudgetAcquireTaskGrantedCancellationErrPanicTransfersSlotToFollower. It blocks the first waiter's Done callback, queues a follower, grants the first waiter, and makes cancellation ready before Done returns. The final Err callback then panics; either select outcome must settle the first waiter's grant and transfer it to the follower.
+- The test repeats the interleaving 64 times and checks panic preservation, follower ownership, zero final active-task accounting, and empty queue state.
+- Test-only regression; execution is pending. Run the exact test in ordinary and Race modes.
+
 ### #1279 — Transfer a concurrently granted task slot after waiter cancellation
 
 - Extend #1276's grant/cancellation race to include a second FIFO waiter already queued behind the first.
