@@ -6,26 +6,34 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0d1dfbfe..cce295db  main       -> origin/main
-Updating 0d1dfbfe..cce295db
+   7b324944..03a985e4  main       -> origin/main
+Updating 7b324944..03a985e4
 Fast-forward
  docs/DEVELOPMENT_PLAN.md                           |   8 +-
- .../syntax/resolver_cache_cleanup_panic_test.go    | 129 +++++++++++++++++++++
- 2 files changed, 136 insertions(+), 1 deletion(-)
- create mode 100644 internal/syntax/resolver_cache_cleanup_panic_test.go
+ .../resolver_publication_release_panic_test.go     | 160 +++++++++++++++++++++
+ 2 files changed, 167 insertions(+), 1 deletion(-)
+ create mode 100644 internal/syntax/resolver_publication_release_panic_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_cache_cleanup_panic_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_publication_release_panic_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCloseAttemptsAllCacheReleasesAfterOwnerPanic|TestObjectResolverEvictionAttemptsCacheReleaseAfterOwnerPanic)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.469s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic$' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic (0.00s)
+    resolver_publication_release_panic_test.go:118: producer panic = <nil>, want cache reservation release panic
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.703s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverCloseAttemptsAllCacheReleasesAfterOwnerPanic|TestObjectResolverEvictionAttemptsCacheReleaseAfterOwnerPanic)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.259s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic$' -count=1 -timeout=120s =====
+--- FAIL: TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic (0.00s)
+    resolver_publication_release_panic_test.go:118: producer panic = <nil>, want cache reservation release panic
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.579s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
