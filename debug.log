@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   cb23d7b5..d24504f8  main       -> origin/main
-Updating cb23d7b5..d24504f8
+   2dbda51c..ed701d67  main       -> origin/main
+Updating 2dbda51c..ed701d67
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 11 +++
- .../syntax/resolver_decoded_waiter_panic_test.go   | 81 ++++++++++++++++++++++
- 2 files changed, 92 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                           |  12 ++
+ .../resolver_decoded_lease_handoff_stress_test.go  | 150 +++++++++++++++++++++
+ 2 files changed, 162 insertions(+)
+ create mode 100644 internal/syntax/resolver_decoded_lease_handoff_stress_test.go
 
 ===== exit 0 =====
 
@@ -22,16 +23,16 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.935s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.738s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestWaitDecodedObjectStreamDonePanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.070s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamConcurrentLeaseHandoffKeepsSinglePayloadUntilLastRelease$' -count=20 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.079s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestWaitDecodedObjectStreamDonePanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.300s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamConcurrentLeaseHandoffKeepsSinglePayloadUntilLastRelease$' -count=10 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.351s
 
 ===== exit 0 =====
