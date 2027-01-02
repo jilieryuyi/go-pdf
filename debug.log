@@ -5,22 +5,16 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   82384f32..813322d4  main       -> origin/main
-Updating 82384f32..813322d4
-Fast-forward
- docs/DEVELOPMENT_PLAN.md | 12 +++++++++++
- limits_test.go           | 53 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 65 insertions(+)
+Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.689s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.107s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.483s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskErrCancellationAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	1.125s
 
 ===== exit 0 =====
