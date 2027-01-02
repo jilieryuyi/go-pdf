@@ -9,7 +9,7 @@
 
 - Extend #1277's granted-slot rollback case to include a second FIFO waiter already queued behind the first waiter.
 - Added TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower. It blocks the first waiter's Done callback, queues a follower, grants the first waiter, then triggers its Done panic. The regression requires cleanup to transfer the granted slot to the follower, keep active-task accounting at one while the follower owns it, and drain all queue and slot accounting after release.
-- Test-only coverage; no production defect has been established. Ordinary and Race execution are pending. Run this test together with #1277 and the related task waiter panic regressions.
+- Test-only coverage; no production defect has been established. The user-provided root `debug.log` at commit `6cf5836272c7c70e7ed3ff93b008cd4b6a3e6bd8` confirms the #1278 test passes in ordinary mode (0.123s) and Race mode (2.443s), both exit 0.
 
 ### #1277 — Release a granted task slot when Context.Done panics after admission
 
