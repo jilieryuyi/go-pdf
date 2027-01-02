@@ -368,6 +368,37 @@ func (d *Document) Page(index int) (PageInfo, error) {
 
 const maxPDFValueReferenceDepth = 128
 
+func resolvePDFValueContext(ctx context.Context, objects *syntax.ObjectResolver, value syntax.Object) (syntax.Object, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	seen := make(map[syntax.Reference]struct{})
+	for depth := 0; ; depth++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		ref, ok := value.(syntax.Reference)
+		if !ok {
+			return value, nil
+		}
+		if depth >= maxPDFValueReferenceDepth {
+			return nil, fmt.Errorf("indirect reference depth exceeds limit %d", maxPDFValueReferenceDepth)
+		}
+		if _, exists := seen[ref]; exists {
+			return nil, fmt.Errorf("cyclic indirect reference %d %d", ref.ObjectNumber, ref.Generation)
+		}
+		seen[ref] = struct{}{}
+		if objects == nil {
+			return nil, fmt.Errorf("cannot resolve indirect reference %d %d without an object resolver", ref.ObjectNumber, ref.Generation)
+		}
+		resolved, err := objects.ResolveContext(ctx, ref)
+		if err != nil {
+			return nil, err
+		}
+		value = resolved.Value
+	}
+}
+
 func resolvePDFValue(objects *syntax.ObjectResolver, value syntax.Object) (syntax.Object, error) {
 	seen := make(map[syntax.Reference]struct{})
 	for depth := 0; ; depth++ {
@@ -442,7 +473,7 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 			return fmt.Errorf("duplicate or cyclic page tree reference %d %d", ref.ObjectNumber, ref.Generation)
 		}
 		w.seen[ref] = true
-		resolved, err := w.objects.Resolve(ref)
+		resolved, err := w.objects.ResolveContext(w.ctx, ref)
 		if err != nil {
 			return fmt.Errorf("resolve page tree node %d %d: %w", ref.ObjectNumber, ref.Generation, err)
 		}
@@ -475,27 +506,27 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 	}
 	switch string(typ) {
 	case "Page":
-		media, err := pageBox(w.objects, inherited.mediaBox)
+		media, err := pageBox(w.ctx, w.objects, inherited.mediaBox)
 		if err != nil { return fmt.Errorf("page %d MediaBox: %w", len(*pages), err) }
 		crop := media
 		if inherited.cropBox != nil {
-			crop, err = pageBox(w.objects, inherited.cropBox)
+			crop, err = pageBox(w.ctx, w.objects, inherited.cropBox)
 			if err != nil { return fmt.Errorf("page %d CropBox: %w", len(*pages), err) }
 			var intersects bool
 			crop, intersects = intersectPageBoxes(media, crop)
 			if !intersects { return fmt.Errorf("page %d CropBox does not intersect MediaBox", len(*pages)) }
 		}
-		rotate, err := pageRotation(w.objects, inherited.rotate)
+		rotate, err := pageRotation(w.ctx, w.objects, inherited.rotate)
 		if err != nil { return fmt.Errorf("page %d Rotate: %w", len(*pages), err) }
-		userUnit, err := pageUserUnit(w.objects, dict["UserUnit"])
+		userUnit, err := pageUserUnit(w.ctx, w.objects, dict["UserUnit"])
 		if err != nil { return fmt.Errorf("page %d UserUnit: %w", len(*pages), err) }
-		resources, err := pageResourceNames(w.objects, inherited.resources)
+		resources, err := pageResourceNames(w.ctx, w.objects, inherited.resources)
 		if err != nil { return fmt.Errorf("page %d Resources: %w", len(*pages), err) }
-		resourceObject, err := resolvePDFValue(w.objects, inherited.resources)
+		resourceObject, err := resolvePDFValueContext(w.ctx, w.objects, inherited.resources)
 		if err != nil { return fmt.Errorf("page %d Resources: %w", len(*pages), err) }
 		resourceDict, ok := resourceObject.(syntax.Dictionary)
 		if !ok && resourceObject != nil { return fmt.Errorf("page %d Resources is %T, not a dictionary", len(*pages), resourceObject) }
-		contents, err := pageContentReferences(w.objects, dict["Contents"])
+		contents, err := pageContentReferences(w.ctx, w.objects, dict["Contents"])
 		if err != nil { return fmt.Errorf("page %d Contents: %w", len(*pages), err) }
 		*pages = append(*pages, PageInfo{Index: len(*pages), MediaBox: media, CropBox: crop, Rotate: rotate, UserUnit: userUnit, ResourceNames: resources, ContentStreamCount: len(contents)})
 		*w.pageContents = append(*w.pageContents, contents)
@@ -505,7 +536,7 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 	case "Pages":
 		kidsValue, exists := dict["Kids"]
 		if !exists { return fmt.Errorf("Pages node has no /Kids") }
-		kidsObject, err := resolvePDFValue(w.objects, kidsValue)
+		kidsObject, err := resolvePDFValueContext(w.ctx, w.objects, kidsValue)
 		if err != nil { return err }
 		kids, ok := kidsObject.(syntax.Array)
 		if !ok { return fmt.Errorf("Pages /Kids is %T, not an array", kidsObject) }
@@ -832,11 +863,11 @@ func pageContentRefsAt(state *pdfState, pageIndex int) ([]syntax.Reference, erro
 	return state.pageContents[pageIndex], nil
 }
 
-func pageContentReferences(objects *syntax.ObjectResolver, value syntax.Object) ([]syntax.Reference, error) {
+func pageContentReferences(ctx context.Context, objects *syntax.ObjectResolver, value syntax.Object) ([]syntax.Reference, error) {
 	if value == nil { return nil, nil }
 	if _, ok := value.(syntax.Null); ok { return nil, nil }
 	if ref, ok := value.(syntax.Reference); ok {
-		resolved, err := objects.Resolve(ref)
+		resolved, err := objects.ResolveContext(ctx, ref)
 		if err != nil { return nil, fmt.Errorf("resolve Contents reference: %w", err) }
 		switch resolved.Value.(type) {
 		case syntax.Stream:
@@ -863,10 +894,10 @@ func pageContentReferences(objects *syntax.ObjectResolver, value syntax.Object) 
 	}
 }
 
-func pageResourceNames(objects *syntax.ObjectResolver, value syntax.Object) (PageResourceNames, error) {
+func pageResourceNames(ctx context.Context, objects *syntax.ObjectResolver, value syntax.Object) (PageResourceNames, error) {
 	var names PageResourceNames
 	if value == nil { return names, nil }
-	resolved, err := resolvePDFValue(objects, value)
+	resolved, err := resolvePDFValueContext(ctx, objects, value)
 	if err != nil { return names, err }
 	dict, ok := resolved.(syntax.Dictionary)
 	if !ok { return names, fmt.Errorf("Resources must resolve to a dictionary") }
@@ -877,7 +908,7 @@ func pageResourceNames(objects *syntax.ObjectResolver, value syntax.Object) (Pag
 	for _, field := range fields {
 		raw, exists := dict[field.key]
 		if !exists { continue }
-		resolved, err := resolvePDFValue(objects, raw)
+		resolved, err := resolvePDFValueContext(ctx, objects, raw)
 		if err != nil { return names, fmt.Errorf("/%s: %w", field.key, err) }
 		category, ok := resolved.(syntax.Dictionary)
 		if !ok { return names, fmt.Errorf("/%s must resolve to a dictionary", field.key) }
@@ -902,10 +933,10 @@ func streamFilterNames(value syntax.Object) ([]string, error) {
 	return names, nil
 }
 
-func pageBox(objects *syntax.ObjectResolver, value syntax.Object) ([4]float64, error) {
+func pageBox(ctx context.Context, objects *syntax.ObjectResolver, value syntax.Object) ([4]float64, error) {
 	var box [4]float64
 	if value == nil { return box, fmt.Errorf("required /MediaBox is missing") }
-	resolved, err := resolvePDFValue(objects, value)
+	resolved, err := resolvePDFValueContext(ctx, objects, value)
 	if err != nil { return box, err }
 	array, ok := resolved.(syntax.Array)
 	if !ok || len(array) != 4 { return box, fmt.Errorf("box must be an array of four numbers") }
@@ -934,9 +965,9 @@ func intersectPageBoxes(media, crop [4]float64) ([4]float64, bool) {
 	return result, result[2] > result[0] && result[3] > result[1]
 }
 
-func pageRotation(objects *syntax.ObjectResolver, value syntax.Object) (int, error) {
+func pageRotation(ctx context.Context, objects *syntax.ObjectResolver, value syntax.Object) (int, error) {
 	if value == nil { return 0, nil }
-	resolved, err := resolvePDFValue(objects, value)
+	resolved, err := resolvePDFValueContext(ctx, objects, value)
 	if err != nil { return 0, err }
 	number, ok := resolved.(syntax.Number)
 	if !ok || math.Trunc(float64(number)) != float64(number) || math.Abs(float64(number)) > 1<<30 {
@@ -950,11 +981,11 @@ func pageRotation(objects *syntax.ObjectResolver, value syntax.Object) (int, err
 
 // pageUserUnit reads the page-local /UserUnit value. Unlike page boxes and
 // /Rotate, /UserUnit is not inherited through the page tree.
-func pageUserUnit(objects *syntax.ObjectResolver, value syntax.Object) (float64, error) {
+func pageUserUnit(ctx context.Context, objects *syntax.ObjectResolver, value syntax.Object) (float64, error) {
 	if value == nil {
 		return 1, nil
 	}
-	resolved, err := resolvePDFValue(objects, value)
+	resolved, err := resolvePDFValueContext(ctx, objects, value)
 	if err != nil {
 		return 0, err
 	}

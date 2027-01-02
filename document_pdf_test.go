@@ -1980,6 +1980,16 @@ func TestDocumentCloseDoesNotWaitForQueuedSingleStreamPageDecode(t *testing.T) {
 	}
 }
 
+func TestResolvePDFValueContextHonorsCancellationBeforeResolution(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	ref := syntax.Reference{ObjectNumber: 1, Generation: 0}
+	_, err := resolvePDFValueContext(ctx, nil, ref)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("resolve error = %v, want context.Canceled", err)
+	}
+}
+
 func TestClassifyOpenPDFParseErrorPreservesContextErrors(t *testing.T) {
 	for _, tc := range []struct {
 		name string

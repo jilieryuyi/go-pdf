@@ -49557,3 +49557,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestClassifyOpenPDFParseErrorPreservesContextErrors$' -count=1 -timeout=120s`
   `go test -race . -run '^TestClassifyOpenPDFParseErrorPreservesContextErrors$' -count=1 -timeout=120s`
 - Validation status: source, regression, and plan update are committed to `main`; fresh user-provided test results are pending.
+
+
+### #1325 — Honor OpenPDF Context during page-tree reference resolution
+
+- Audited the page-tree walker beyond its per-node cancellation check. The walker previously used non-contextual resolver calls for page-tree nodes, `/Kids`, inherited boxes and rotation, `/UserUnit`, resource dictionaries, and `/Contents` arrays. A cancellation arriving during one of these indirect-object resolutions could not interrupt that resolution, despite `OpenOptions.Context` being supplied.
+- Added a Context-aware indirect-value resolver and threaded the OpenPDF Context through page-tree metadata and content-reference resolution. Page-tree node and `/Contents` stream references now use `ObjectResolver.ResolveContext`; repeated indirect references still retain cycle and depth checks.
+- Added a focused regression ensuring an already-canceled Context is returned before attempting indirect resolution.
+- Focused validation:
+  `go test . -run '^TestResolvePDFValueContextHonorsCancellationBeforeResolution$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestResolvePDFValueContextHonorsCancellationBeforeResolution$' -count=1 -timeout=120s`
+- Validation status: implementation and regression are committed to `main`; fresh user-provided execution results are pending.
