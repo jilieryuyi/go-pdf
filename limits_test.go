@@ -3481,3 +3481,137 @@ func TestBudgetAcquireTaskReentrantDonePanicTransfersGrantFIFO(t *testing.T) {
 		t.Fatalf("state after follower release: active=%d queue capacity=%d, want 0/0", active, capacity)
 	}
 }
+
+// TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO verifies that a
+// panic from the post-grant Context.Err callback returns the granted slot to
+// the next waiter rather than dropping the FIFO handoff.
+func TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire held slot: %v", err)
+	}
+	defer heldRelease()
+
+	errEntered := make(chan struct{})
+	allowPanic := make(chan struct{})
+	const wantPanic = "task context Err panic after grant with FIFO follower"
+	errCalls := 0
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done:    func() <-chan struct{} { return nil },
+		err: func() error {
+			errCalls++
+			if errCalls == 2 {
+				close(errEntered)
+				<-allowPanic
+				panic(wantPanic)
+			}
+			return nil
+		},
+	}
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	firstResult := make(chan any, 1)
+	go func() {
+		defer func() { firstResult <- recover() }()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+
+	deadline := time.After(time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		budget.taskMu.Unlock()
+		if queued == 1 {
+			break
+		}
+		select {
+		case <-deadline:
+			heldRelease()
+			t.Fatal("head waiter did not enter task queue")
+		case <-time.After(time.Millisecond):
+		}
+	}
+
+	followerResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		followerResult <- acquireResult{release: release, err: acquireErr}
+	}()
+	deadline = time.After(time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		budget.taskMu.Unlock()
+		if queued == 2 {
+			break
+		}
+		select {
+		case <-deadline:
+			heldRelease()
+			close(allowPanic)
+			t.Fatalf("queued waiters = %d, want head and FIFO follower", queued)
+		case <-time.After(time.Millisecond):
+		}
+	}
+
+	heldRelease()
+	select {
+	case <-errEntered:
+	case <-time.After(time.Second):
+		close(allowPanic)
+		t.Fatal("granted head waiter did not enter Context.Err")
+	}
+
+	budget.taskMu.Lock()
+	active := budget.activeTasks
+	queued := budget.taskWaiters
+	budget.taskMu.Unlock()
+	if active != 1 || queued != 1 {
+		close(allowPanic)
+		t.Fatalf("state before Err panic: active=%d waiters=%d, want 1/1", active, queued)
+	}
+	close(allowPanic)
+
+	select {
+	case got := <-firstResult:
+		if got != wantPanic {
+			t.Fatalf("head waiter panic = %v, want %q", got, wantPanic)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("head waiter did not propagate the Err panic")
+	}
+
+	var followerRelease func()
+	select {
+	case got := <-followerResult:
+		if got.err != nil || got.release == nil {
+			t.Fatalf("FIFO follower result = (release:%t, err:%v), want release and nil error",
+				got.release != nil, got.err)
+		}
+		followerRelease = got.release
+	case <-time.After(time.Second):
+		t.Fatal("FIFO follower did not receive the slot returned by Err panic cleanup")
+	}
+
+	budget.taskMu.Lock()
+	active = budget.activeTasks
+	queued = budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	budget.taskMu.Unlock()
+	if active != 1 || queued != 0 || queueLen != 0 {
+		followerRelease()
+		t.Fatalf("state while follower owns transferred slot: active=%d waiters=%d queueLen=%d, want 1/0/0",
+			active, queued, queueLen)
+	}
+	followerRelease()
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after follower release = %d, want 0", got)
+	}
+	if errCalls != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
+	}
+}
