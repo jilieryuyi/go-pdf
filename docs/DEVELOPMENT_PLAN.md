@@ -1,3 +1,10 @@
+### #1276 — Release a granted task slot when cancellation and final Context.Err panic race
+
+- Extended the Budget.AcquireTask ownership audit to the race where a queued waiter is granted the only active slot while its caller-provided Context.Done() is still blocked, then cancellation becomes observable before the waiter's select proceeds.
+- Added TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot. Across repeated iterations, it makes both the waiter-ready and cancellation cases ready together, injects a panic at the final Context.Err() checkpoint, and requires the granted slot and waiter queue to return to zero before a follow-up acquisition.
+- This is regression coverage for both possible select outcomes: the cancellation cleanup must return a concurrent grant, and the ready-path panic rollback must release its grant.
+- The test has been added to limits_budget_concurrency_test.go; ordinary and Race execution are pending. No local test execution is claimed. Next, run this focused test in ordinary and Race modes, then execute #1272's focused test in both modes.
+
 ### #1275 — Settle task waiter ownership before cancellation Context.Err panic
 
 - Re-audited the queued cancellation arm of `Budget.AcquireTask`. It removes an ungranted waiter (or returns a concurrently granted slot) before calling the final caller-provided `Context.Err()`; this ordering should remain safe even if that final callback panics.
