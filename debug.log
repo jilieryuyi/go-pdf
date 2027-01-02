@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0cbf028a..a622f83f  main       -> origin/main
-Updating 0cbf028a..a622f83f
+   aa554184..d3f18407  main       -> origin/main
+Updating aa554184..d3f18407
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 6 ++++++
- limits_budget_concurrency_test.go | 2 +-
- 2 files changed, 7 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |  6 ++++++
+ limits_budget_concurrency_test.go | 26 ++++++++++++++++++++------
+ 2 files changed, 26 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,11 +20,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	3.325s
+ok  	github.com/jilieryuyi/go-pdf	3.034s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.131s
+ok  	github.com/jilieryuyi/go-pdf	4.383s
 
 ===== exit 0 =====
