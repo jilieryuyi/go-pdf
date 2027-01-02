@@ -24501,3 +24501,210 @@ func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnersh
 		t.Fatalf("cache callbacks after waiter release = %v, want [1 1]", gotCacheReleases)
 	}
 }
+
+
+func TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+	started := make(chan struct{})
+	unblock := make(chan struct{})
+	var startOnce sync.Once
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		startOnce.Do(func() {
+			close(started)
+			<-unblock
+		})
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+
+	var mu sync.Mutex
+	cacheReservations := 0
+	cacheReleases := [2]int{}
+	var parserAdmitted, parserReleased uint64
+	releaseEntered := make(chan struct{})
+	allowReleasePanic := make(chan struct{})
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "1 0 obj"))},
+		2: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "2 0 obj"))},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			mu.Lock()
+			parserAdmitted += units
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				parserReleased += units
+				mu.Unlock()
+			}, nil
+		},
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			cacheReservations++
+			reservation := cacheReservations
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				cacheReleases[reservation-1]++
+				mu.Unlock()
+				if reservation == 1 {
+					close(releaseEntered)
+					<-allowReleasePanic
+					panic("evicted cache lease release panic")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("Resolve seed object: %v", err)
+	}
+	resolver.source = reader
+
+	producerPanic := make(chan any, 1)
+	go func() {
+		defer func() { producerPanic <- recover() }()
+		_, release, resolveErr := resolver.ResolveContextWithLease(context.Background(), Reference{ObjectNumber: 2})
+		if release != nil {
+			release()
+		}
+		if resolveErr != nil {
+			panic(fmt.Sprintf("unexpected producer error: %v", resolveErr))
+		}
+	}()
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		close(unblock)
+		t.Fatal("producer did not enter target source read")
+	}
+
+	canceledBase, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	canceledContext := &resolverWaiterContext{Context: canceledBase, secondErr: make(chan struct{})}
+	activeContext := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	type result struct {
+		release func()
+		err     error
+	}
+	canceledDone := make(chan result, 1)
+	activeDone := make(chan result, 1)
+	go func() {
+		_, release, resolveErr := resolver.ResolveContextWithLease(canceledContext, Reference{ObjectNumber: 2})
+		canceledDone <- result{release: release, err: resolveErr}
+	}()
+	go func() {
+		_, release, resolveErr := resolver.ResolveContextWithLease(activeContext, Reference{ObjectNumber: 2})
+		activeDone <- result{release: release, err: resolveErr}
+	}()
+	for name, signal := range map[string]<-chan struct{}{
+		"canceled": canceledContext.secondErr,
+		"active": activeContext.secondErr,
+	} {
+		select {
+		case <-signal:
+		case <-time.After(time.Second):
+			close(unblock)
+			t.Fatalf("%s waiter did not join in-flight lookup", name)
+		}
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[Reference{ObjectNumber: 2}]
+		waiters := 0
+		if call != nil {
+			waiters = call.waiters
+		}
+		resolver.mu.Unlock()
+		if waiters == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			close(unblock)
+			t.Fatalf("waiter claims = %d, want 2", waiters)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(unblock)
+	select {
+	case <-releaseEntered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("evicted cache release callback was not entered")
+	}
+	// Publication has completed and both waiter leases have been provisioned.
+	// Cancel one claim while the detached cache release is held open.
+	cancel()
+	var canceled result
+	select {
+	case canceled = <-canceledDone:
+	case <-time.After(time.Second):
+		close(allowReleasePanic)
+		t.Fatal("canceled waiter did not abandon its published lease")
+	}
+	if !errors.Is(canceled.err, context.Canceled) || canceled.release != nil {
+		close(allowReleasePanic)
+		t.Fatalf("canceled waiter result: release=%v err=%v, want context.Canceled without lease", canceled.release != nil, canceled.err)
+	}
+	var active result
+	select {
+	case active = <-activeDone:
+	case <-time.After(time.Second):
+		close(allowReleasePanic)
+		t.Fatal("active waiter was blocked by detached cache release")
+	}
+	if active.err != nil || active.release == nil {
+		close(allowReleasePanic)
+		t.Fatalf("active waiter result: release=%v err=%v, want independent lease", active.release != nil, active.err)
+	}
+
+	close(allowReleasePanic)
+	select {
+	case recovered := <-producerPanic:
+		if recovered != "evicted cache lease release panic" {
+			active.release()
+			t.Fatalf("producer panic = %v, want eviction release panic", recovered)
+		}
+	case <-time.After(5 * time.Second):
+		active.release()
+		t.Fatal("producer did not propagate eviction release panic")
+	}
+	mu.Lock()
+	gotReservations, gotCacheReleases := cacheReservations, cacheReleases
+	gotAdmitted, gotReleased := parserAdmitted, parserReleased
+	mu.Unlock()
+	if gotReservations != 2 || gotCacheReleases != [2]int{1, 0} {
+		active.release()
+		t.Fatalf("cache reservation/release counts = %d/%v, want 2/[1 0]", gotReservations, gotCacheReleases)
+	}
+	if gotReleased >= gotAdmitted {
+		active.release()
+		t.Fatalf("parser allocation prematurely released: admitted=%d released=%d", gotAdmitted, gotReleased)
+	}
+	if err := resolver.Close(); err != nil {
+		active.release()
+		t.Fatalf("Close: %v", err)
+	}
+	mu.Lock()
+	gotReleased = parserReleased
+	gotCacheReleases = cacheReleases
+	mu.Unlock()
+	if gotReleased >= gotAdmitted {
+		active.release()
+		t.Fatalf("Close released parser allocation with active waiter: admitted=%d released=%d", gotAdmitted, gotReleased)
+	}
+	if gotCacheReleases != [2]int{1, 1} {
+		active.release()
+		t.Fatalf("cache releases after Close = %v, want [1 1]", gotCacheReleases)
+	}
+	active.release()
+	active.release()
+	mu.Lock()
+	gotAdmitted, gotReleased = parserAdmitted, parserReleased
+	mu.Unlock()
+	if gotAdmitted != gotReleased {
+		t.Fatalf("parser allocations after active waiter release = admitted %d released %d", gotAdmitted, gotReleased)
+	}
+}
