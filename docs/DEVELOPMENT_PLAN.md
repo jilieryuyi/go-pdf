@@ -1,4 +1,4 @@
-- ### #1258 — Preserve decoded-release panic while compressed-member parser leases also panic during cleanup
+### #1258 — Preserve decoded-release panic while compressed-member parser leases also panic during cleanup
 
 - Audited the #1257 return-boundary regression and `readCompressedObject` defer order. The decoded-stream release runs before the outer parser-lease cleanup. The latter intentionally suppresses its own panic to preserve the decoded-release panic, while `parserAllocationLease.Release` must still attempt every accumulated reservation callback.
 - Added `TestObjectResolverCompressedMemberReturnPreservesDecodedReleasePanicWhenParserLeaseReleasePanics`. Parser reservation callbacks remain non-panicking during parsing and buffer-growth release; after the decoded parent release begins unwinding, every remaining parser reservation release deliberately panics. The test requires the original decoded-release panic to remain observable, every parser reservation callback/unit to be released, decoded/header budgets and in-flight entries to return to zero, and the cached container owner to remain live until `Close`.
