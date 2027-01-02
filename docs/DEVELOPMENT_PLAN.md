@@ -1,8 +1,15 @@
+### #1271 — Unblock later budget waiters when canceled waiter final Context.Err panics
+
+- Audited the cancellation arm of sourceReadBudget.acquire. It removes a canceled queued waiter and grants any newly eligible followers before making the final caller-provided Context.Err call. That last call can panic; the important invariant is that queue ownership has already been settled and later waiters are not stranded.
+- Added TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter. It holds the full budget, queues a cancelable head waiter and a follower, cancels the head, injects a panic at the cancellation arm's final Err check, then releases the held budget and requires the follower to acquire and release successfully. It also checks exact remaining queue ownership and final zero accounting.
+- Test-only coverage; no production defect has been established and no test execution is claimed yet. Run this exact test in ordinary and Race modes.
+- No GitHub Actions/CI state was consulted.
+
 ### #1270 — Release queued read-budget grant when the post-grant Context.Err checkpoint panics
 
 - Audited the queued sourceReadBudget.acquire path separately from the immediate-grant path covered by #1269. After a queued waiter is granted, the waiter.ready branch performs a final caller-provided Context.Err checkpoint and has its own panic rollback.
 - Added TestSourceReadBudgetAcquireQueuedGrantErrPanicReleasesReservation. It holds the full budget, queues a waiter, blocks its Done method, grants the waiter, then allows the ready branch to reach an injected third-call Err panic. The regression requires the panic to propagate, the granted bytes and waiter queue to return to zero, and a follow-up acquisition to succeed.
-- Test-only coverage; no production defect has been established and no test execution is claimed yet. Run this exact test in ordinary and Race modes.
+- The latest supplied root debug.log does not contain an execution result for #1270; it validates #1269 only. #1270 remains unverified in ordinary and Race modes.
 - No GitHub Actions/CI state was consulted.
 
 ### #1269 — Release read-window capacity when budget post-grant Context.Err panics
