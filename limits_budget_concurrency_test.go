@@ -1121,7 +1121,6 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance(t *
 	}
 }
 
-
 func TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants(t *testing.T) {
 	const waiters = 130
 
@@ -1206,7 +1205,6 @@ func TestBudgetAcquireTaskQueueCompactsAfterRepeatedFIFOGrants(t *testing.T) {
 			head, queued, queueLen, active)
 	}
 }
-
 
 // Cancellation after queue compaction must remove head and middle waiters
 // without disturbing the FIFO order of the remaining entries.
