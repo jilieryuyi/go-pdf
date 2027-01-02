@@ -49192,3 +49192,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^(TestBudgetAcquireTaskDonePanicRemovesQueuedWaiter|TestBudgetAcquireTaskDonePanicAfterGrantTransfersSlot|TestBudgetAcquireTaskErrPanicAfterGrantReleasesSlot|TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionReleasesSlot)$' -count=1 -timeout=120s`
   `go test -race . -run '^(TestBudgetAcquireTaskDonePanicRemovesQueuedWaiter|TestBudgetAcquireTaskDonePanicAfterGrantTransfersSlot|TestBudgetAcquireTaskErrPanicAfterGrantReleasesSlot|TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionReleasesSlot)$' -count=1 -timeout=120s`
 - Next: inspect panic cleanup when a granted waiter is concurrently abandoned through the cancellation branch, then use fresh focused ordinary and Race logs to validate these callback-panic cases before expanding scope.
+
+
+### #1296 — Audit cancellation-branch cleanup after task-slot grant and callback panic
+
+- Read the complete root `debug*.log` set at main `3ee7a5e7566dc368bdf526c1dde3d299703eb836`. The recursive tree was complete and contained only `debug.log` (965 bytes). The user-provided log shows `go vet ./...` exit 0 and `go test ./... -timeout=300s` exit 0. The root package ran freshly in 12.444s; the remaining packages were cached. The test run includes the four #1295 regressions. No Race run is present.
+- Re-audited both select outcomes after a waiter becomes granted. The ready branch has a panic guard around the post-grant `Context.Err` callback and returns the transferred slot on panic. The cancellation branch first runs `cleanupWaiter`; if grant already won, cleanup returns the slot, and only then calls `Context.Err`. Thus a panic from that final callback cannot strand the granted slot. If cancellation wins before grant, cleanup removes the waiter before the callback is invoked.
+- Added `TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter` to exercise the deterministic cancellation-select path: a closed Done channel selects cancellation, waiter cleanup detaches the queue, and the subsequent Err callback panics. The test checks panic propagation, queue/backing-array cleanup, unchanged ownership of the held slot, and successful reacquisition after release.
+- No production change was indicated by this audit. The new cancellation-branch regression has not yet been executed; no Race validation is claimed for it.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter$' -count=1 -timeout=120s`
+- Next: review other context callback panic and reentrancy boundaries without expanding redundant coverage; prioritize fresh ordinary and Race results from the new focused test.
