@@ -494,7 +494,9 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		// return and panic path.
 		defer func() {
 			if waitClaim != nil {
-				if release := r.releaseResolveWaiter(waitCall, waitClaim, false); release != nil { release() }
+				if release := r.releaseResolveWaiter(waitCall, waitClaim, false); release != nil {
+					releaseReadPreservingPanic(recover(), release)
+				}
 			}
 		}()
 		select {
