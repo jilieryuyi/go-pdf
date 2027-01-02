@@ -49750,3 +49750,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - 新增 TestObjectResolverStreamDataLeaseSurvivesClose：通过真实 ReaderAt 解析 Stream，取得 ResolveWithLease 返回值，Close resolver 后断言 parser allocation accounting 仍被 lease 持有、Stream.Data 仍可读；重复 release 后断言所有 allocation units 恰好归还。
 - 本轮未发现生产实现缺陷；新增回归测试已提交 main，尚待用户新一轮日志中的普通/Race 实际执行结果。
 - 下一步：检查 #1342 定向测试结果；再审查 leased waiter 在 Close/eviction 并发交接期间，对真实 Stream 对象图的引用计数与最终释放。
+
+### #1343 — 验证并发 Stream caller leases 跨越 eviction 与 Close
+
+- 最新根目录完整 `debug*.log` 集合只有 `debug.log`。日志 checkout 更新到 `8d8a7b6`，包含 #1342 的 Stream lease 测试；`go test ./... -timeout=300s` 退出 0，`internal/syntax` 新鲜执行 19.526s，其余包为缓存结果。因此 #1342 随新鲜包测试执行，但日志未提供该测试独立的普通/Race 定向结果。
+- 审查 `resolveContextAttempt` 的 waiter claim 发布：生产者在同一 resolver 状态锁内为每个未放弃的 lease waiter 建立独立 parser-owner lease，再发布对象并关闭 in-flight channel；成功 waiter 交付时接管自己的 release。没有发现生产实现的引用计数缺陷。
+- 新增 `TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose`：通过真实 ReaderAt 解析 Stream，阻塞生产者并让两个 caller waiter 加入同一 in-flight call；所有 caller 收到同一 Stream 后，解析第二个对象触发单项 LRU eviction，再执行 resolver Close。测试验证每个 Stream.Data 在 eviction/Close 后仍可读，生产者释放后 waiter lease 仍维持 parser allocation，重复释放一个 waiter 不会提前归还预算，最后一个 waiter release 才完成一次性归还。
+- 该测试仅增加回归覆盖，没有修改生产逻辑。新增用例尚未由用户日志执行；普通和 Race 定向验证均待确认。
+- Focused validation:
+  `go test ./internal/syntax -run '^TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose$' -count=20 -timeout=120s`
+  `go test -race ./internal/syntax -run '^TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose$' -count=10 -timeout=120s`
+- Next: 检查该并发 Stream lease 测试的普通/Race 日志；若通过，继续审查 producer cancellation 与 waiter retry 在 Stream 间接 /Length 依赖对象的嵌套解析和 Close 竞争。
