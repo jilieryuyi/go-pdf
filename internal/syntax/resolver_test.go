@@ -290,6 +290,27 @@ func (c *resolverWaiterContext) Err() error {
 	return c.Context.Err()
 }
 
+// resolverWaiterDeliveryContext pauses a waiter at its post-publication
+// cancellation checkpoint so tests can order cancellation before lease delivery.
+type resolverWaiterDeliveryContext struct {
+	context.Context
+	calls       int
+	joined      chan struct{}
+	deliver     chan struct{}
+}
+
+func (c *resolverWaiterDeliveryContext) Err() error {
+	c.calls++
+	if c.calls == 2 {
+		close(c.joined)
+	}
+	if c.calls == 3 {
+		close(c.deliver)
+		<-c.allowDelivery
+	}
+	return c.Context.Err()
+}
+
 type observedDoneContext struct {
 	context.Context
 	observed chan struct{}
@@ -24582,7 +24603,12 @@ func TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly(t *te
 
 	canceledBase, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	canceledContext := &resolverWaiterContext{Context: canceledBase, secondErr: make(chan struct{})}
+	canceledContext := &resolverWaiterDeliveryContext{
+		Context:     canceledBase,
+		joined:      make(chan struct{}),
+		deliver:     make(chan struct{}),
+		allowDelivery: make(chan struct{}),
+	}
 	activeContext := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
 	type result struct {
 		release func()
@@ -24634,9 +24660,16 @@ func TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly(t *te
 	case <-time.After(5 * time.Second):
 		t.Fatal("evicted cache release callback was not entered")
 	}
-	// Publication has completed and both waiter leases have been provisioned.
-	// Cancel one claim while the detached cache release is held open.
+	// Hold the canceled waiter at its final context checkpoint. The producer
+	// has published the result, but cancellation is ordered before lease delivery.
+	select {
+	case <-canceledContext.deliver:
+	case <-time.After(time.Second):
+		close(canceledContext.allowDelivery)
+		t.Fatal("canceled waiter did not reach the result-delivery checkpoint")
+	}
 	cancel()
+	close(canceledContext.allowDelivery)
 	var canceled result
 	select {
 	case canceled = <-canceledDone:
