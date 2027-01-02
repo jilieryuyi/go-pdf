@@ -1,3 +1,11 @@
+### #1241 — Preserve primary panic across nested object-stream lease release panics
+
+- Read every root `debug*.log` file at main `84bc521b1bf2a6d5797efadb88b11368b42330ba`; the complete recursive tree contains only `debug.log` (1,029 bytes). It confirms the #1240 focused regression passed (7.788s), the uncached `internal/syntax` package passed (13.715s), and its Race run passed (19.945s) after pulling `ca3cb6b`.
+- Audited `parserAllocationLease.acquireTemporary/Release`, `releaseDecodedObjectStream`, `releasePreservingPanic`, and the resolver's nested defers. Existing unit coverage exercised isolated parser-release panics and a successful compressed-member operation whose decoded-payload release panics, but did not combine a member-admission primary panic with panics from parser-reservation rollback and decoded-payload release in the same unwind.
+- Added `TestObjectResolverCompressedMemberAdmissionPanicSurvivesNestedReleasePanics`. The second member-parser admission panics; rollback of the first parser reservation and release of the decoded-payload reservation also panic. The test requires the original admission panic to remain observable, each callback to run once, decoded/header budgets and waiter counts to return to zero, the decoded-call entry to be removed, and the container caller reference to be returned. The container's final parser-owner callback separately panics during `Close`; the test verifies it is attempted exactly once.
+- The regression is committed directly to main. It has not been executed in this session. Run its focused test, then the syntax package and Race variant. No GitHub Actions/CI information was consulted.
+- Next: inspect whether panic-safe cache-release aggregation remains correct when multiple cache entries each have panicking owner and external cache callbacks, especially when Close is repeated or interleaved with eviction.
+
 ### #1240 — Preserve compressed-member admission panic while releasing nested leases
 
 - Read the complete root `debug*.log` set at main `6fce9b4138df3f8dae5da462b8a9ced3d7dcb371`: only `debug.log` (1,044 bytes) exists. It confirms the #1239 focused regression passed, followed by uncached `go test ./internal/syntax -count=1 -timeout=60s` and `go test -race ./internal/syntax -count=1 -timeout=60s`; the source tested by that run includes the #1239 regression.
