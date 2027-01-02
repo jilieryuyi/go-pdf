@@ -1,8 +1,8 @@
 package syntax
 
 import (
-	"container/list"
 	"bytes"
+	"container/list"
 	"context"
 	"errors"
 	"fmt"
