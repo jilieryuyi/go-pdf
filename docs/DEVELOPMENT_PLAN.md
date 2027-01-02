@@ -1,3 +1,13 @@
+### #1214 — Reconcile package-wide vet and test evidence
+
+- Enumerated the complete, non-truncated Git tree at main `d7a9d0a22f11b176c8b4027732a9e3945c1a25ac`. The only repository-root path matching `debug*.log` is `debug.log` (1,022 bytes); no numbered shards or other matching files exist.
+- The log records a clean checkout and a fast-forward from `4407a6c9` to `5fe1c34b`. The current main then advances only through `d7a9d0a2`, which changes `debug.log` only. Thus the validation applies to the current production and test source.
+- `go vet ./...` exits 0.
+- `go test ./... -timeout=300s` exits 0 across all seven packages. The root package (12.259s) and `internal/syntax` (22.312s) execute uncached; `display`, `geometry`, `internal/content`, `internal/font`, and `internal/image` are reported `(cached)`. Treat this as a successful all-package command with partial cached evidence, not as a fresh full-repository run.
+- The preceding `debug.log` at `4407a6c9` records fresh Resolver Lease focused tests and fresh complete `internal/syntax` normal/Race tests, all passing. The current log does not add a full-repository Race run.
+- Re-audited the public Lease API's cache-hit, uncached-result, in-flight waiter, cancellation, producer-panic, publication-context-panic, eviction, and Close paths. The current source has dedicated regressions for each major ownership transition; no new deterministic defect was established in this pass, so no speculative production change was made.
+- Next validation gap: request a fresh `go test ./... -count=1 -timeout=300s` and a full-repository Race run, after considering runtime cost. Continue targeted Resolver concurrency review and add a regression only for a concrete uncovered interleaving. No GitHub Actions/CI state was consulted.
+
 ### #1213 — Reconcile caller-owned Resolver leases and fresh validation
 
 - Re-read the complete root validation log at main `4407a6c963da5b92b23f59f73065d6a081da06bc`. The root `debug*.log` set contains `debug.log`; the previously enumerated root tree and intervening commit diffs show no additional numbered log shards.
