@@ -3748,3 +3748,68 @@ func TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO(t *testing.T) {
 		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
 	}
 }
+
+// TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant
+// verifies that a nested acquisition made by the post-admission Err callback
+// retains its own slot when the outer callback panics.
+func TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 2})
+	const wantPanic = "task context Err panic after nested immediate admission"
+	errCalls := 0
+	nestedReleaseResult := make(chan func(), 1)
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done:    func() <-chan struct{} { return nil },
+		err: func() error {
+			errCalls++
+			if errCalls == 2 {
+				release, err := budget.AcquireTask(context.Background())
+				if err != nil {
+					panic(err)
+				}
+				nestedReleaseResult <- release
+				panic(wantPanic)
+			}
+			return nil
+		},
+	}
+
+	outerResult := make(chan any, 1)
+	go func() {
+		defer func() { outerResult <- recover() }()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+
+	var nestedRelease func()
+	select {
+	case nestedRelease = <-nestedReleaseResult:
+	case <-time.After(time.Second):
+		t.Fatal("nested acquisition was not completed by the post-admission Err callback")
+	}
+	if nestedRelease == nil {
+		t.Fatal("nested acquisition returned a nil release function")
+	}
+
+	select {
+	case got := <-outerResult:
+		if got != wantPanic {
+			nestedRelease()
+			t.Fatalf("outer acquisition panic = %v, want %q", got, wantPanic)
+		}
+	case <-time.After(time.Second):
+		nestedRelease()
+		t.Fatal("outer acquisition did not propagate the Err callback panic")
+	}
+
+	if got := budget.ActiveTasks(); got != 1 {
+		nestedRelease()
+		t.Fatalf("active tasks after outer panic cleanup = %d, want nested slot 1", got)
+	}
+	nestedRelease()
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after nested release = %d, want 0", got)
+	}
+	if errCalls != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
+	}
+}

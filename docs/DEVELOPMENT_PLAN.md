@@ -1,3 +1,13 @@
+### #1304 — Preserve nested immediate admission when outer Context.Err panics
+
+- Continued the task-slot ownership audit after #1303 passed its ordinary and Race repetitions. The immediate-admission branch had a panic-cleanup test, and queued-grant callback reentrancy had separate coverage, but no regression combined a post-admission `Context.Err()` callback that re-enters `AcquireTask` with a subsequent panic.
+- Added `TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant`. The outer call acquires one slot; its second Err callback performs a nested immediate acquisition and then panics. The outer panic cleanup must release only the outer slot, leaving the nested release function valid and the active count at one until that nested release is called.
+- Test-only coverage. No production defect is asserted; the new test has not yet been executed.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s`
+- Next: inspect fresh ordinary and Race results for #1304 before extending the callback/ownership audit.
+
 ### #1303 — Preserve slot accounting when reentrant Context.Err release is followed by panic
 
 - Audited the post-grant `Context.Err()` callback as a caller-controlled reentrancy point. Existing tests separately cover reentrant Err release and Err-panic FIFO cleanup, but not the combined transition where the callback releases another held slot (granting a queued follower) and then panics.
