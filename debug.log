@@ -6,38 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   457d21fe..fffe1227  main       -> origin/main
-Updating 457d21fe..fffe1227
+   d3d516c8..95545289  main       -> origin/main
+Updating d3d516c8..95545289
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 +++++++++
- internal/syntax/resolver_test.go | 18 +++++++++++++++---
- 2 files changed, 24 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 7 +++++++
+ internal/syntax/resolver_test.go | 9 +++++++--
+ 2 files changed, 14 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership$' -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership (0.00s)
-    resolver_test.go:24477: producer panic = final parser allocation release panic, want eviction release panic
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.839s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.682s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership$' -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership (0.00s)
-    resolver_test.go:24477: producer panic = final parser allocation release panic, want eviction release panic
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.365s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.291s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership (0.00s)
-    resolver_test.go:24477: producer panic = final parser allocation release panic, want eviction release panic
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	17.237s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.026s
 
-===== exit 1 =====
+===== exit 0 =====
