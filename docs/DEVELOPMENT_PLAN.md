@@ -48595,3 +48595,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added a regression where decoded-payload release and parser-allocation release callbacks panic. It checks that the decoded-payload panic remains primary and that parser-allocation reservations are all returned, including the container's final cache reference on `Close`.
 - These corrections are committed to `main`; execution is pending. Run the two compressed-container tests in normal and Race modes, then the syntax package normal and Race suites.
 - Next: continue auditing cleanup/panic ordering at the outer Resolver producer/cache-publication boundary and object-stream header lease release. No GitHub Actions/CI state was consulted.
+
+
+### #1225 — Recover the active panic at the deferred cleanup boundary
+
+- Re-read the complete, non-truncated tree at main `40abfdd438c24b2d4a67ef53460edcb328e00110`; the only repository-root `debug*.log` file is `debug.log` (2,789 bytes).
+- The supplied log records fresh failures in the compressed-member cleanup regression and the nested indirect stream-length ReaderAt panic regression, in both normal and Race modes. The full `internal/syntax` normal and Race suites fail at those same two tests. `go vet ./...` passes.
+- Traced both failures to a Go panic-recovery rule violation in the new helper: `recover()` only catches the active panic when called directly by the deferred function invoked during unwinding. The helper called `recover` one stack frame too deep, so the subsequent release callback panic replaced the original ReaderAt or decoded-payload panic.
+- Changed the cleanup call sites to invoke `recover()` directly inside each deferred closure and pass the recovered value into the shared release helper. The helper now attempts the resource release while suppressing a secondary cleanup panic, then re-panics the original value. This applies to source-read leases, cached caller leases, compressed-container leases, and decoded-payload leases.
+- Existing regressions directly cover both reported failures: nested stream-length ReaderAt panic with panicking outer/inner parent read-release callbacks, and decoded-payload panic with panicking parser-allocation release callbacks. No test execution is claimed for this correction.
+- Next: run the two exact regressions in normal and Race modes, then the full `internal/syntax` package and Race suite. If those pass, continue the outer producer/cache-publication and object-stream header lease audit. No GitHub Actions/CI state was consulted.
