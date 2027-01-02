@@ -3,7 +3,7 @@
 - Combine #1276's final cancellation-checkpoint panic with #1279's queued FIFO follower.
 - Added TestBudgetAcquireTaskGrantedCancellationErrPanicTransfersSlotToFollower. It blocks the first waiter's Done callback, queues a follower, grants the first waiter, and makes cancellation ready before Done returns. The final Err callback then panics; either select outcome must settle the first waiter's grant and transfer it to the follower.
 - The test repeats the interleaving 64 times and checks panic preservation, follower ownership, zero final active-task accounting, and empty queue state.
-- Test-only regression; execution is pending. Run the exact test in ordinary and Race modes.
+- The user-provided root `debug.log` at log commit `d683d390f252a53ba36e1b8e841e2a4d358812e6` confirms the exact regression passes in ordinary mode (0.705s) and Race mode (2.373s), both exit 0. The separate root-package test output says `ok`, but its recorded outer exit code is 1, so that broader invocation is not counted as a successful run.
 
 ### #1279 — Transfer a concurrently granted task slot after waiter cancellation
 
