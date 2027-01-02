@@ -10,10 +10,6 @@
 - Added direct resolver regressions for two cached entries whose parser-owner release callbacks panic during `Close`, and for LRU eviction where the parser-owner release panics before the parent cache-byte reservation callback. The tests require every callback in the detached batch to run, the first panic to remain observable, cache state to be detached before callbacks execute, and repeated `Close` not to replay callbacks.
 - The root `debug.log` (1,279 bytes; the only `debug*.log` match) confirms both #1260 focused tests pass: ordinary mode 7.469s and Race mode 2.259s. The log's checkout is exactly `cce295db`, the #1260 source commit. #1260 is verified in both modes.
 
-- Audited the shared cache-release runner used by both LRU eviction and `Close`. It records the first panic while continuing through the detached callback batch, and each parser owner marks its final release consumed before invoking the external callback.
-- Added direct resolver regressions for two cached entries whose parser-owner release callbacks panic during `Close`, and for LRU eviction where the parser-owner release panics before the parent cache-byte reservation callback. The tests require every callback in the detached batch to run, the first panic to remain observable, cache state to be detached before callbacks execute, and repeated `Close` not to replay callbacks.
-- These tests are committed to `main` but have not yet been executed. Run the focused tests in ordinary and Race modes before treating #1260 as verified. No GitHub Actions/CI information was consulted.
-
 ### #1259 — Verify cache reservation ownership across concurrent Close and partial reservation rejection
 
 - Audited cache-byte reservation admission and publication against `Close`. The callback executes outside resolver locks; publication rechecks `closed` under `r.mu`, so a reservation acquired after a concurrent `Close` must be returned rather than inserted into the cache. A callback that returns both a release function and an error must likewise roll back that partial reservation while leaving object resolution successful and uncached.
