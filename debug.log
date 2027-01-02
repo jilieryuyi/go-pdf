@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7b324944..03a985e4  main       -> origin/main
-Updating 7b324944..03a985e4
+   400126e9..4c470ca3  main       -> origin/main
+Updating 400126e9..4c470ca3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   8 +-
- .../resolver_publication_release_panic_test.go     | 160 +++++++++++++++++++++
- 2 files changed, 167 insertions(+), 1 deletion(-)
- create mode 100644 internal/syntax/resolver_publication_release_panic_test.go
+ docs/DEVELOPMENT_PLAN.md                           |  6 ++--
+ .../resolver_publication_release_panic_test.go     | 35 +++++++++++++++++-----
+ 2 files changed, 30 insertions(+), 11 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,19 +20,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic$' -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic (0.00s)
-    resolver_publication_release_panic_test.go:118: producer panic = <nil>, want cache reservation release panic
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.703s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.763s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic$' -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic (0.00s)
-    resolver_publication_release_panic_test.go:118: producer panic = <nil>, want cache reservation release panic
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.579s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.257s
 
-===== exit 1 =====
+===== exit 0 =====
