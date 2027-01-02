@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestParseIndirectStreamUsesDeclaredLength(t *testing.T) {
@@ -252,5 +255,159 @@ func TestObjectResolverStreamDataLeaseSurvivesClose(t *testing.T) {
 	release()
 	if admitted != released {
 		t.Fatalf("parser allocation units after idempotent release: admitted=%d released=%d", admitted, released)
+	}
+}
+
+
+// TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose verifies
+// that independently delivered Stream leases keep the same parsed object alive
+// while its cache owner is evicted and the resolver is closed.
+func TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose(t *testing.T) {
+	streamObject := []byte("1 0 obj\n<< /Length 4 >>\nstream\nDATA\nendstream\nendobj\n")
+	secondObject := []byte("2 0 obj null endobj")
+	source := append(append([]byte(nil), streamObject...), secondObject...)
+	started := make(chan struct{})
+	unblock := make(chan struct{})
+	var startOnce sync.Once
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		startOnce.Do(func() {
+			close(started)
+			<-unblock
+		})
+		return bytes.NewReader(source).ReadAt(p, off)
+	})
+
+	var admitted, released atomic.Uint64
+	resolver, err := NewObjectResolver(reader, int64(len(source)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			1: {Kind: XRefInUse, Offset: 0},
+			2: {Kind: XRefInUse, Offset: uint64(len(streamObject))},
+		},
+	}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted.Add(units)
+			return func() { released.Add(units) }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type result struct {
+		object  IndirectObject
+		release func()
+		err     error
+	}
+	producerResult := make(chan result, 1)
+	go func() {
+		object, release, resolveErr := resolver.ResolveContextWithLease(context.Background(), Reference{ObjectNumber: 1})
+		producerResult <- result{object: object, release: release, err: resolveErr}
+	}()
+	<-started
+
+	waiterResults := []chan result{make(chan result, 1), make(chan result, 1)}
+	for _, resultChannel := range waiterResults {
+		go func(ch chan result) {
+			object, release, resolveErr := resolver.ResolveContextWithLease(context.Background(), Reference{ObjectNumber: 1})
+			ch <- result{object: object, release: release, err: resolveErr}
+		}(resultChannel)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[Reference{ObjectNumber: 1}]
+		waiters := 0
+		if call != nil {
+			waiters = call.waiters
+		}
+		resolver.mu.Unlock()
+		if waiters == len(waiterResults) {
+			break
+		}
+		if time.Now().After(deadline) {
+			close(unblock)
+			t.Fatal("concurrent stream waiters did not join the in-flight producer")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(unblock)
+	producer := <-producerResult
+	if producer.err != nil || producer.release == nil {
+		t.Fatalf("producer result: release=%v err=%v", producer.release != nil, producer.err)
+	}
+	waiters := make([]result, 0, len(waiterResults))
+	for _, resultChannel := range waiterResults {
+		waiter := <-resultChannel
+		if waiter.err != nil || waiter.release == nil {
+			if waiter.release != nil {
+				waiter.release()
+			}
+			producer.release()
+			t.Fatalf("waiter result: release=%v err=%v", waiter.release != nil, waiter.err)
+		}
+		waiters = append(waiters, waiter)
+	}
+
+	for i, resolved := range append([]result{producer}, waiters...) {
+		stream, ok := resolved.object.Value.(Stream)
+		if !ok {
+			for _, waiter := range waiters {
+				waiter.release()
+			}
+			producer.release()
+			t.Fatalf("lease %d value type = %T, want Stream", i, resolved.object.Value)
+		}
+		if string(stream.Data) != "DATA" {
+			for _, waiter := range waiters {
+				waiter.release()
+			}
+			producer.release()
+			t.Fatalf("lease %d stream data = %q, want DATA", i, stream.Data)
+		}
+	}
+
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil {
+		for _, waiter := range waiters {
+			waiter.release()
+		}
+		producer.release()
+		t.Fatalf("resolve second object to evict Stream: %v", err)
+	}
+	if got := resolver.CachedObjects(); got != 1 {
+		t.Fatalf("cached objects after eviction = %d, want 1", got)
+	}
+	if err := resolver.Close(); err != nil {
+		for _, waiter := range waiters {
+			waiter.release()
+		}
+		producer.release()
+		t.Fatalf("Close resolver: %v", err)
+	}
+
+	if admitted.Load() == released.Load() {
+		t.Fatal("cache eviction and Close released parser allocations while caller leases remain")
+	}
+	for i, resolved := range append([]result{producer}, waiters...) {
+		stream := resolved.object.Value.(Stream)
+		if string(stream.Data) != "DATA" {
+			t.Fatalf("stream data for lease %d after eviction and Close = %q, want DATA", i, stream.Data)
+		}
+	}
+
+	producer.release()
+	if admitted.Load() == released.Load() {
+		t.Fatal("producer release reclaimed Stream allocations while waiter leases remain")
+	}
+	waiters[0].release()
+	waiters[0].release()
+	if admitted.Load() == released.Load() {
+		t.Fatal("one remaining waiter lease did not retain Stream allocations")
+	}
+	waiters[1].release()
+	if gotAdmitted, gotReleased := admitted.Load(), released.Load(); gotAdmitted != gotReleased {
+		t.Fatalf("parser allocation accounting after final waiter release: admitted=%d released=%d", gotAdmitted, gotReleased)
 	}
 }
