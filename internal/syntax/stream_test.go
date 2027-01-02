@@ -481,3 +481,71 @@ func TestObjectResolverIndirectLengthStreamLeaseSurvivesClose(t *testing.T) {
 		t.Fatalf("parser allocation accounting after caller release: admitted=%d released=%d", gotAdmitted, gotReleased)
 	}
 }
+
+
+type panicOnSecondReadAt struct {
+	reader *bytes.Reader
+	reads  int
+}
+
+func (r *panicOnSecondReadAt) ReadAt(p []byte, off int64) (int, error) {
+	r.reads++
+	if r.reads == 2 {
+		panic("injected indirect stream length ReaderAt panic")
+	}
+	return r.reader.ReadAt(p, off)
+}
+
+// TestObjectResolverIndirectLengthReaderAtPanicReleasesNestedAndOuterLeases
+// verifies that a panic during the nested /Length read settles both its
+// independent read-window lease and the outer Stream parser-allocation lease.
+func TestObjectResolverIndirectLengthReaderAtPanicReleasesNestedAndOuterLeases(t *testing.T) {
+	lengthObject := []byte("8 0 obj 4 endobj\\n")
+	streamObject := []byte("7 0 obj\\n<< /Length 8 0 R >>\\nstream\\nDATA\\nendstream\\nendobj")
+	source := append(append([]byte(nil), lengthObject...), streamObject...)
+	reader := &panicOnSecondReadAt{reader: bytes.NewReader(source)}
+	var admitted, released atomic.Uint64
+	var readAdmissions, readReleases atomic.Int64
+	resolver, err := NewObjectResolver(reader, int64(len(source)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			7: {Kind: XRefInUse, Offset: uint64(len(lengthObject))},
+			8: {Kind: XRefInUse, Offset: 0},
+		},
+	}, ResolverOptions{
+		ReserveReadBytes: func(int64) (func(), error) {
+			readAdmissions.Add(1)
+			return func() { readReleases.Add(1) }, nil
+		},
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted.Add(units)
+			return func() { released.Add(units) }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _, _ = resolver.readObject(context.Background(), Reference{ObjectNumber: 7}, uint64(len(lengthObject)))
+	}()
+	if recovered != "injected indirect stream length ReaderAt panic" {
+		t.Fatalf("readObject panic = %v, want injected nested ReaderAt panic", recovered)
+	}
+	if reader.reads != 2 {
+		t.Fatalf("ReaderAt calls = %d, want outer Stream read and nested /Length read", reader.reads)
+	}
+	if gotAdmissions, gotReleases := readAdmissions.Load(), readReleases.Load(); gotAdmissions != 2 || gotReleases != gotAdmissions {
+		t.Fatalf("read-window leases: admitted=%d released=%d, want (2, 2)", gotAdmissions, gotReleases)
+	}
+	if gotAdmitted, gotReleased := admitted.Load(), released.Load(); gotAdmitted == 0 || gotReleased != gotAdmitted {
+		t.Fatalf("parser allocation leases: admitted=%d released=%d, want equal non-zero totals", gotAdmitted, gotAdmitted)
+	}
+	resolver.readBudget.mu.Lock()
+	used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("resources after nested ReaderAt panic = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(resolver.readSlots))
+	}
+}
