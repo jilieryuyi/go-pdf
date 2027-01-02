@@ -49115,3 +49115,9 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO. It builds a 129-entry queue, advances the head to 64 without crossing the grant compaction threshold, then cancels one queued waiter. Removing that entry reduces the slice length to 128 and crosses the cancellation compaction threshold. The test checks the head resets, the backing capacity is retained, all remaining waiter identities preserve FIFO order, and the queue drains without a slot leak.
 - Test-only coverage; no production defect or behavior change is asserted. The regression has not yet been executed. The grant schedule stops at head 64 so cancellation, rather than grant, is the operation that crosses the compaction threshold.
 - Next: run the focused test in normal and Race modes, then continue auditing task queue cleanup invariants. No GitHub Actions/CI state was consulted.
+
+### #1287 — Fix cancellation-compaction regression diagnostic
+
+- The #1286 user-provided debug log showed both focused normal and Race builds failing at compile time: the final Fatalf call passed the integer capacity before the boolean order-preservation value, mismatching the %t and %d verbs.
+- Corrected the argument order only; test behavior and production code are unchanged.
+- Re-run gofmt and the focused normal/Race tests. Results remain pending until a new debug*.log is provided. No GitHub Actions/CI state was consulted.
