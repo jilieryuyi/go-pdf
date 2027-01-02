@@ -6,26 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   198d84d4..03fa3d27  main       -> origin/main
-Updating 198d84d4..03fa3d27
+   0d1dfbfe..cce295db  main       -> origin/main
+Updating 0d1dfbfe..cce295db
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  10 +-
- .../resolver_cache_close_reservation_test.go       | 127 +++++++++++++++++++++
- 2 files changed, 135 insertions(+), 2 deletions(-)
- create mode 100644 internal/syntax/resolver_cache_close_reservation_test.go
+ docs/DEVELOPMENT_PLAN.md                           |   8 +-
+ .../syntax/resolver_cache_cleanup_panic_test.go    | 129 +++++++++++++++++++++
+ 2 files changed, 136 insertions(+), 1 deletion(-)
+ create mode 100644 internal/syntax/resolver_cache_cleanup_panic_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_cache_close_reservation_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_cache_cleanup_panic_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCloseDuringCacheReservationCallbackReleasesUnpublishedLease|TestObjectResolverCacheReservationErrorReleasesPartialLease)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.422s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCloseAttemptsAllCacheReleasesAfterOwnerPanic|TestObjectResolverEvictionAttemptsCacheReleaseAfterOwnerPanic)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.469s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverCloseDuringCacheReservationCallbackReleasesUnpublishedLease|TestObjectResolverCacheReservationErrorReleasesPartialLease)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.340s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverCloseAttemptsAllCacheReleasesAfterOwnerPanic|TestObjectResolverEvictionAttemptsCacheReleaseAfterOwnerPanic)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.259s
 
 ===== exit 0 =====
