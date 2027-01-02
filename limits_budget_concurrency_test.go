@@ -242,3 +242,100 @@ func TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex(t *testi
 			waiters, queueLen, active, maxQueuedTasks, maxQueuedTasks)
 	}
 }
+
+
+type panicOnCanceledTaskErrContext struct {
+	context.Context
+	done chan struct{}
+	checks int
+}
+
+func newPanicOnCanceledTaskErrContext() *panicOnCanceledTaskErrContext {
+	done := make(chan struct{})
+	close(done)
+	return &panicOnCanceledTaskErrContext{Context: context.Background(), done: done}
+}
+
+func (c *panicOnCanceledTaskErrContext) Done() <-chan struct{} {
+	return c.done
+}
+
+func (c *panicOnCanceledTaskErrContext) Err() error {
+	c.checks++
+	if c.checks == 2 {
+		panic("task budget cancellation Context.Err panic")
+	}
+	return nil
+}
+
+func TestBudgetAcquireTaskCancellationErrPanicRemovesWaiterAndUnblocksFollower(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	held, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("initial AcquireTask() error = %v", err)
+	}
+	ctx := newPanicOnCanceledTaskErrContext()
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "task budget cancellation Context.Err panic" {
+				t.Fatalf("canceled AcquireTask panic = %v, want injected Context.Err panic", recovered)
+			}
+		}()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+	if ctx.checks != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", ctx.checks)
+	}
+
+	budget.taskMu.Lock()
+	waiters := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if waiters != 0 || queueLen != 0 || active != 1 {
+		t.Fatalf("state after cancellation Context.Err panic = waiters:%d queue:%d active:%d, want 0,0,1",
+			waiters, queueLen, active)
+	}
+
+	followerResult := make(chan error, 1)
+	followerRelease := make(chan func(), 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		followerResult <- acquireErr
+		if acquireErr == nil {
+			followerRelease <- release
+		}
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		budget.taskMu.Unlock()
+		if queued == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			held()
+			t.Fatal("follower did not enter the task queue")
+		}
+		runtime.Gosched()
+	}
+	held()
+	select {
+	case acquireErr := <-followerResult:
+		if acquireErr != nil {
+			t.Fatalf("follower AcquireTask() error = %v", acquireErr)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("follower remained blocked after held task release")
+	}
+	select {
+	case release := <-followerRelease:
+		release()
+	case <-time.After(5 * time.Second):
+		t.Fatal("follower did not return its task release function")
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active task slots after follower release = %d, want 0", got)
+	}
+}
