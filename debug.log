@@ -6,35 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   84bc521b..6657e23f  main       -> origin/main
-Updating 84bc521b..6657e23f
+   d49faaeb..a55732bf  main       -> origin/main
+Updating d49faaeb..a55732bf
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   8 ++
- .../resolver_compressed_container_lease_test.go    | 109 +++++++++++++++++++++
- 2 files changed, 117 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                           | 10 +++
+ .../resolver_compressed_container_lease_test.go    | 71 ++++++++++++++++++++++
+ 2 files changed, 81 insertions(+)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberAdmissionPanicSurvivesNestedReleasePanics$|^TestObjectResolverCloseAggregatesParserAndCacheReleasePanicsAcrossEntries$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.569s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_compressed_container_lease_test.go:227:43: undefined: context
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.853s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_compressed_container_lease_test.go:227:43: undefined: context
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.662s
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberAdmissionPanicSurvivesNestedReleasePanics$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_compressed_container_lease_test.go:227:43: undefined: context
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
