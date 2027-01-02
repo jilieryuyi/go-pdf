@@ -49761,3 +49761,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test ./internal/syntax -run '^TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose$' -count=20 -timeout=120s`
   `go test -race ./internal/syntax -run '^TestObjectResolverConcurrentStreamLeasesSurviveEvictionAndClose$' -count=10 -timeout=120s`
 - Next: 检查该并发 Stream lease 测试的普通/Race 日志；若通过，继续审查 producer cancellation 与 waiter retry 在 Stream 间接 /Length 依赖对象的嵌套解析和 Close 竞争。
+
+
+### #1344 — 覆盖间接 /Length 子解析分配与外层 Stream caller lease 的共同生命周期
+
+- 本轮根目录 `debug*.log` 仅有 `debug.log`。日志 checkout 从 `145285de` 快进到 `eade00e`；`go test ./... -timeout=300s` 退出 0，`internal/syntax` 新鲜执行 19.412s，其他包缓存。新增 #1343 定向普通测试 `-count=20` 通过（0.106s），定向 Race 测试 `-count=10` 通过（2.636s）。
+- 审查间接 Stream `/Length` 解析：`readObject` 为外层对象创建 parser allocation lease，并将同一 lease 传入 `resolveStreamLengthWithLeaseContext`；嵌套标量解析的 token/对象分配因此与外层 Stream 共用生命周期，而嵌套 ReaderAt read-window 仍独立释放。producer cancellation、active waiter retry、独立 waiter cancellation 已有专门回归测试覆盖。
+- 新增 `TestObjectResolverIndirectLengthStreamLeaseSurvivesClose`：以真实 ReaderAt 数据解析引用另一个对象的 `/Length` Stream，确认嵌套长度对象解析产生的 parser allocations 在 caller lease 活跃时未释放；Resolver Close 后仍可读 Stream.Data；caller lease 重复 release 后 admitted/released allocation units 完全相等。
+- 本轮没有发现生产实现缺陷；新增测试只补充生命周期回归覆盖，尚未由用户日志执行。普通/Race 定向验证待确认。
+- Focused validation:
+  `go test ./internal/syntax -run '^TestObjectResolverIndirectLengthStreamLeaseSurvivesClose$' -count=20 -timeout=120s`
+  `go test -race ./internal/syntax -run '^TestObjectResolverIndirectLengthStreamLeaseSurvivesClose$' -count=10 -timeout=120s`
+- Next: 验证该测试；然后审查 indirect /Length 嵌套解析遇到 ReaderAt panic、allocation reservation callback panic 或 Close 竞争时，外层 parser lease 和嵌套 read-window 是否都能准确释放。
