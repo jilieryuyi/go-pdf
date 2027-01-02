@@ -1264,6 +1264,191 @@ func TestObjectResolverCanceledOversizedProducerAtPublicationAllowsActiveWaiterR
 	}
 }
 
+
+func TestObjectResolverLeasedOversizedWaiterRetriesAfterCloseAtPublication(t *testing.T) {
+	payload := bytes.Repeat([]byte("y"), 256)
+	data := append([]byte("10 0 obj ("), payload...)
+	data = append(data, []byte(") endobj")...)
+	readerStarted := make(chan struct{})
+	allowReader := make(chan struct{})
+	var readMu sync.Mutex
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readMu.Lock()
+		readCalls++
+		call := readCalls
+		readMu.Unlock()
+		if call == 1 {
+			close(readerStarted)
+			<-allowReader
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+
+	var allocationMu sync.Mutex
+	var admittedUnits, releasedUnits uint64
+	var cacheReservationCalls int
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		10: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		MaxCachedBytes: 32,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			allocationMu.Lock()
+			admittedUnits += units
+			allocationMu.Unlock()
+			return func() {
+				allocationMu.Lock()
+				releasedUnits += units
+				allocationMu.Unlock()
+			}, nil
+		},
+		ReserveCachedBytes: func(int64) (func(), error) {
+			allocationMu.Lock()
+			cacheReservationCalls++
+			allocationMu.Unlock()
+			return func() {}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 10}
+
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	defer cancelProducer()
+	producerDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(producerCtx, ref)
+		producerDone <- resolveErr
+	}()
+	select {
+	case <-readerStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not enter ReaderAt")
+	}
+
+	waiterCtx := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	type leasedResult struct {
+		object  IndirectObject
+		release func()
+		err     error
+	}
+	waiterDone := make(chan leasedResult, 1)
+	go func() {
+		object, release, resolveErr := resolver.ResolveContextWithLease(waiterCtx, ref)
+		waiterDone <- leasedResult{object: object, release: release, err: resolveErr}
+	}()
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(2 * time.Second):
+		t.Fatal("leased waiter did not reach the in-flight admission checkpoint")
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[ref]
+		waiters := 0
+		if call != nil {
+			waiters = call.waiters
+		}
+		resolver.mu.Unlock()
+		if waiters == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("leased waiter did not join the oversized producer")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	// Force Close and producer cancellation into the post-parse,
+	// pre-publication window. The already-admitted waiter must retain its
+	// admission across retry and receive its own uncached parser lease.
+	resolver.admissionMu.Lock()
+	close(allowReader)
+	deadline = time.Now().Add(2 * time.Second)
+	for len(resolver.readSlots) != 0 {
+		if time.Now().After(deadline) {
+			resolver.admissionMu.Unlock()
+			t.Fatal("producer did not finish parsing while publication was gated")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if err := resolver.Close(); err != nil {
+		resolver.admissionMu.Unlock()
+		t.Fatalf("Close before canceled producer publication: %v", err)
+	}
+	cancelProducer()
+	resolver.admissionMu.Unlock()
+
+	select {
+	case resolveErr := <-producerDone:
+		if !errors.Is(resolveErr, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", resolveErr)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled producer did not finish")
+	}
+
+	var result leasedResult
+	select {
+	case result = <-waiterDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("admitted leased waiter did not retry after Close")
+	}
+	if result.err != nil {
+		t.Fatalf("leased waiter retry after Close: %v", result.err)
+	}
+	if result.object.ObjectNumber != ref.ObjectNumber {
+		t.Fatalf("leased waiter object number = %d, want %d", result.object.ObjectNumber, ref.ObjectNumber)
+	}
+	if value, ok := result.object.Value.(String); !ok || len(value) != len(payload) {
+		t.Fatalf("leased waiter payload = type %T length %d, want String length %d", result.object.Value, len(value), len(payload))
+	}
+	if result.release == nil {
+		t.Fatal("successful ResolveContextWithLease returned a nil release function")
+	}
+
+	allocationMu.Lock()
+	activeUnits := admittedUnits - releasedUnits
+	gotCacheReservationCalls := cacheReservationCalls
+	allocationMu.Unlock()
+	if activeUnits == 0 {
+		result.release()
+		t.Fatal("caller parser-allocation lease was not retained after retry")
+	}
+	if gotCacheReservationCalls != 0 {
+		result.release()
+		t.Fatalf("cache reservation callbacks = %d, want 0 for oversized object", gotCacheReservationCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		result.release()
+		t.Fatalf("oversized result was cached after Close: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+
+	result.release()
+	result.release()
+	allocationMu.Lock()
+	admitted, released := admittedUnits, releasedUnits
+	allocationMu.Unlock()
+	if admitted != released {
+		t.Fatalf("parser allocation units after idempotent caller release: admitted=%d released=%d", admitted, released)
+	}
+	readMu.Lock()
+	gotReadCalls := readCalls
+	readMu.Unlock()
+	if gotReadCalls != 2 {
+		t.Fatalf("ReaderAt calls = %d, want producer read plus leased waiter retry", gotReadCalls)
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight resolutions after leased retry = %d, want 0", inflight)
+	}
+}
+
 func TestObjectResolverDoesNotCacheEntryLargerThanBudget(t *testing.T) {
 	data := []byte("9 0 obj (a payload larger than the cache budget) endobj")
 	xref := XRefTable{Entries: map[uint32]XRefEntry{
