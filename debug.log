@@ -6,26 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9d87a79e..73ab31c1  main       -> origin/main
-Updating 9d87a79e..73ab31c1
+   20f4da9c..72cd1a8e  main       -> origin/main
+Updating 20f4da9c..72cd1a8e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 11 +++++--
- limits_budget_concurrency_test.go | 69 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 78 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |   8 ++-
+ limits_budget_concurrency_test.go | 100 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 107 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	11.008s
+ok  	github.com/jilieryuyi/go-pdf	10.449s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower|TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.171s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower|TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot|TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.123s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower|TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.396s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower|TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskDonePanicAfterGrantReleasesSlot|TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.443s
 
 ===== exit 0 =====
