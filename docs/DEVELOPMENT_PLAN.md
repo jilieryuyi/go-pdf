@@ -49773,3 +49773,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test ./internal/syntax -run '^TestObjectResolverIndirectLengthStreamLeaseSurvivesClose$' -count=20 -timeout=120s`
   `go test -race ./internal/syntax -run '^TestObjectResolverIndirectLengthStreamLeaseSurvivesClose$' -count=10 -timeout=120s`
 - Next: 验证该测试；然后审查 indirect /Length 嵌套解析遇到 ReaderAt panic、allocation reservation callback panic 或 Close 竞争时，外层 parser lease 和嵌套 read-window 是否都能准确释放。
+
+### #1345 — 验证间接 /Length ReaderAt panic 时嵌套与外层资源均释放
+
+- #1344 的普通与 Race 定向测试已由本轮 debug.log 确认通过：普通 -count=20（0.072s），Race -count=10（2.615s）。全量测试退出 0，internal/syntax 新鲜执行 19.282s，其余包 cached。
+- 审查 readAtWindowContext、readObject 与 resolveStreamLengthWithLeaseContext：ReaderAt panic 由 read-window defer 捕获并尝试释放本层读预算、slot 和外部 read reservation；嵌套 /Length 解析的 panic 再由外层 read-window defer 释放外层窗口，最终由 readObject defer 释放 parser-allocation lease。现有测试分别覆盖 read-window admission / Context panic 和 parser-allocation admission panic，但没有把真实间接 /Length 两层读取串在一起验证 ReaderAt panic 清理。
+- 新增 TestObjectResolverIndirectLengthReaderAtPanicReleasesNestedAndOuterLeases：让外层 Stream ReaderAt 成功、嵌套 /Length ReaderAt panic；断言 panic 原样传播、两次 read-window reservation 均恰好释放、外层及嵌套 parser allocation 全部归还，并且本地读字节预算、等待者队列和并发读 slot 全部清零。
+- 本次只增加测试，没有发现足以修改生产实现的缺陷。新测试尚未执行；不宣称通过。
+- Focused validation:
+  go test ./internal/syntax -run '^TestObjectResolverIndirectLengthReaderAtPanicReleasesNestedAndOuterLeases$' -count=20 -timeout=120s
+  go test -race ./internal/syntax -run '^TestObjectResolverIndirectLengthReaderAtPanicReleasesNestedAndOuterLeases$' -count=10 -timeout=120s
+- Next: 检查新测试普通/Race 日志；再将外部 ReserveReadBytes release callback panic 纳入同一间接 /Length 路径，确认原始 ReaderAt panic 优先级与所有释放回调的执行边界。
