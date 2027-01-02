@@ -1,3 +1,12 @@
+### #1310 — Reject encryption inherited through incremental revisions
+
+- Added a two-revision PDF regression where the original trailer declares `/Encrypt` and the newest incremental trailer omits it. `ParseXRefChain` must inherit the older trailer key, and `OpenPDF` must reject the effective document with `ErrUnsupported` rather than treating the newest trailer in isolation.
+- This closes a security-sensitive coverage gap in the existing fail-closed encryption policy. The production path already checks the merged effective trailer; this is test-only hardening, with no parser behavior change.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFRejectsEncryptionInheritedFromPreviousRevision$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFRejectsEncryptionInheritedFromPreviousRevision$' -count=25 -timeout=120s`
+- The current root `debug.log` validates #1309 only and predates this regression; no execution result is claimed for #1310.
+
 ### #1309 — Fail closed for every present trailer /Encrypt value
 
 - Extended the encrypted-PDF regression beyond a well-formed indirect reference. Direct dictionaries, null, and an invalid boolean value are also rejected as `ErrUnsupported` whenever the effective trailer contains the `/Encrypt` key. This locks in the deliberate fail-closed rule: unsupported encryption declarations must never be interpreted as an unencrypted document merely because their value is malformed or has the wrong object form.
