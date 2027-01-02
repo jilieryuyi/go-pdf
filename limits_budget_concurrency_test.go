@@ -951,3 +951,164 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesQueuedFollower(t *testing
 	}
 }
 
+
+
+type gatedPanicOnCanceledTaskErrContext struct {
+	*panicOnCanceledTaskErrContext
+	doneRequested chan struct{}
+	allowDone     chan struct{}
+}
+
+func (c *gatedPanicOnCanceledTaskErrContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	<-c.allowDone
+	return c.done
+}
+
+// Removing a canceled middle waiter must preserve FIFO order after the queue
+// head has advanced and an earlier waiter still owns the active slot.
+func TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	held, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("initial AcquireTask() error = %v", err)
+	}
+
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	firstResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		firstResult <- acquireResult{release: release, err: acquireErr}
+	}()
+
+	waitForWaiters := func(want int) {
+		t.Helper()
+		deadline := time.Now().Add(2 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("queued waiters = %d, want %d", queued, want)
+			}
+			runtime.Gosched()
+		}
+	}
+	waitForWaiters(1)
+
+	// Keep a second waiter queued while the first receives the held slot. This
+	// advances taskQueueHead without emptying the queue.
+	secondResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		secondResult <- acquireResult{release: release, err: acquireErr}
+	}()
+	waitForWaiters(2)
+	held()
+
+	var first acquireResult
+	select {
+	case first = <-firstResult:
+		if first.err != nil || first.release == nil {
+			t.Fatalf("first queued AcquireTask() = (%v, %v), want release and nil error", first.release, first.err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("first queued waiter did not receive the held slot")
+	}
+
+	budget.taskMu.Lock()
+	if budget.taskQueueHead == 0 || budget.taskWaiters != 1 {
+		head, waiters := budget.taskQueueHead, budget.taskWaiters
+		budget.taskMu.Unlock()
+		t.Fatalf("queue after first grant = head:%d waiters:%d, want advanced head and one waiter", head, waiters)
+	}
+	secondWaiter := budget.taskQueue[budget.taskQueueHead]
+	budget.taskMu.Unlock()
+
+	ctx := &gatedPanicOnCanceledTaskErrContext{
+		panicOnCanceledTaskErrContext: newPanicOnCanceledTaskErrContext(),
+		doneRequested:                 make(chan struct{}),
+		allowDone:                     make(chan struct{}),
+	}
+	canceledResult := make(chan any, 1)
+	go func() {
+		defer func() { canceledResult <- recover() }()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+	select {
+	case <-ctx.doneRequested:
+	case <-time.After(2 * time.Second):
+		close(ctx.allowDone)
+		first.release()
+		t.Fatal("canceled middle waiter did not enter Context.Done")
+	}
+	waitForWaiters(2)
+
+	followerResult := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(context.Background())
+		followerResult <- acquireResult{release: release, err: acquireErr}
+	}()
+	waitForWaiters(3)
+	budget.taskMu.Lock()
+	followerWaiter := budget.taskQueue[len(budget.taskQueue)-1]
+	budget.taskMu.Unlock()
+
+	close(ctx.allowDone)
+	select {
+	case recovered := <-canceledResult:
+		if recovered != "task budget cancellation Context.Err panic" {
+			t.Fatalf("canceled middle waiter panic = %v, want injected Context.Err panic", recovered)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled middle waiter did not return after Context.Err panic")
+	}
+
+	budget.taskMu.Lock()
+	head := budget.taskQueueHead
+	waiters := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - head
+	orderPreserved := queueLen == 2 &&
+		budget.taskQueue[head] == secondWaiter &&
+		budget.taskQueue[head+1] == followerWaiter
+	budget.taskMu.Unlock()
+	if waiters != 2 || !orderPreserved {
+		t.Fatalf("queue after middle cancellation = waiters:%d orderPreserved:%t, want 2,true", waiters, orderPreserved)
+	}
+
+	first.release()
+	select {
+	case got := <-secondResult:
+		if got.err != nil || got.release == nil {
+			t.Fatalf("second waiter AcquireTask() = (%v, %v), want release and nil error", got.release, got.err)
+		}
+		got.release()
+	case <-time.After(2 * time.Second):
+		t.Fatal("first remaining FIFO waiter did not receive the released slot")
+	}
+
+	select {
+	case got := <-followerResult:
+		if got.err != nil || got.release == nil {
+			t.Fatalf("follower AcquireTask() = (%v, %v), want release and nil error", got.release, got.err)
+		}
+		got.release()
+	case <-time.After(2 * time.Second):
+		t.Fatal("later FIFO follower did not receive the slot after the second waiter")
+	}
+
+	budget.taskMu.Lock()
+	waiters = budget.taskWaiters
+	queueLen = len(budget.taskQueue) - budget.taskQueueHead
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if waiters != 0 || queueLen != 0 || active != 0 {
+		t.Fatalf("final task state = waiters:%d queue:%d active:%d, want 0,0,0", waiters, queueLen, active)
+	}
+}

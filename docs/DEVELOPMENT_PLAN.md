@@ -1,3 +1,10 @@
+### #1282 — Preserve FIFO order when a canceled middle task waiter panics
+
+- Add a deterministic regression for cancellation cleanup after the task queue head has advanced and a live FIFO waiter remains ahead of the canceled waiter.
+- Queue a later follower behind the canceled waiter, inject a panic from the cancellation branch's final `Context.Err()`, and verify that removal preserves the two surviving waiter identities and their FIFO order.
+- Verify that both surviving waiters receive and release the slot in order, with zero active slots and an empty queue at completion.
+- Test-only regression; ordinary and Race execution are pending.
+
 ### #1281 — Preserve an already-queued follower when cancellation Context.Err panics
 
 - Cover the cancellation branch where the head waiter is still ungranted, but a FIFO follower is already queued behind it.
