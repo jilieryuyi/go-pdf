@@ -1,3 +1,10 @@
+func TestPageExtGStateNilDocumentReturnsInvalidInput(t *testing.T) {
+	var doc *Document
+	if _, err := doc.PageExtGState(0, "GS"); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("PageExtGState on nil Document error = %v, want ErrInvalidInput", err)
+	}
+}
+
 package pdf
 
 import (

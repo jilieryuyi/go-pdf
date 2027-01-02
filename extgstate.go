@@ -64,6 +64,9 @@ type ExtGStateAttributes struct {
 // PageExtGState resolves a named ExtGState resource for a page. Returned slices
 // are owned by the caller. Unsupported complex entries fail explicitly.
 func (d *Document) PageExtGState(pageIndex int, name string) (ExtGStateAttributes, error) {
+	if d == nil {
+		return ExtGStateAttributes{}, nilDocumentError("graphics", "PageExtGState")
+	}
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed { return ExtGStateAttributes{}, &Error{Code: ErrClosed, Stage: "graphics", Op: "PageExtGState", Offset: -1, Object: -1, Page: pageIndex} }

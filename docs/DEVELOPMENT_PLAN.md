@@ -1,3 +1,13 @@
+### #1306 — Return a structured error from PageExtGState on a nil receiver
+
+- Continued the public Document API lifecycle audit and found that PageExtGState dereferenced d.mu without checking whether the receiver was nil. This differed from Page, PageCount, content-stream, and font-resource entry points, which return the standard nil-document error.
+- Added a nil-receiver guard using nilDocumentError("graphics", "PageExtGState") and a focused regression requiring ErrInvalidInput instead of a panic.
+- Production fix and regression test. The user-provided latest log records successful go vet ./... and go test ./... -timeout=300s at the parent revision; it does not validate this change.
+- Focused validation:
+  `go test . -run '^TestPageExtGStateNilDocumentReturnsInvalidInput$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestPageExtGStateNilDocumentReturnsInvalidInput$' -count=25 -timeout=120s`
+- Next: inspect fresh focused ordinary and Race results, then continue auditing nil-receiver behavior across the remaining public Document resource APIs.
+
 ### #1304 — Preserve nested immediate admission when outer Context.Err panics
 
 - Continued the task-slot ownership audit after #1303 passed its ordinary and Race repetitions. The immediate-admission branch had a panic-cleanup test, and queued-grant callback reentrancy had separate coverage, but no regression combined a post-admission `Context.Err()` callback that re-enters `AcquireTask` with a subsequent panic.
