@@ -5,7 +5,14 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-pdf
+   6552c4d5..de0f77e1  main       -> origin/main
+Updating 6552c4d5..de0f77e1
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
+ document_pdf.go          |  3 +++
+ document_pdf_test.go     | 16 ++++++++++++++++
+ 3 files changed, 29 insertions(+)
 
 ===== exit 0 =====
 
@@ -13,19 +20,7 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	8.791s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsDirectTrailerRoot$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.999s
 
 ===== exit 0 =====
