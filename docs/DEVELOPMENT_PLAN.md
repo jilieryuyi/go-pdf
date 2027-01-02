@@ -1,3 +1,13 @@
+### #1262 — Release a published leased waiter when cancellation wins delivery after producer cleanup panic
+
+- The supplied root `debug.log` (1,104 bytes; the only root `debug*.log` match) records a checkout at corrected #1261 commit `4c470ca3`, successful gofmt, focused ordinary testing (7.763s), and focused Race testing (2.257s). #1261 is now verified in both modes.
+- Continued the publication/lease audit by combining two independently covered boundaries: a leased waiter canceled after publication but before its final delivery check, and a producer that panics while releasing an evicted cache reservation after publication. The waiter must relinquish its already-provisioned independent parser-owner reference even though the producer has unwound; the cache-owned reference must remain valid until `Close`.
+- Added `TestObjectResolverCanceledPublishedWaiterReleasesLeaseAfterProducerCacheReleasePanic`. It pauses the waiter at the post-publication cancellation checkpoint, waits for the producer's eviction-release panic, then cancels delivery and verifies the waiter receives no lease, cache reservations are released once, and parser allocation units reach zero after `Close`.
+- The new regression is committed for local ordinary and Race execution; it has not been executed in this session.
+
+### #1261 — Preserve published waiter leases across producer cache-release panic
+
+- The corrected LRU-eviction scenario is verified by the supplied root `debug.log` (1,104 bytes; the only root `debug*.log` match): after checkout of `4c470ca3`, gofmt exited 0, focused ordinary testing passed in 7.763s, and focused Race testing passed in 2.257s. The test proves that a published leased waiter survives the producer's cache-release panic and resolver shutdown until its own lease is released.
 ### #1261 — Preserve published waiter leases across producer cache-release panic
 
 - Audited the resolver publication boundary after #1260. Publication provisions independent parser-owner references for the producer and every active leased waiter, closes the in-flight completion channel, and then invokes detached cache cleanup callbacks. `ReserveCachedBytes` release callbacks remain attached to their cache entries until eviction or `Close`; they are not invoked merely because a new entry is published. A panic while releasing an evicted entry must relinquish only the producer's reference, leaving the already-published waiter's reference valid across resolver shutdown.
