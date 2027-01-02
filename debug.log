@@ -6,36 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   631ea53f..390207fe  main       -> origin/main
-Updating 631ea53f..390207fe
+   8cb6751f..3358db31  main       -> origin/main
+Updating 8cb6751f..3358db31
 Fast-forward
- docs/DEVELOPMENT_PLAN.md    | 8 ++++++++
- internal/syntax/resolver.go | 6 ++++++
- 2 files changed, 14 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         | 15 ++++++++++-
+ internal/syntax/resolver_test.go | 58 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 72 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.563s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.763s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*Stream|TestObjectResolver.*Context' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.789s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverStreamDataCopyFailurePrefersLateCancellation$' -count=1 -v -timeout=60s =====
+=== RUN   TestObjectResolverStreamDataCopyFailurePrefersLateCancellation
+--- PASS: TestObjectResolverStreamDataCopyFailurePrefersLateCancellation (0.00s)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.204s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.701s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.577s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.126s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.280s
 
 ===== exit 0 =====
