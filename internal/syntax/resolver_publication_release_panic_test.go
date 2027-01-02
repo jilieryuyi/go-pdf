@@ -674,6 +674,7 @@ func TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic(t *testin
 	var admittedUnits atomic.Int64
 	var releasedUnits atomic.Int64
 	var parserReleaseCalls atomic.Int32
+	var panicOnParserRelease atomic.Bool
 	var cacheReservationCount atomic.Int32
 	var cacheReleaseCalls atomic.Int32
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
@@ -684,9 +685,11 @@ func TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic(t *testin
 		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
 			admittedUnits.Add(int64(units))
 			return func() {
-				parserReleaseCalls.Add(1)
 				releasedUnits.Add(int64(units))
-				panic("final parser allocation release panic")
+				if panicOnParserRelease.Load() {
+					parserReleaseCalls.Add(1)
+					panic("final parser allocation release panic")
+				}
 			}, nil
 		},
 		ReserveCachedBytes: func(int64) (func(), error) {
@@ -817,6 +820,10 @@ func TestObjectResolverSiblingWaiterLeaseReleasePanicAfterContextPanic(t *testin
 		t.Fatalf("parser allocation units before final sibling release = %d, want positive", outstanding)
 	}
 
+	// The seeded cache entry is also released during the producer's LRU
+	// eviction. Keep that earlier cleanup non-panicking; inject the parser
+	// release panic only when the surviving waiter drops the final target lease.
+	panicOnParserRelease.Store(true)
 	var recovered any
 	func() {
 		defer func() { recovered = recover() }()
