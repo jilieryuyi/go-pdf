@@ -49724,3 +49724,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - 本轮根目录完整 `debug*.log` 集合只有 `debug.log`。日志对应 checkout `e6ec532623d79913d2c3e835673b305731b7929a`：`go test ./... -timeout=300s` 退出 0，其中 `internal/syntax` 新鲜运行 17.988s、其余包为缓存；`TestObjectResolverInvalidCompressedMemberIndexDoesNotPoisonSharedHeader` 普通模式 `-count=20` 与 Race 模式 `-count=10` 均通过。最新 `c62dfc5` 仅更新了该测试日志，没有改变被测源码。
 - 结论：本轮配置稳定性审计未发现生产缺陷，不增加无依据的缓存键或防御性复制。
 - 下一步：继续审计 decoded object-stream 缓存中 `Stream.Dictionary`、`Stream.Data` 及嵌套元数据的只读所有权边界，重点检查 resolver 缓存对象、解码消费者和外部回调之间是否存在可变别名。
+
+
+### #1340 — 审计共享解码对象流的可变数据所有权
+
+- 检查 Stream 的完整对象图：Dictionary、Data、IntegerTokens、ArrayIntegerTokens、NestedIntegerTokens 均为可变 map/slice；生产解析路径在释放 ReaderAt 窗口前复制 Data 和 token 元数据，字典及其 Name/String/Array/Dictionary 子对象由 parser 自己分配，并由 parser-allocation lease 持有。
+- Resolver 返回的缓存对象与其嵌套 map/slice 是共享只读视图；公开注释明确要求所有返回值（包括 Stream.Data）按只读处理。对象流解码对未压缩数据返回同一 Data backing array，对 Flate 数据返回新解码缓冲；decoded-call lease 与容器 parser lease 在消费者完成前维持其生命周期。未发现生产内部对共享对象图的写入，也未发现需要额外深拷贝的所有权断点。
+- 本轮仓库根目录 debug*.log 仅有 debug.log。当前日志对应 checkout ba2a9baf，go test ./... -timeout=300s 全部包均显示 (cached)；这只能证明命令退出 0，不能作为本轮源码的重新执行验证。该日志提交相对上一版移除了此前 internal/syntax 的新鲜测试输出及目标用例普通/Race 输出；旧版记录可从 7e3bc66 的提交 diff 追溯，但本轮不把它冒充为当前日志的新鲜验证。
+- 结论：本轮静态所有权审计未发现生产缺陷；没有新增测试或生产代码修改。由于当前日志均为缓存结果，新增验证状态保持未验证。
+- 下一步：针对 Resolver 缓存返回的 Stream 对象图补充所有权回归：验证解析结果的字典/嵌套 Name 与 token metadata 不别名 ReaderAt 输入，且 resolver lease 释放前后的缓存对象生命周期一致；用普通和 Race 模式运行专门测试。
