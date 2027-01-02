@@ -49357,3 +49357,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   go test . -run '^TestOpenPDFRejectsDirectTrailerRoot$' -count=1 -timeout=120s
 - Next: validate the regression from a fresh log, then inspect whether optional trailer entries /Info, /Encrypt, and /ID are intentionally unsupported or silently ignored in ways that affect document correctness.
 
+### #1308 — Reject encrypted PDFs until decryption is implemented
+
+- Audited the `OpenPDF` initialization path and confirmed that it did not inspect the effective trailer `/Encrypt` entry. The parser therefore proceeded to expose encrypted stream bytes through APIs that expect decoded PDF objects/content, without applying a PDF security handler. That can produce misleading parse results instead of clearly reporting that the document cannot be interpreted.
+- Reject any effective trailer containing `/Encrypt` with `ErrUnsupported` before constructing the object resolver or page tree. Presence is sufficient: malformed, direct, indirect, or inherited encryption declarations must not fall through as unencrypted input.
+- Added `TestOpenPDFRejectsEncryptedTrailer`, using a trailer `/Encrypt` reference and requiring the stable `ErrUnsupported` classification.
+- This is an explicit unsupported-feature boundary, not an implementation of Standard or public-key security handlers. The lower-level `Open` byte-source API remains unchanged.
+- Focused validation: `go test . -run '^TestOpenPDFRejectsEncryptedTrailer$' -count=1 -timeout=120s`.
+- Next: audit whether `/Info` and `/ID` need validation for current public APIs or can remain opaque trailer metadata until document metadata/security support is implemented.
+

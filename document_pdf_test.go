@@ -77,6 +77,22 @@ func TestDocumentPDFAPIsRejectNilReceiver(t *testing.T) {
 	}
 }
 
+func TestOpenPDFRejectsEncryptedTrailer(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Root 1 0 R"),
+		[]byte("/Root 1 0 R /Encrypt 4 0 R"),
+		1,
+	)
+	if bytes.Equal(data, minimalPDFForOpenTest()) {
+		t.Fatal("test fixture did not add the trailer /Encrypt entry")
+	}
+	_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if !IsCode(err, ErrUnsupported) {
+		t.Fatalf("OpenPDF error = %v, want ErrUnsupported for encrypted PDF", err)
+	}
+}
+
 func TestOpenPDFRejectsDirectTrailerRoot(t *testing.T) {
 	data := bytes.Replace(
 		minimalPDFForOpenTest(),

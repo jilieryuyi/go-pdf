@@ -222,6 +222,9 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 	if err != nil {
 		return fail(classifyOpenPDFParseError("xref", "OpenPDF", err))
 	}
+	if _, encrypted := xref.Trailer["Encrypt"]; encrypted {
+		return fail(wrapError(ErrUnsupported, "encryption", "OpenPDF", fmt.Errorf("encrypted PDFs are not supported")))
+	}
 	objects, err = syntax.NewObjectResolver(r, size, xref, syntax.ResolverOptions{
 		Parser: syntax.ParserOptions{
 			MaxDepth: opts.Limits.normalized().MaxRecursionDepth,
