@@ -1577,7 +1577,7 @@ func TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO(t *te
 	budget.taskMu.Unlock()
 	if head != 0 || queued != 64 || queueLen != 64 || capacity != originalCapacity || !orderPreserved {
 		t.Fatalf("queue after cancellation compaction = head:%d waiters:%d len:%d cap:%d orderPreserved:%t, want 0,64,64,%d,true",
-			head, queued, queueLen, capacity, originalCapacity, orderPreserved)
+			head, queued, queueLen, capacity, orderPreserved, originalCapacity)
 	}
 
 	// Waiter 63 currently owns the slot; then all remaining waiters must drain
