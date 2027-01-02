@@ -1055,7 +1055,7 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance(t *
 	select {
 	case first = <-firstResult:
 		if first.err != nil || first.release == nil {
-			t.Fatalf("first queued AcquireTask() = (%v, %v), want release and nil error", first.release, first.err)
+			t.Fatalf("first queued AcquireTask() = (release:%t, err:%v), want release and nil error", first.release != nil, first.err)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("first queued waiter did not receive the held slot")
@@ -1094,7 +1094,7 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance(t *
 	select {
 	case got := <-secondResult:
 		if got.err != nil || got.release == nil {
-			t.Fatalf("second waiter AcquireTask() = (%v, %v), want release and nil error", got.release, got.err)
+			t.Fatalf("second waiter AcquireTask() = (release:%t, err:%v), want release and nil error", got.release != nil, got.err)
 		}
 		got.release()
 	case <-time.After(2 * time.Second):
@@ -1104,7 +1104,7 @@ func TestBudgetAcquireTaskCancellationErrPanicPreservesFIFOAfterQueueAdvance(t *
 	select {
 	case got := <-followerResult:
 		if got.err != nil || got.release == nil {
-			t.Fatalf("follower AcquireTask() = (%v, %v), want release and nil error", got.release, got.err)
+			t.Fatalf("follower AcquireTask() = (release:%t, err:%v), want release and nil error", got.release != nil, got.err)
 		}
 		got.release()
 	case <-time.After(2 * time.Second):
