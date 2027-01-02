@@ -1,3 +1,10 @@
+### #1245 — Release canceled leased waiter claims independently during eviction panic
+
+- The root `debug*.log` set contains only `debug.log` (1,452 bytes). It confirms #1244's focused regression, related lease/eviction/waiter regressions, the complete `internal/syntax` package, and the package Race run all pass after the checkout fast-forwarded to `898c32a3`.
+- Continued auditing the in-flight publication path: every live leased waiter claim receives its own parser-owner reference before the producer closes the call; a waiter that observes cancellation after publication must relinquish only its own claim, while surviving waiters and the cache owner retain theirs.
+- Added `TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly`. Two leased waiters join a blocked producer. Once publication has provisioned both leases and the old cache-release callback is blocked, one waiter is canceled and must return `context.Canceled` without a lease; the other must receive and retain its lease despite the eventual eviction callback panic. The test then closes the resolver and verifies the active waiter alone keeps parser allocations alive until its idempotent release.
+- Regression-only change; no production defect established. The new test has not yet been executed. Run its focused test, related waiter/lease/eviction regressions, and the `internal/syntax` Race suite. No GitHub Actions/CI information was consulted.
+
 ### #1244 — Preserve leased waiter ownership across eviction callback panic
 
 - Read the complete root `debug*.log` set at main `f9f0a43228a8c1501b92140472a83481b37a6ebc`; the recursive tree is complete and contains only `debug.log` (1,330 bytes). It confirms #1243's focused caller-lease regression, the related owner/lease regression group, the uncached `internal/syntax` package, and its Race run all pass after the checkout fast-forwarded to `215c4e97`.
