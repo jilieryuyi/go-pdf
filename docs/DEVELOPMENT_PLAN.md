@@ -1,3 +1,14 @@
+### #1331 — Verify Form traversal call sites propagate cancellation during indirect local-resource resolution
+
+- The previous helper-level cancellation regression proved that the context-aware /XObject category resolver stops waiting on a shared in-flight indirect-object resolution. It did not prove that each page/Form traversal builder actually passes its caller Context into that helper.
+- Added a deterministic indirect Form-local /XObject category fixture with a ReaderAt gate on the category object. A background resolver owns the in-flight read while the traversal API joins it; canceling the traversal Context must return context.Canceled before the producer is released.
+- Covered the page XObject tree walker and recursive Form image, path, and text display-list builders in one table-driven regression. Each subtest creates an independent document/resolver and releases the blocked producer after checking waiter cancellation.
+- This test is added for fresh execution; no result is claimed for the new call-site regression in this commit.
+- Suggested focused verification:
+  `go test . -run '^TestFormTraversalCallSitesPropagateCancellationWhileWaitingForIndirectXObjectCategory$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestFormTraversalCallSitesPropagateCancellationWhileWaitingForIndirectXObjectCategory$' -count=1 -timeout=120s`
+- Next: inspect fresh ordinary and Race logs, then audit any remaining Context-taking Form APIs for background-context wrappers and verify task/resource release after cancellation.
+
 ### #1330 — Propagate Context through recursive Form resource lookup
 
 - A follow-up audit of the new resolveFormXObjectReferenceContext helper found that the page-level Form tree walker and the recursive path, image, and text DisplayList builders still called the legacy background-context wrapper when resolving their /Resources /XObject category.

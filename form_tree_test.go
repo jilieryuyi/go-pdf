@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"testing"
 	"time"
+	"sync"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/internal/font"
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
 func TestReserveFormXObjectTreeClipDescriptors(t *testing.T) {
@@ -731,5 +734,175 @@ func TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask(t *testing
 	ctx.release()
 	if active := doc.budget.ActiveTasks(); active != 0 {
 		t.Fatalf("active tasks after releasing test gate = %d, want 0", active)
+	}
+}
+
+
+// formCategoryBlockingReaderAt blocks only the indirect Form-local /XObject
+// category object. Page parsing and the root Form stream remain readable.
+type formCategoryBlockingReaderAt struct {
+	data []byte
+	targetOffset int64
+	entered chan struct{}
+	release chan struct{}
+	once sync.Once
+}
+
+func (r *formCategoryBlockingReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	if off == r.targetOffset {
+		r.once.Do(func() { close(r.entered) })
+		<-r.release
+	}
+	return bytes.NewReader(r.data).ReadAt(p, off)
+}
+
+func formIndirectXObjectCategoryPDFForTest() ([]byte, int64) {
+	outerPayload := []byte("/Inner Do")
+	pagePayload := []byte("/Outer Do")
+	imagePayload := []byte{}
+	objects := map[int][]byte{
+		1: []byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+		2: []byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 10 10] /Resources << /XObject << /Outer 4 0 R >> >> >>\nendobj\n"),
+		3: []byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>\nendobj\n"),
+		5: nil,
+		6: nil,
+		9: []byte("9 0 obj\n<< /Inner 6 0 R >>\nendobj\n"),
+	}
+	outer := bytes.NewBuffer(nil)
+	fmt.Fprintf(outer, "4 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject 9 0 R >> /Length %d >>\nstream\n", len(outerPayload))
+	outer.Write(outerPayload)
+	outer.WriteString("\nendstream\nendobj\n")
+	objects[4] = outer.Bytes()
+
+	page := bytes.NewBuffer(nil)
+	fmt.Fprintf(page, "5 0 obj\n<< /Length %d >>\nstream\n", len(pagePayload))
+	page.Write(pagePayload)
+	page.WriteString("\nendstream\nendobj\n")
+	objects[5] = page.Bytes()
+
+	image := bytes.NewBuffer(nil)
+	fmt.Fprintf(image, "6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n", len(imagePayload))
+	image.Write(imagePayload)
+	image.WriteString("\nendstream\nendobj\n")
+	objects[6] = image.Bytes()
+
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, 10)
+	for i := 1; i <= 9; i++ {
+		if object, ok := objects[i]; ok {
+			offsets[i] = data.Len()
+			data.Write(object)
+		}
+	}
+	xrefOffset := data.Len()
+	data.WriteString("xref\n0 10\n0000000000 65535 f \n")
+	for i := 1; i <= 9; i++ {
+		if offsets[i] == 0 {
+			data.WriteString("0000000000 00000 f \n")
+		} else {
+			fmt.Fprintf(&data, "%010d 00000 n \n", offsets[i])
+		}
+	}
+	fmt.Fprintf(&data, "trailer\n<< /Size 10 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", xrefOffset)
+	return data.Bytes(), int64(offsets[9])
+}
+
+func TestFormTraversalCallSitesPropagateCancellationWhileWaitingForIndirectXObjectCategory(t *testing.T) {
+	builders := []struct {
+		name string
+		build func(context.Context, *Document) error
+	}{
+		{
+			name: "page XObject tree",
+			build: func(ctx context.Context, doc *Document) error {
+				_, err := doc.TracePageXObjectTree(ctx, 0, ContentParseOptions{}, 8, 16)
+				return err
+			},
+		},
+		{
+			name: "recursive Form images",
+			build: func(ctx context.Context, doc *Document) error {
+				_, err := doc.BuildPageFormImageDisplayListContext(ctx, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
+				return err
+			},
+		},
+		{
+			name: "recursive Form paths",
+			build: func(ctx context.Context, doc *Document) error {
+				_, err := doc.BuildPageFormPathDisplayListContext(ctx, 0, ContentParseOptions{}, 0.25, 1000, 8, 16)
+				return err
+			},
+		},
+		{
+			name: "recursive Form text",
+			build: func(ctx context.Context, doc *Document) error {
+				_, err := doc.buildPageFormTextDisplayListContext(ctx, 0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 1000, geometry.Identity(), 8, 16)
+				return err
+			},
+		},
+	}
+
+	for _, builder := range builders {
+		t.Run(builder.name, func(t *testing.T) {
+			data, categoryOffset := formIndirectXObjectCategoryPDFForTest()
+			reader := &formCategoryBlockingReaderAt{
+				data: data,
+				targetOffset: categoryOffset,
+				entered: make(chan struct{}),
+				release: make(chan struct{}),
+			}
+			var releaseOnce sync.Once
+			releaseReader := func() { releaseOnce.Do(func() { close(reader.release) }) }
+
+			doc, err := OpenPDF(reader, int64(len(data)), OpenOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer doc.Close()
+			defer releaseReader()
+
+			categoryRef := syntax.Reference{ObjectNumber: 9}
+			producerDone := make(chan error, 1)
+			go func() {
+				_, err := doc.pdfState.objects.ResolveContext(context.Background(), categoryRef)
+				producerDone <- err
+			}()
+			select {
+			case <-reader.entered:
+			case <-time.After(5 * time.Second):
+				t.Fatal("indirect Form-local XObject category producer did not enter ReaderAt")
+			}
+
+			base, cancel := context.WithCancel(context.Background())
+			ctx := &observedPDFResolveContext{Context: base, waiting: make(chan struct{})}
+			waiterDone := make(chan error, 1)
+			go func() { waiterDone <- builder.build(ctx, doc) }()
+			select {
+			case <-ctx.waiting:
+			case <-time.After(5 * time.Second):
+				cancel()
+				t.Fatal("Form traversal did not join the in-flight indirect category resolution")
+			}
+			cancel()
+			select {
+			case err := <-waiterDone:
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("Form traversal error = %v, want context.Canceled", err)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("Form traversal remained blocked after caller cancellation")
+			}
+
+			releaseReader()
+			select {
+			case err := <-producerDone:
+				if err != nil {
+					t.Fatalf("background category producer ResolveContext(): %v", err)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("background category producer did not finish after ReaderAt release")
+			}
+		})
 	}
 }
