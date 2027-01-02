@@ -1,3 +1,12 @@
+### #1228 — Defer temporary PAU release panics to lease finalization
+
+- Re-read the complete root `debug*.log` set at main `cfebd0a8dc0a760cd28964ad5f1c9ea5aee03e52`; only `debug.log` exists. The nested stream-length ReaderAt panic regression now passes. Normal and Race package runs each report only `TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases`, where parser allocation release panic masks decoded payload release panic.
+- Traced the remaining failure to parser temporary-capacity handles: they were invoking external PAU release callbacks directly during parser finalization, before the compressed-object scope released its decoded-payload lease. A panicking temporary callback therefore became the active panic before the higher-level decoded lease cleanup ran.
+- Change `parserAllocationLease.acquireTemporary` handles to capture a callback panic exactly once and defer reporting it until the owning lease's final `Release`. Final release still attempts every reservation in reverse acquisition order and then reports the first recorded callback panic. Admission rollback paths that return both a release function and an error retain their immediate rollback semantics.
+- Added `TestParserAllocationTemporaryReleaseDefersPanicUntilLeaseCleanup` to verify early temporary releases do not interrupt enclosing cleanup, and final lease cleanup reports the panic after all callbacks are attempted. Existing compressed-member regression verifies decoded-payload panic precedence and exactly-once PAU settlement.
+- This is a remote source change; no Go test was executed in this session. Required next validation: the new allocation-lease test, the compressed-member panic regression, the full syntax package, and Race variants.
+- Next: verify panic precedence and lease accounting with fresh logs; then audit other early temporary release paths for correct enclosing-resource cleanup order. No GitHub Actions/CI information was consulted.
+
 ### #1227 — Investigate resolver panic-preservation regressions (fix pending)
 
 - Re-read the complete root `debug*.log` set at main `d552b1aea918675f41ea090b6036cf5bde0792b4`; the tree contains only `debug.log`.

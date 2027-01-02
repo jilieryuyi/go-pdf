@@ -492,6 +492,46 @@ func TestParserAllocationTemporaryReservationCanReleaseEarly(t *testing.T) {
 	}
 }
 
+
+func TestParserAllocationTemporaryReleaseDefersPanicUntilLeaseCleanup(t *testing.T) {
+	var releases []int
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		id := len(releases) + 1
+		return func() {
+			releases = append(releases, id)
+			if id == 2 {
+				panic("temporary release panic")
+			}
+		}, nil
+	})
+	first, err := lease.acquireTemporary(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := lease.acquireTemporary(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Returning temporary capacity must not interrupt a higher-level cleanup
+	// scope. The owning lease reports the callback panic at final release.
+	first()
+	second()
+	if len(releases) != 2 {
+		t.Fatalf("early releases = %v, want both callbacks attempted", releases)
+	}
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "temporary release panic" {
+				t.Fatalf("lease cleanup panic = %v, want temporary release panic", recovered)
+			}
+		}()
+		lease.Release()
+	}()
+	if !reflect.DeepEqual(releases, []int{1, 2}) {
+		t.Fatalf("release callbacks = %v, want each callback exactly once", releases)
+	}
+}
+
 func TestParserAllocationTemporaryReservationRollbackAfterReleasePanic(t *testing.T) {
 	var releases atomic.Int32
 	calls := 0

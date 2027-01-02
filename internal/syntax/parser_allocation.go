@@ -31,6 +31,7 @@ type parserAllocationLease struct {
 	mu       sync.Mutex
 	releases []func()
 	released bool
+	firstPanic any
 	once     sync.Once
 }
 
@@ -108,7 +109,23 @@ func (l *parserAllocationLease) acquireTemporary(ctx context.Context, units pars
 
 	var once sync.Once
 	release = func() {
-		once.Do(admittedRelease)
+		once.Do(func() {
+			// Temporary capacity may be returned while a higher-level resource
+			// (for example a decoded object-stream payload) is still in use.
+			// Record a release callback panic here and report it from the owning
+			// lease's final Release, after all enclosing cleanup scopes have had
+			// a chance to release their resources.
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					l.mu.Lock()
+					if l.firstPanic == nil {
+						l.firstPanic = recovered
+					}
+					l.mu.Unlock()
+				}
+			}()
+			admittedRelease()
+		})
 	}
 	pendingRelease = release
 	if err := ctx.Err(); err != nil {
@@ -141,12 +158,18 @@ func (l *parserAllocationLease) Release() {
 		releases := l.releases
 		l.releases = nil
 		l.mu.Unlock()
-		var firstPanic any
 		for i := len(releases) - 1; i >= 0; i-- {
-			if recovered := invokeParserAllocationRelease(releases[i]); recovered != nil && firstPanic == nil {
-				firstPanic = recovered
+			if recovered := invokeParserAllocationRelease(releases[i]); recovered != nil {
+				l.mu.Lock()
+				if l.firstPanic == nil {
+					l.firstPanic = recovered
+				}
+				l.mu.Unlock()
 			}
 		}
+		l.mu.Lock()
+		firstPanic := l.firstPanic
+		l.mu.Unlock()
 		if firstPanic != nil {
 			panic(firstPanic)
 		}
