@@ -6,27 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e1876459..189b9b52  main       -> origin/main
-Updating e1876459..189b9b52
+   71ecdb76..e3d7a548  main       -> origin/main
+Updating 71ecdb76..e3d7a548
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   8 ++
- ...resolver_decoded_producer_release_panic_test.go | 147 +++++++++++++++++++++
- 2 files changed, 155 insertions(+)
- create mode 100644 internal/syntax/resolver_decoded_producer_release_panic_test.go
+ docs/DEVELOPMENT_PLAN.md                           |  16 ++
+ .../resolver_compressed_release_panic_test.go      | 105 ++++++++++++
+ .../resolver_decoded_cancel_release_panic_test.go  | 180 +++++++++++++++++++++
+ 3 files changed, 301 insertions(+)
+ create mode 100644 internal/syntax/resolver_compressed_release_panic_test.go
+ create mode 100644 internal/syntax/resolver_decoded_cancel_release_panic_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamProducerContextPanicSurvivesFinalWaiterReleasePanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.314s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberParserPanicSurvivesDecodedLeaseReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.923s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamProducerContextPanicSurvivesFinalWaiterReleasePanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.263s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCompressedMemberParserPanicSurvivesDecodedLeaseReleasePanic$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.299s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.149s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestCanceledDecodedProducerReleasePanicStillAllowsSurvivingWaiterRetry|TestObjectResolverCompressedMemberParserPanicSurvivesDecodedLeaseReleasePanic|TestObjectResolverCompressedMemberAdmissionPanicReleasesObjectStreamLeases)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.308s
 
 ===== exit 0 =====
