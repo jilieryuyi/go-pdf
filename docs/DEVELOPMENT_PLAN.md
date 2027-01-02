@@ -10,8 +10,8 @@
 
 - Audited `Budget.AcquireTask`'s queued path. After appending a waiter and releasing `taskMu`, the direct `ctx.Done()` call was evaluated by `select`; if caller-provided `Done` panicked, the waiter remained in `taskQueue` and `taskWaiters`, potentially blocking later work and consuming queue capacity indefinitely.
 - Added panic-safe waiter cleanup around `Context.Done` acquisition. Cleanup removes an ungranted waiter or returns a concurrently granted task slot before re-panicking. The cancellation arm now shares the same ownership cleanup, and the ready arm releases a granted slot if its final `Context.Err` panics.
-- Added `TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower`, which holds the only slot, injects a `Done` panic after queue admission, checks the queue is empty, then queues a follower and proves it receives the slot after the held task releases. #1273 has not yet been executed; run its focused test in ordinary and Race modes.
-- Latest supplied root `debug.log` confirms #1272 passes in ordinary mode (2.587s) and Race mode (2.407s), both exit 0. #1270 still has no execution record and remains unverified.
+- Added `TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower`, which holds the only slot, injects a `Done` panic after queue admission, checks the queue is empty, then queues a follower and proves it receives the slot after the held task releases. The latest supplied root `debug.log` confirms #1273 passes in ordinary mode (2.549s) and Race mode (2.394s), both exit 0.
+- #1270 still has no execution record and remains unverified.
 - No GitHub Actions/CI state was consulted.
 
 ### #1272 — Release an immediately admitted task slot when Context.Err panics
