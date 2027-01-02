@@ -1,3 +1,13 @@
+### #1312 — Cover a mixed three-revision XRef chain
+
+- Added a syntax-layer regression spanning three distinct revision encodings: the oldest revision is an XRef stream, the middle revision is a hybrid classic table plus supplemental XRef stream, and the newest revision is a classic table.
+- The test verifies newest `/Root` precedence, retention of older in-use objects, the middle hybrid compressed-object entry and XRef-stream self-entry, and actual resolver reads from all three revisions.
+- Test-only coverage; no production parsing defect is asserted. The new test has not yet been run.
+- Focused validation required:
+  `go test ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s`
+  `go test -race ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s`
+- Next: inspect fresh ordinary and Race results for #1312 before expanding incremental-revision coverage.
+
 ### #1311 — Resolve the effective catalog from the newest incremental revision
 
 - Added an end-to-end `OpenPDF` regression with an intentionally stale, invalid `/Root` in the original revision and a valid replacement catalog in the newest incremental revision. Opening must resolve the newer `/Root`, retain the inherited page tree, and expose the expected page count.
