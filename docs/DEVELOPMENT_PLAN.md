@@ -1,9 +1,19 @@
+### #1313 — Exercise OpenPDF across a hybrid incremental revision
+
+- Added an OpenPDF integration regression with three revisions: an original classic XRef table, an intermediate hybrid classic table plus supplemental XRef stream, and a newest classic table. The newest revision supplies a valid `/Root` while both earlier trailers carry deliberately invalid catalog references, proving that the effective catalog comes from the newest revision across a hybrid intermediate section.
+- Added a companion security regression where the original trailer declares `/Encrypt`, while both the hybrid intermediate and newest revisions omit it. `OpenPDF` must still reject the document with `ErrUnsupported` after the complete `/Prev` chain is merged.
+- The fixture uses a self-consistent hybrid XRef stream whose `/Size` matches the classic trailer and whose self-entry points to the exact stream object offset. Test-only coverage; no production parser change is asserted.
+- Focused validation required:
+  `go test . -run '^(TestOpenPDFUsesNewestRootAcrossHybridIncrementalRevision|TestOpenPDFRejectsEncryptionInheritedAcrossHybridIncrementalRevision)$' -count=25 -timeout=120s`
+  `go test -race . -run '^(TestOpenPDFUsesNewestRootAcrossHybridIncrementalRevision|TestOpenPDFRejectsEncryptionInheritedAcrossHybridIncrementalRevision)$' -count=25 -timeout=120s`
+- Next: inspect fresh ordinary and Race results, then extend the revision-chain matrix to cover a compressed catalog or other meaningful object supplied by a hybrid revision only if the current document-opening architecture can consume it without speculative production changes.
+
 ### #1312 — Cover a mixed three-revision XRef chain
 
 - Added a syntax-layer regression spanning three distinct revision encodings: the oldest revision is an XRef stream, the middle revision is a hybrid classic table plus supplemental XRef stream, and the newest revision is a classic table.
 - The test verifies newest `/Root` precedence, retention of older in-use objects, the middle hybrid compressed-object entry and XRef-stream self-entry, and actual resolver reads from all three revisions, including decoding compressed object 5 from its declared object stream 6.
 - The first user-run attempt was blocked before test execution by `go vet` detecting a `%d` diagnostic format mismatch for `syntax.Number`; corrected to `%v` in commit `1220573f32a72f45e44cc28ea6daad97f3314f0b`.
-- The next user run reached the parser and exposed a malformed fixture: compressed object 5 referenced object stream 10 while the supplemental XRef stream declared `/Size 8`. Corrected the fixture to include object stream 6, give it a matching in-use XRef entry, and cover objects 5–7 in the supplemental stream's `/Index`. This is a test-fixture correction, not a production parser change; the corrected ordinary and Race runs are still required.
+- The next user run reached the parser and exposed a malformed fixture: compressed object 5 referenced object stream 10 while the supplemental XRef stream declared `/Size 8`. Corrected the fixture to include object stream 6, give it a matching in-use XRef entry, and cover objects 5–7 in the supplemental stream's `/Index`. This is a test-fixture correction, not a production parser change. The subsequent user-provided `debug.log` records `go vet ./...`, `go test ./... -timeout=300s`, and the focused ordinary and Race tests with `-count=25` all exiting successfully.
 - Focused validation required:
   `go test ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s`
   `go test -race ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s`
