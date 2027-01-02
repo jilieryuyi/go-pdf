@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   23482b8d..e77cbda3  main       -> origin/main
-Updating 23482b8d..e77cbda3
+   fed79d7a..4423b806  main       -> origin/main
+Updating fed79d7a..4423b806
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  6 ++
- .../syntax/read_at_window_budget_panic_test.go     | 67 ++++++++++++++++++++++
- 2 files changed, 73 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                           | 11 +++-
+ .../source_read_budget_done_panic_race_test.go     | 72 ++++++++++++++++++++++
+ 2 files changed, 81 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.471s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.354s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.356s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.310s
 
 ===== exit 0 =====
