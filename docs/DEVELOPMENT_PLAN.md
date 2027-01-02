@@ -3,7 +3,7 @@
 - Extend #1276's grant/cancellation race to include a second FIFO waiter already queued behind the first.
 - Added TestBudgetAcquireTaskCanceledGrantTransfersSlotToFollower. It gates the first waiter's Done callback, queues a follower, grants the first waiter, then makes its cancellation channel ready before Done returns. Either select outcome must relinquish the first grant and let the follower acquire and release the slot.
 - The test repeats the simultaneous-ready interleaving 64 times and checks canceled return, follower ownership, zero final active-task accounting, and empty queue state.
-- Test-only coverage; no production defect has been established. Ordinary and Race execution are pending.
+- Test-only coverage; no production defect has been established. The user-provided root `debug.log` at log commit `96c78d0063d710582c2943239d1becb84ce1bcaf` confirms the focused task-waiter group (including this test) passes in ordinary mode (0.173s) and Race mode (2.432s), both exit 0. The root-package test also passes (10.561s).
 
 ### #1278 — Preserve FIFO handoff when a granted task waiter's Context.Done panics
 
