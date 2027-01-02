@@ -6,21 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6552c4d5..de0f77e1  main       -> origin/main
-Updating 6552c4d5..de0f77e1
+   cce237c0..d41a7959  main       -> origin/main
+Updating cce237c0..d41a7959
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
+ docs/DEVELOPMENT_PLAN.md | 19 +++++++++++++++++++
  document_pdf.go          |  3 +++
- document_pdf_test.go     | 16 ++++++++++++++++
- 3 files changed, 29 insertions(+)
+ document_pdf_test.go     | 30 ++++++++++++++++++++++++++++++
+ 3 files changed, 52 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsDirectTrailerRoot$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.999s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsEncryptedTrailer$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	7.654s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsEncryptedTrailer$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.884s
 
 ===== exit 0 =====
