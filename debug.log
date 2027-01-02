@@ -5,7 +5,14 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-pdf
+   f25230dc..17b94605  main       -> origin/main
+Updating f25230dc..17b94605
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
+ extgstate.go             |  3 +++
+ extgstate_test.go        |  7 +++++++
+ 3 files changed, 20 insertions(+)
 
 ===== exit 0 =====
 
@@ -14,7 +21,7 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.216s
+ok  	github.com/jilieryuyi/go-pdf	10.929s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
