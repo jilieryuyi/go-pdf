@@ -882,6 +882,76 @@ func TestObjectResolverCompressedMemberRetainsParserAllocationLeaseUntilClose(t 
 	}
 }
 
+
+// TestObjectResolverCompressedMemberCallerLeaseSurvivesClose verifies the
+// end-to-end compressed-member path transfers parser allocations to the
+// caller independently of decoded-payload/header leases and cache ownership.
+func TestObjectResolverCompressedMemberCallerLeaseSurvivesClose(t *testing.T) {
+	data := []byte("10 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Length 8 >>\nstream\n5 0 /Foo\nendstream\nendobj")
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		10: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		5:  {Kind: XRefCompressed, ObjectStream: 10, ObjectStreamIndex: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	object, release, err := resolver.ResolveContextWithLease(context.Background(), Reference{ObjectNumber: 5})
+	if err != nil {
+		t.Fatalf("resolve compressed member with lease: %v", err)
+	}
+	if release == nil {
+		t.Fatal("successful compressed-member resolve returned nil caller lease")
+	}
+	name, ok := object.Value.(Name)
+	if !ok || string(name) != "Foo" {
+		release()
+		t.Fatalf("compressed object value = %#v, want Name(Foo)", object.Value)
+	}
+	if admitted == 0 || released >= admitted {
+		release()
+		t.Fatalf("compressed-member parser lease accounting before Close: admitted=%d released=%d", admitted, released)
+	}
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed := resolver.objectStreamHeaderBudget.used
+	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if decodedUsed != 0 || decodedWaiters != 0 || headerUsed != 0 || headerWaiters != 0 {
+		release()
+		t.Fatalf("temporary object-stream budgets after resolve = (decoded %d/%d, header %d/%d), want all zero", decodedUsed, decodedWaiters, headerUsed, headerWaiters)
+	}
+
+	if err := resolver.Close(); err != nil {
+		release()
+		t.Fatalf("close resolver while caller lease is active: %v", err)
+	}
+	if released >= admitted {
+		release()
+		t.Fatalf("Close released caller-owned compressed-member parser allocation: admitted=%d released=%d", admitted, released)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		release()
+		t.Fatalf("cache after Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+
+	release()
+	release()
+	if released != admitted {
+		t.Fatalf("parser allocation units after idempotent caller release = %d, admitted = %d", released, admitted)
+	}
+}
+
 func TestObjectResolverRetainsParserAllocationLeaseUntilClose(t *testing.T) {
 	data := []byte("7 0 obj (abcdefghijklmnopqrstuvwxyz0123456789) endobj")
 	var admitted, released uint64
