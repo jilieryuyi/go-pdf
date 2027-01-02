@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e10ea124..07c31a45  main       -> origin/main
-Updating e10ea124..07c31a45
+   42ba8f10..e1286e5d  main       -> origin/main
+Updating 42ba8f10..e1286e5d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 11 +++++++++++
- document_pdf_test.go     |  2 +-
- form_xobject.go          |  2 +-
- 3 files changed, 13 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 12 ++++++-
+ document_pdf_test.go     | 89 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 100 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -21,7 +20,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	11.167s
+ok  	github.com/jilieryuyi/go-pdf	10.726s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -31,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestResolvePDFValueContextHonorsCancellationBeforeResolution|TestClassifyOpenPDFParseErrorPreservesContextErrors|TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.075s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.077s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestResolvePDFValueContextHonorsCancellationBeforeResolution|TestClassifyOpenPDFParseErrorPreservesContextErrors|TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.488s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	8.222s
 
 ===== exit 0 =====
