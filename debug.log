@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   89eaf0be..30684c03  main       -> origin/main
-Updating 89eaf0be..30684c03
+   8e7d05ff..e08a3ce9  main       -> origin/main
+Updating 8e7d05ff..e08a3ce9
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 2 +-
- internal/syntax/xref_file_test.go | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |  5 +++--
+ internal/syntax/xref_file_test.go | 18 +++++++++++-------
+ 2 files changed, 14 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
@@ -26,128 +26,16 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.263s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.692s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s =====
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.154s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.132s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence$' -count=25 -timeout=120s =====
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
---- FAIL: TestParseXRefFileMixedThreeRevisionChainPreservesPrecedence (0.00s)
-    xref_file_test.go:2457: ParseXRefFile() mixed three-revision chain error = parse hybrid /XRefStm at 296: compressed entry object-stream number 10 exceeds xref stream /Size 8
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.183s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.591s
 
-===== exit 1 =====
+===== exit 0 =====
