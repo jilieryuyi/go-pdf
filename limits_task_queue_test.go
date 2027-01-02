@@ -237,23 +237,21 @@ func TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO
 	originalOrder := append([]*taskWaiter(nil), budget.taskQueue...)
 	budget.taskMu.Unlock()
 
+	owners := make([]func(), 2)
 	for i := range held {
 		held[i]()
 		held[i] = nil
 		waitForResult(i)
+		owners[i] = releases[i]
 	}
 
 	// Advance the queue head to 65 using alternating occupied slots. The
 	// releaseTask threshold must compact the 65 remaining waiters in place.
 	for i := 2; i <= 64; i++ {
 		slot := i % 2
-		releases[i-2*0-slot] // keep the ownership transition explicit below
-		releases[(i-2)%2]()
+		owners[slot]()
 		waitForResult(i)
-		releases[i] = releases[i]
-		// Store the new owner in the slot just released.
-		releases[(i-2)%2] = releases[i]
-		releases[i] = nil
+		owners[slot] = releases[i]
 	}
 
 	budget.taskMu.Lock()
@@ -312,18 +310,14 @@ func TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO
 			continue
 		}
 		slot := i % 2
-		releases[(i-2)%2]()
+		owners[slot]()
 		waitForResult(i)
-		releases[(i-2)%2] = releases[i]
-		releases[i] = nil
-		_ = slot
+		owners[slot] = releases[i]
+	}
+	for _, release := range owners {
+		release()
 	}
 
-	for _, release := range releases {
-		if release != nil {
-			release()
-		}
-	}
 	budget.taskMu.Lock()
 	head, queued, queueLength = budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
 	active := budget.activeTasks
