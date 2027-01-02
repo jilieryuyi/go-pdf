@@ -24223,3 +24223,79 @@ func TestObjectResolverIndirectStreamLengthUsesParserAllocationLease(t *testing.
 		t.Fatalf("parser allocation reservations after lease release: admitted=%d released=%d", admitted, released)
 	}
 }
+
+
+func TestObjectResolverCallerParserLeaseSurvivesPanickingCloseCacheRelease(t *testing.T) {
+	const (
+		cacheReleasePanic  = "external cache release panic"
+		parserReleasePanic = "final parser allocation release panic"
+	)
+	resolver := &ObjectResolver{
+		opts:  ResolverOptions{MaxCachedObjects: 1, MaxCachedBytes: 1 << 20},
+		cache: make(map[Reference]*list.Element),
+		lru:   list.New(),
+	}
+	parserReleaseCalls := 0
+	cacheReleaseCalls := 0
+	owner := newParserAllocationOwner(func() {
+		parserReleaseCalls++
+		panic(parserReleasePanic)
+	})
+	ref := Reference{ObjectNumber: 1}
+
+	resolver.mu.Lock()
+	releases := resolver.cacheObjectLocked(
+		ref,
+		IndirectObject{ObjectNumber: 1, Value: String("leased")},
+		owner,
+		func() {
+			cacheReleaseCalls++
+			panic(cacheReleasePanic)
+		},
+	)
+	callerRelease, ok := owner.lease()
+	if !ok {
+		resolver.mu.Unlock()
+		t.Fatal("could not retain caller parser-allocation lease")
+	}
+	owner.releaseReference()
+	resolver.mu.Unlock()
+	runCacheReservationReleases(releases)
+
+	var closePanic any
+	func() {
+		defer func() { closePanic = recover() }()
+		_ = resolver.Close()
+	}()
+	if closePanic != cacheReleasePanic {
+		t.Fatalf("Close panic = %v, want external cache-release panic %q", closePanic, cacheReleasePanic)
+	}
+	if parserReleaseCalls != 0 {
+		t.Fatalf("parser allocation released during Close despite caller lease: calls=%d", parserReleaseCalls)
+	}
+	if cacheReleaseCalls != 1 {
+		t.Fatalf("external cache release calls after Close = %d, want 1", cacheReleaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after panicking Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+
+	var callerPanic any
+	func() {
+		defer func() { callerPanic = recover() }()
+		callerRelease()
+	}()
+	if callerPanic != parserReleasePanic {
+		t.Fatalf("caller lease panic = %v, want final parser-release panic %q", callerPanic, parserReleasePanic)
+	}
+	callerRelease()
+	if parserReleaseCalls != 1 || cacheReleaseCalls != 1 {
+		t.Fatalf("final release counts = parser %d, cache %d; want exactly one each", parserReleaseCalls, cacheReleaseCalls)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close after release panics: %v", err)
+	}
+	if parserReleaseCalls != 1 || cacheReleaseCalls != 1 {
+		t.Fatalf("repeated Close retried releases: parser %d, cache %d", parserReleaseCalls, cacheReleaseCalls)
+	}
+}
