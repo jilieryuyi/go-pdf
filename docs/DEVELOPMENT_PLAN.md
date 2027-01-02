@@ -1,7 +1,7 @@
 ### #1292 — Assert multi-slot ownership and backing-array cleanup across FIFO compaction
 
 - Strengthened `TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO` to assert both task slots remain active after grant-triggered compaction and after cancellation-triggered queue compaction.
-- Inspect the retained backing array after both compaction points and require every unused slot to be nil, extending stale-reference coverage to the two-slot interleaving.
+- Inspect the retained backing array after grant-triggered compaction and again after the subsequent middle-waiter cancellation; require every unused slot to be nil, extending stale-reference coverage to the two-slot interleaving.
 - Production code is unchanged. The supplied `debug.log` tests commit `5fade89eee2ea619682486518fff528140e19ea8`, before this enhancement; its package outputs are cached. The updated regression is therefore unverified until the user supplies a fresh focused ordinary and Race run.
 - Focused commands:
   `go test . -run '^TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO$' -count=1 -timeout=120s`
