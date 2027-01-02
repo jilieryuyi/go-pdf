@@ -49277,3 +49277,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestBudgetAcquireTaskReentrantDoneReleaseWithCancellationDoesNotLeakGrant$' -count=1 -timeout=120s`
   `go test -race . -run '^TestBudgetAcquireTaskReentrantDoneReleaseWithCancellationDoesNotLeakGrant$' -count=1 -timeout=120s`
 - Next: obtain fresh ordinary and Race logs for #1298 and #1299, then continue only if those results or further source review reveal a distinct ownership gap.
+
+
+### #1301 — Transfer a reentrant Done grant to the FIFO follower when the callback panics
+
+- The latest complete root `debug*.log` set contains only `debug.log` (1,413 bytes). Its checkout fast-forwarded from `6ecd0f74` to `d4554ea5`, including the #1301 test and plan entry.
+- The log confirms `go vet ./...` and `go test ./... -timeout=300s` pass. It also confirms `TestBudgetAcquireTaskReentrantDonePanicTransfersGrantFIFO` passes independently in ordinary mode with `-count=25` and Race mode with `-count=25`.
+- Reviewed the regression and current `AcquireTask` cleanup path: `Context.Done()` runs after queue publication and outside `taskMu`; the callback can re-enter by releasing the held slot, which grants the head waiter. If the callback then panics, `cleanupWaiter` observes the grant and calls `releaseTask` after unlocking, transferring the slot to the FIFO follower. The test verifies panic propagation, follower ownership, empty queue, and final slot/capacity cleanup.
+- Test-only coverage; no production defect or behavior change was established. The ordinary and Race repetitions plus full test and vet runs are evidenced by the supplied log.
+- Next: continue reviewing distinct task-slot ownership transitions only where existing tests leave a concrete gap; avoid duplicating the covered Done/Err panic, cancellation, reentrant release, and FIFO handoff cases.
