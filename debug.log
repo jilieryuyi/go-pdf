@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a13cc726..1537810f  main       -> origin/main
-Updating a13cc726..1537810f
+   fd0b1a6e..5fade89e  main       -> origin/main
+Updating fd0b1a6e..5fade89e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md  |   7 ++
- limits_task_queue_test.go | 185 ++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 192 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,7 +19,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	12.179s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
