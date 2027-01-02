@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   12f97d0d..e4b83d43  main       -> origin/main
-Updating 12f97d0d..e4b83d43
+   0e5fc63e..a77a3fd4  main       -> origin/main
+Updating 0e5fc63e..a77a3fd4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- limits_test.go           | 4 ++--
- 2 files changed, 3 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 10 ++++++++
+ limits_test.go           | 65 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 75 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.883s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.781s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskReentrantErrPanicTransfersGrantFIFO$' -count=25 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	1.224s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionPreservesReentrantGrant$' -count=25 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.528s
 
 ===== exit 0 =====
