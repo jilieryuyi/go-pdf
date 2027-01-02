@@ -6,31 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   185ab4c0..215c4e97  main       -> origin/main
-Updating 185ab4c0..215c4e97
+   f9f0a432..898c32a3  main       -> origin/main
+Updating f9f0a432..898c32a3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 +++++
- internal/syntax/resolver_test.go | 76 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 85 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |   8 ++
+ internal/syntax/resolver_test.go | 202 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 210 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.104s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.066s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.509s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.190s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCallerParserLeaseSurvivesPanickingCloseCacheRelease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.257s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.316s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserAllocationOwner|TestObjectResolver(CacheOwnerLease|CacheEvictionSeparates|ResolveWithLease|CallerParserLease))' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.200s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolver(EvictionReleasePanic|EvictionReleasePanicDoesNotPoisonInflightWaiter|ConcurrentLeaseWaitersAndCancellation|LeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter|CallerParserLeaseSurvivesPanickingCloseCacheRelease))' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.309s
 
 ===== exit 0 =====
