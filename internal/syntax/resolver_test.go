@@ -24299,3 +24299,205 @@ func TestObjectResolverCallerParserLeaseSurvivesPanickingCloseCacheRelease(t *te
 		t.Fatalf("repeated Close retried releases: parser %d, cache %d", parserReleaseCalls, cacheReleaseCalls)
 	}
 }
+
+
+func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+	started := make(chan struct{})
+	unblock := make(chan struct{})
+	var startOnce sync.Once
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		startOnce.Do(func() {
+			close(started)
+			<-unblock
+		})
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+
+	var mu sync.Mutex
+	cacheReservations := 0
+	cacheReleases := [2]int{}
+	var parserAdmitted, parserReleased uint64
+	releaseEntered := make(chan struct{})
+	allowReleasePanic := make(chan struct{})
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "1 0 obj"))},
+		2: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "2 0 obj"))},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			mu.Lock()
+			parserAdmitted += units
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				parserReleased += units
+				mu.Unlock()
+			}, nil
+		},
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			cacheReservations++
+			reservation := cacheReservations
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				cacheReleases[reservation-1]++
+				mu.Unlock()
+				if reservation == 1 {
+					close(releaseEntered)
+					<-allowReleasePanic
+					panic("evicted cache lease release panic")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("Resolve seed object: %v", err)
+	}
+	resolver.source = reader
+
+	type leasedResult struct {
+		release func()
+		err     error
+	}
+	producerPanic := make(chan any, 1)
+	go func() {
+		defer func() { producerPanic <- recover() }()
+		_, release, resolveErr := resolver.ResolveContextWithLease(
+			context.Background(), Reference{ObjectNumber: 2},
+		)
+		if release != nil {
+			release()
+		}
+		if resolveErr != nil {
+			panic(fmt.Sprintf("unexpected producer error: %v", resolveErr))
+		}
+	}()
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		close(unblock)
+		t.Fatal("producer did not enter the target object's source read")
+	}
+
+	waiterContext := &resolverWaiterContext{
+		Context:   context.Background(),
+		secondErr: make(chan struct{}),
+	}
+	waiterDone := make(chan leasedResult, 1)
+	go func() {
+		_, release, resolveErr := resolver.ResolveContextWithLease(
+			waiterContext, Reference{ObjectNumber: 2},
+		)
+		waiterDone <- leasedResult{release: release, err: resolveErr}
+	}()
+	select {
+	case <-waiterContext.secondErr:
+	case <-time.After(time.Second):
+		close(unblock)
+		t.Fatal("leased waiter did not reach the in-flight lookup")
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[Reference{ObjectNumber: 2}]
+		waiters := 0
+		if call != nil {
+			waiters = call.waiters
+		}
+		resolver.mu.Unlock()
+		if waiters == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			close(unblock)
+			t.Fatal("leased waiter did not join the producer")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(unblock)
+	select {
+	case <-releaseEntered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("evicted cache release callback was not entered")
+	}
+
+	var waiter leasedResult
+	select {
+	case waiter = <-waiterDone:
+	case <-time.After(time.Second):
+		close(allowReleasePanic)
+		t.Fatal("leased waiter was blocked by the detached eviction callback")
+	}
+	if waiter.err != nil || waiter.release == nil {
+		close(allowReleasePanic)
+		t.Fatalf("leased waiter result: release=%v err=%v, want independent lease", waiter.release != nil, waiter.err)
+	}
+
+	close(allowReleasePanic)
+	select {
+	case recovered := <-producerPanic:
+		if recovered != "evicted cache lease release panic" {
+			waiter.release()
+			t.Fatalf("producer panic = %v, want eviction release panic", recovered)
+		}
+	case <-time.After(5 * time.Second):
+		waiter.release()
+		t.Fatal("producer did not propagate the eviction release panic")
+	}
+
+	mu.Lock()
+	gotReservations := cacheReservations
+	gotCacheReleases := cacheReleases
+	gotAdmitted, gotReleased := parserAdmitted, parserReleased
+	mu.Unlock()
+	if gotReservations != 2 || gotCacheReleases != [2]int{1, 0} {
+		waiter.release()
+		t.Fatalf("cache reservation/release counts = %d/%v, want 2/[1 0]", gotReservations, gotCacheReleases)
+	}
+	if gotAdmitted == 0 || gotReleased >= gotAdmitted {
+		waiter.release()
+		t.Fatalf("parser ownership after producer panic = admitted %d, released %d; want retained cache and waiter references", gotAdmitted, gotReleased)
+	}
+	if resolver.CachedObjects() != 1 {
+		waiter.release()
+		t.Fatalf("cached objects after eviction panic = %d, want replacement entry retained", resolver.CachedObjects())
+	}
+
+	if err := resolver.Close(); err != nil {
+		waiter.release()
+		t.Fatalf("Close after eviction panic: %v", err)
+	}
+	mu.Lock()
+	gotReleased = parserReleased
+	gotCacheReleases = cacheReleases
+	mu.Unlock()
+	if gotReleased >= gotAdmitted {
+		waiter.release()
+		t.Fatalf("parser allocation released by Close despite active waiter lease: admitted %d, released %d", gotAdmitted, gotReleased)
+	}
+	if gotCacheReleases != [2]int{1, 1} {
+		waiter.release()
+		t.Fatalf("cache releases after Close = %v, want [1 1]", gotCacheReleases)
+	}
+
+	waiter.release()
+	waiter.release()
+	mu.Lock()
+	gotAdmitted, gotReleased = parserAdmitted, parserReleased
+	gotCacheReleases = cacheReleases
+	mu.Unlock()
+	if gotAdmitted != gotReleased {
+		t.Fatalf("parser allocations after waiter release = admitted %d, released %d", gotAdmitted, gotReleased)
+	}
+	if gotCacheReleases != [2]int{1, 1} {
+		t.Fatalf("cache callbacks after waiter release = %v, want [1 1]", gotCacheReleases)
+	}
+}
