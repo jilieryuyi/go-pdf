@@ -315,8 +315,8 @@ func appendHybridOpenTestCompressedPagesRevision(data []byte, previousXRefOffset
 
 
 func appendHybridOpenTestCompressedPageLeafRevision(data []byte, previousXRefOffset uint64) []byte {
-	pagesMember := []byte("2 0 << /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>")
-	pageMember := []byte("3 0 << /Type /Page /Parent 2 0 R >>")
+	pagesMember := []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>")
+	pageMember := []byte("<< /Type /Page /Parent 2 0 R >>")
 	objectStreamHeader := []byte(fmt.Sprintf("2 0 3 %d ", len(pagesMember)+1))
 	objectStreamMembers := make([]byte, 0, len(pagesMember)+1+len(pageMember))
 	objectStreamMembers = append(objectStreamMembers, pagesMember...)

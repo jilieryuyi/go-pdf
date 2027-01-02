@@ -6,8 +6,8 @@
 - Focused validation required:
   `go test . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s`
   `go test -race . -run '^TestOpenPDFResolvesCompressedPageTreeAndLeafFromHybridXRefRevision$' -count=25 -timeout=120s`
-- Validation status: the user-provided root `debug.log` showed #1315 passing in ordinary and Race mode (25 repetitions), but #1316 failing in ordinary, Race, and full-package runs. The failure was in this fixture: `/Length` counted only compressed members and omitted the object-stream header bytes. Corrected the declared stream length to include both header and members; rerun the focused ordinary/Race tests and package suite before treating this regression as validated.
-- Next: verify the corrected #1316 fixture with fresh ordinary and Race runs, then continue with a distinct hybrid-revision boundary (latest container replacement and inherited compressed-member identity).
+- Validation status: the latest user-provided root `debug.log` shows that correcting `/Length` exposed a second fixture defect: compressed object-stream member payloads incorrectly repeated the object number and generation already present in the `/ObjStm` header. The parser correctly rejected the extra tokens. Removed those prefixes so each member contains only its PDF object value; the header retains object numbers and byte offsets. This correction is not yet validated; rerun focused ordinary/Race tests and the package suite.
+- Next: verify #1316 after both fixture corrections. Only after a clean run, move to a distinct hybrid-revision boundary (latest container replacement and inherited compressed-member identity).
 
 ### #1315 — Resolve a compressed Page Tree node from a hybrid revision
 
