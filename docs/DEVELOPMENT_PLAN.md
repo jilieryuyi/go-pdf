@@ -49100,3 +49100,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added `TestBudgetAcquireTaskCancellationAfterQueueCompactionPreservesFIFO`. It deterministically enqueues 130 waiters, drives the queue through the compaction threshold, cancels the first remaining waiter and a later middle waiter, verifies the compacted queue retains the exact relative FIFO order, and drains all surviving grants.
 - Test-only coverage; no production defect or behavior change is asserted. Both #1283 and #1284 still require user-run test results.
 - Next: run both focused regressions in normal and Race modes, then inspect any reported failures before expanding the task-budget audit. No GitHub Actions/CI state was consulted.
+
+
+### #1285 — Cover enqueue-triggered task queue compaction at capacity
+
+- Continued auditing both compaction call sites. #1283 covers compaction triggered by repeated FIFO grants, and #1284 covers cancellation after that compaction; neither exercises the separate enqueue path that compacts when the backing slice is full but has a consumed prefix.
+- Added `TestBudgetAcquireTaskQueueCompactsBeforeEnqueueAtCapacity`. It creates a two-entry full queue, grants the first waiter so the head advances while the backing slice remains full, then enqueues another waiter. The test checks that enqueue compacts the existing FIFO entry before appending, retains the original capacity, and drains both remaining waiters without leaking a slot.
+- Test-only coverage; no production defect or behavior change is asserted. The new regression has not yet been executed.
+- Next: run this test in normal and Race modes, then continue checking queue cleanup and admission invariants. No GitHub Actions/CI state was consulted.
