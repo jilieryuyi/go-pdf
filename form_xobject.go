@@ -74,7 +74,7 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 		return nil, wrapError(ErrInvalidInput, "form", "ParsePageFormXObject", fmt.Errorf("page index %d out of range", pageIndex))
 	}
 	pageResources := d.pdfState.pageResources[pageIndex]
-	ref, err := resolveFormXObjectReference(d.pdfState.objects, pageResources, resourceName)
+	ref, err := resolveFormXObjectReferenceContext(ctx, d.pdfState.objects, pageResources, resourceName)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +106,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		return nil, wrapError(ErrUnsupported, "form-object", op, fmt.Errorf("XObject /%s is not a /Subtype /Form", resourceName))
 	}
 
-	bboxObject, err := resolvePDFValue(d.pdfState.objects, stream.Dictionary["BBox"])
+	bboxObject, err := resolvePDFValueContext(ctx, d.pdfState.objects, stream.Dictionary["BBox"])
 	if err != nil {
 		return nil, classifyOpenPDFParseError("form-object", op, err)
 	}
@@ -116,7 +116,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	}
 	box := [4]float64{}
 	for i, item := range bboxArray {
-		item, err = resolvePDFValue(d.pdfState.objects, item)
+		item, err = resolvePDFValueContext(ctx, d.pdfState.objects, item)
 		if err != nil {
 			return nil, classifyOpenPDFParseError("form-object", op, err)
 		}
@@ -132,7 +132,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 
 	matrix := geometry.Identity()
 	if rawMatrix, exists := stream.Dictionary["Matrix"]; exists {
-		matrixObject, err := resolvePDFValue(d.pdfState.objects, rawMatrix)
+		matrixObject, err := resolvePDFValueContext(ctx, d.pdfState.objects, rawMatrix)
 		if err != nil {
 			return nil, classifyOpenPDFParseError("form-object", op, err)
 		}
@@ -142,7 +142,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		}
 		values := [6]float64{}
 		for i, item := range matrixArray {
-			item, err = resolvePDFValue(d.pdfState.objects, item)
+			item, err = resolvePDFValueContext(ctx, d.pdfState.objects, item)
 			if err != nil {
 				return nil, classifyOpenPDFParseError("form-object", op, err)
 			}
@@ -157,7 +157,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 
 	resources := inheritedResources
 	if rawResources, exists := stream.Dictionary["Resources"]; exists {
-		resourceObject, err := resolvePDFValue(d.pdfState.objects, rawResources)
+		resourceObject, err := resolvePDFValueContext(ctx, d.pdfState.objects, rawResources)
 		if err != nil {
 			return nil, classifyOpenPDFParseError("form-resources", op, err)
 		}
@@ -420,7 +420,7 @@ func (d *Document) parseFormChildXObjectLocked(ctx context.Context, parent *Form
 	if ctx == nil { return nil, wrapError(ErrInvalidInput, "form", "parseFormChildXObjectLocked", fmt.Errorf("nil context")) }
 	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "form", "parseFormChildXObjectLocked", fmt.Errorf("document was opened without OpenPDF")) }
 	if parent == nil { return nil, wrapError(ErrInvalidInput, "form", "parseFormChildXObjectLocked", fmt.Errorf("nil parent Form")) }
-	ref, err := resolveFormXObjectReference(d.pdfState.objects, parent.resources, resourceName)
+	ref, err := resolveFormXObjectReferenceContext(ctx, d.pdfState.objects, parent.resources, resourceName)
 	if err != nil { return nil, err }
 	indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
 	if err != nil { return nil, classifyOpenPDFParseError("form-object", "parseFormChildXObjectLocked", err) }
@@ -433,13 +433,19 @@ func (d *Document) parseFormChildXObjectLocked(ctx context.Context, parent *Form
 // nested Forms use their own /Resources rather than accidentally falling back
 // to the page dictionary.
 func resolveFormXObjectReference(objects *syntax.ObjectResolver, resources syntax.Dictionary, resourceName string) (syntax.Reference, error) {
+	return resolveFormXObjectReferenceContext(context.Background(), objects, resources, resourceName)
+}
+
+func resolveFormXObjectReferenceContext(ctx context.Context, objects *syntax.ObjectResolver, resources syntax.Dictionary, resourceName string) (syntax.Reference, error) {
+	if ctx == nil { return syntax.Reference{}, wrapError(ErrInvalidInput, "form-resources", "resolveFormXObjectReferenceContext", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return syntax.Reference{}, err }
 	if resourceName == "" {
 		return syntax.Reference{}, wrapError(ErrInvalidInput, "form-resources", "resolveFormXObjectReference", fmt.Errorf("XObject resource name is empty"))
 	}
 	if resources == nil {
 		return syntax.Reference{}, wrapError(ErrMalformedPDF, "form-resources", "resolveFormXObjectReference", fmt.Errorf("resource scope is nil"))
 	}
-	categoryObject, err := resolvePDFValue(objects, resources["XObject"])
+	categoryObject, err := resolvePDFValueContext(ctx, objects, resources["XObject"])
 	if err != nil {
 		return syntax.Reference{}, classifyOpenPDFParseError("form-resources", "resolveFormXObjectReference", err)
 	}

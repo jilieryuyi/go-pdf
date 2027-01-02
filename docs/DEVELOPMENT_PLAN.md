@@ -1,3 +1,12 @@
+### #1329 — Propagate Context through Form XObject resource and geometry references
+
+- Follow-up audit found that Form XObject parsing still resolved `/BBox`, `/Matrix`, `/Resources`, their array elements, and the `/Resources /XObject` category with non-contextual `resolvePDFValue`. This left indirect metadata resolution cancellable only at the outer Form stream, not while parsing its metadata.
+- Added `resolveFormXObjectReferenceContext`; page-level and nested Form traversal now pass their caller Context while resolving `/XObject`. Kept the previous helper as a synchronous compatibility wrapper. Form `/BBox`, `/Matrix`, `/Resources`, and their numeric array members now use `resolvePDFValueContext`.
+- Added a deterministic regression that blocks an indirect `/XObject` category dictionary in `ReaderAt`, joins the in-flight resolver request, cancels, and asserts prompt `context.Canceled` propagation.
+- Focused validation:
+  `go test . -run '^TestResolveFormXObjectReferenceContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestResolveFormXObjectReferenceContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
+- Validation status: implementation committed for fresh user-side execution; no passing result is claimed.
 ### #1328 — Propagate Context through indirect content-filter metadata resolution
 
 - Reviewed the cancellation path after #1327 and found that `DecodePageContentStreamContext`, `DecodePageContentsContext`, and Form XObject parsing still called the non-contextual `contentFilters` helper. Indirect `/Filter`, `/DecodeParms`, array members, and individual predictor parameters therefore used `ObjectResolver.Resolve` and could remain blocked behind an in-flight object even after the caller canceled.
