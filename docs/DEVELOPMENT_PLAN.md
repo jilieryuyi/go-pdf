@@ -6,7 +6,7 @@
 - Focused validation:
   `go test . -run '^TestResolveFormXObjectReferenceContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
   `go test -race . -run '^TestResolveFormXObjectReferenceContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
-- Validation status: implementation committed for fresh user-side execution; no passing result is claimed.
+- Validation status: passed in the user-provided root `debug.log` at checkout `87e24263fae6ae67cd13a8a8d6b4e0996dc64c4f`. `go vet ./...` passed; `go test ./... -timeout=300s` passed (root package 10.480s; subpackages cached); the focused regression passed in ordinary mode (0.083s) and race mode (2.492s).
 ### #1328 — Propagate Context through indirect content-filter metadata resolution
 
 - Reviewed the cancellation path after #1327 and found that `DecodePageContentStreamContext`, `DecodePageContentsContext`, and Form XObject parsing still called the non-contextual `contentFilters` helper. Indirect `/Filter`, `/DecodeParms`, array members, and individual predictor parameters therefore used `ObjectResolver.Resolve` and could remain blocked behind an in-flight object even after the caller canceled.
