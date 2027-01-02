@@ -49641,3 +49641,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
   `go test -race . -run '^TestResolvePDFValueContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
 - Validation status: deterministic regression and plan entry are committed to `main`; fresh user-provided execution results are pending.
+
+### #1333 — Preserve Context.Done panic while final decoded-stream lease release also panics
+
+- Continued the decoded object-stream waiter audit after the latest log confirmed the #1332 counter-invariant tests pass in ordinary and Race modes. Existing waiter panic coverage exercised a panic from Context.Err() after the shared decode completed, but did not exercise the earlier Context.Done() evaluation performed by the select in waitDecodedObjectStream.
+- Added TestWaitDecodedObjectStreamDonePanicSurvivesFinalLeaseReleasePanic. Its custom Context.Done() releases the producer's lease and then panics, making the waiter cleanup release the final decoded-stream lease. The external final-release callback also panics. The test requires the original Done() panic to remain primary, exactly one external release attempt, no retained decoded call, and zero local budget usage or waiters.
+- This is targeted panic-path regression coverage; static review does not establish a production defect, and no production behavior was changed.
+- Focused validation:
+  go test ./internal/syntax -run '^TestWaitDecodedObjectStreamDonePanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=120s
+  go test -race ./internal/syntax -run '^TestWaitDecodedObjectStreamDonePanicSurvivesFinalLeaseReleasePanic$' -count=1 -timeout=120s
+- Validation status: the new regression has not been executed in this environment. Obtain fresh ordinary and Race results before treating this edge as verified.
+- Next: continue the Resolver ownership audit at the decoded-stream publication/consumer handoff boundary without duplicating the already-covered producer panic, cancellation retry, same-key re-entry, and final-release cases.
