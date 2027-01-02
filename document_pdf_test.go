@@ -52,6 +52,35 @@ func minimalPDFForOpenTestWithKidsAndUserUnit(kids string, userUnit float64) []b
 	return data.Bytes()
 }
 
+func minimalPDFForNestedPageTreeCountTest(nestedCount string) []byte {
+	nestedCountEntry := ""
+	if nestedCount != "" {
+		nestedCountEntry = " /Count " + nestedCount
+	}
+	objects := []string{
+		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\nendobj\n",
+		"3 0 obj\n<< /Type /Pages /Parent 2 0 R /Kids [4 0 R]" + nestedCountEntry + " >>\nendobj\n",
+		"4 0 obj\n<< /Type /Page /Parent 3 0 R >>\nendobj\n",
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.WriteString(object)
+	}
+	xrefOffset := data.Len()
+	data.WriteString(fmt.Sprintf("xref\n0 %d\n", len(offsets)))
+	data.WriteString("0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		data.WriteString(fmt.Sprintf("%010d 00000 n \n", offsets[i]))
+	}
+	data.WriteString(fmt.Sprintf("trailer\n<< /Size %d /Root 1 0 R >>\n", len(offsets)))
+	data.WriteString(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))
+	return data.Bytes()
+}
+
 func TestDocumentPDFAPIsRejectNilReceiver(t *testing.T) {
 	var doc *Document
 	ctx := context.Background()
@@ -1194,6 +1223,34 @@ func TestOpenPDFPreservesPageTreeResourceLimit(t *testing.T) {
 	}
 }
 
+
+func TestOpenPDFStrictNestedPageTreeCountValidation(t *testing.T) {
+	tests := []struct {
+		name  string
+		count string
+	}{
+		{name: "mismatch", count: "2"},
+		{name: "negative", count: "-1"},
+		{name: "fractional", count: "1.5"},
+		{name: "wrong type", count: "/Invalid"},
+		{name: "missing", count: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data := minimalPDFForNestedPageTreeCountTest(tt.count)
+			if _, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: StrictMode}); !IsCode(err, ErrMalformedPDF) {
+				t.Fatalf("strict OpenPDF error = %v, want ErrMalformedPDF", err)
+			}
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: CompatibilityMode})
+			if err != nil {
+				t.Fatalf("compatibility OpenPDF: %v", err)
+			}
+			if err := doc.Close(); err != nil {
+				t.Fatalf("compatibility Close: %v", err)
+			}
+		})
+	}
+}
 
 func TestOpenPDFStrictPageTreeParentAndCountValidation(t *testing.T) {
 	tests := []struct {

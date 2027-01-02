@@ -1,3 +1,14 @@
+### #1322 — Cover strict nested page-tree /Count validation
+
+- Added a four-object PDF fixture with a root Pages node, a nested Pages node, and a leaf Page. The fixture regenerates every XRef offset from the final serialized bytes.
+- Added StrictMode regressions for a nested /Count mismatch, negative count, fractional count, wrong value type, and missing count. Each malformed case must return ErrMalformedPDF; CompatibilityMode must continue to accept the same document.
+- No production behavior change: this locks in the existing per-subtree count validation rather than relying only on the root-level count test.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFStrictNestedPageTreeCountValidation$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFStrictNestedPageTreeCountValidation$' -count=1 -timeout=120s`
+- Validation status: test added; fresh local execution is pending.
+- Next: inspect the supplied debug logs, then run the root package and full suite if the focused tests pass.
+
 ### #1321 — Fix page-tree cycle test subtest naming
 
 - The user-provided root `debug.log` at parent `193da50e8cc3525008447f552a354139cf0f02c0` shows that `go vet ./...`, the full test suite, and both focused ordinary/Race commands fail at compile time because `ParseMode` has no `String()` method.
@@ -6,7 +17,7 @@
 - Focused validation required:
   `go test . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s`
   `go test -race . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s`
-- Validation status: compile fix committed for fresh user-side execution; no passing result is claimed.
+- Validation status: the subsequent user-provided root debug.log records go vet ./..., go test ./... -timeout=300s, and both focused ordinary/Race commands exiting successfully after commit 44bd840f8d0324765a6170493824658f1b676885.
 - Next: inspect both focused test results, then rerun `go vet ./...` and `go test ./... -timeout=300s`.
 
 ### #1320 — Cover duplicate and cyclic page-tree references
