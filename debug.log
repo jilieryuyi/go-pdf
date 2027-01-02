@@ -6,30 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ef266acc..0c92ccfe  main       -> origin/main
-Updating ef266acc..0c92ccfe
+   41015e9d..bb8a9e16  main       -> origin/main
+Updating 41015e9d..bb8a9e16
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |   7 +++
+ limits_budget_concurrency_test.go | 102 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 109 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	10.799s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquireQueuedGrantErrPanicReleasesReservation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.106s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.269s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.111s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.133s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot|TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	1.900s
 
 ===== exit 0 =====
