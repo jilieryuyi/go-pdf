@@ -23288,7 +23288,9 @@ func TestObjectResolverLeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter(t
 		if release != nil {
 			release()
 		}
-		producerPanic <- resolveErr
+		if resolveErr != nil {
+			panic(fmt.Sprintf("unexpected producer error: %v", resolveErr))
+		}
 	}()
 	<-started
 
