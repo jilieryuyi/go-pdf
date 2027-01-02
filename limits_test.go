@@ -2738,3 +2738,59 @@ func TestBudgetAcquireTaskErrPanicAfterImmediateAdmissionReleasesSlot(t *testing
 	}
 	release()
 }
+
+
+func TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer heldRelease()
+
+	errCalls := 0
+	const wantPanic = "task context Err panic after cancellation cleanup"
+	done := make(chan struct{})
+	close(done)
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done:    func() <-chan struct{} { return done },
+		err: func() error {
+			errCalls++
+			if errCalls == 2 {
+				panic(wantPanic)
+			}
+			return nil
+		},
+	}
+
+	func() {
+		defer func() {
+			if got := recover(); got != wantPanic {
+				t.Fatalf("AcquireTask panic = %v, want %q", got, wantPanic)
+			}
+		}()
+		_, _ = budget.AcquireTask(ctx)
+	}()
+	if errCalls != 2 {
+		t.Fatalf("Context.Err calls = %d, want 2", errCalls)
+	}
+
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	capacity := cap(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 || capacity != 0 || active != 1 {
+		t.Fatalf("state after cancellation cleanup Err panic: waiters=%d len=%d cap=%d active=%d, want 0/0/0/1",
+			queued, queueLen, capacity, active)
+	}
+
+	heldRelease()
+	release, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire after cancellation cleanup Err panic: %v", err)
+	}
+	release()
+}
