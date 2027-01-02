@@ -6,31 +6,59 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ab8d4bd6..34dfaffd  main       -> origin/main
-Updating ab8d4bd6..34dfaffd
+   e43413aa..79807c18  main       -> origin/main
+Updating e43413aa..79807c18
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 ++++
- internal/syntax/resolver_test.go | 103 ++++++++++++++++++++++++++++++++++++++-
- 2 files changed, 111 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |   8 +++
+ internal/syntax/resolver_test.go | 129 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 137 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*Lease|TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.144s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:227:6: panicAfterCacheReservationContext redeclared in this block
+	internal\syntax\resolver_context_panic_mutex_test.go:25:6: other declaration of panicAfterCacheReservationContext
+internal\syntax\resolver_test.go:232:45: method panicAfterCacheReservationContext.Err already declared at internal\syntax\resolver_context_panic_mutex_test.go:30:45
+internal\syntax\resolver_test.go:233:7: c.panicOnErr undefined (type *panicAfterCacheReservationContext has no field or method panicOnErr)
+internal\syntax\resolver_test.go:23436:6: ctx.panicOnErr undefined (type *panicAfterCacheReservationContext has no field or method panicOnErr)
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestObjectResolver.*Lease|TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.851s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:227:6: panicAfterCacheReservationContext redeclared in this block
+	internal\syntax\resolver_context_panic_mutex_test.go:25:6: other declaration of panicAfterCacheReservationContext
+internal\syntax\resolver_test.go:232:45: method panicAfterCacheReservationContext.Err already declared at internal\syntax\resolver_context_panic_mutex_test.go:30:45
+internal\syntax\resolver_test.go:233:7: c.panicOnErr undefined (type *panicAfterCacheReservationContext has no field or method panicOnErr)
+internal\syntax\resolver_test.go:23436:6: ctx.panicOnErr undefined (type *panicAfterCacheReservationContext has no field or method panicOnErr)
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.739s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:227:6: panicAfterCacheReservationContext redeclared in this block
+	internal\syntax\resolver_context_panic_mutex_test.go:25:6: other declaration of panicAfterCacheReservationContext
+internal\syntax\resolver_test.go:232:45: method panicAfterCacheReservationContext.Err already declared at internal\syntax\resolver_context_panic_mutex_test.go:30:45
+internal\syntax\resolver_test.go:233:7: c.panicOnErr undefined (type *panicAfterCacheReservationContext has no field or method panicOnErr)
+internal\syntax\resolver_test.go:23436:6: ctx.panicOnErr undefined (type *panicAfterCacheReservationContext has no field or method panicOnErr)
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.545s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:227:6: panicAfterCacheReservationContext redeclared in this block
+	internal\syntax\resolver_context_panic_mutex_test.go:25:6: other declaration of panicAfterCacheReservationContext
+internal\syntax\resolver_test.go:232:45: method panicAfterCacheReservationContext.Err already declared at internal\syntax\resolver_context_panic_mutex_test.go:30:45
+internal\syntax\resolver_test.go:233:7: c.panicOnErr undefined (type *panicAfterCacheReservationContext has no field or method panicOnErr)
+internal\syntax\resolver_test.go:23436:6: ctx.panicOnErr undefined (type *panicAfterCacheReservationContext has no field or method panicOnErr)
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
