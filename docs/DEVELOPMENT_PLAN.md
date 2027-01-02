@@ -1,3 +1,9 @@
+### #1269 — Release read-window capacity when budget post-grant Context.Err panics
+
+- Added `TestReadAtWindowReleasesResourcesWhenBudgetPostGrantContextErrPanics` for the immediate aggregate-budget grant path. The injected context returns nil from the read-window preflight and budget preflight, then panics at the post-grant context check, after both the read slot and byte reservation have been acquired.
+- The regression requires the original panic to propagate while both the read slot and aggregate byte reservation return to zero, with no queued waiters; a follow-up read must still succeed and release all capacity.
+- The test is committed directly to `main`; ordinary and Race results are pending.
+
 ### #1268 — Preserve nested read admission when Context.Done panics during non-blocking slot selection
 
 - Added `TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics` for the `waitForBudget=false` branch used by nested source reads. Even when the read-slot send case is immediately available, Go evaluates the select communication operands before choosing a case; a caller-provided `Context.Done` panic must therefore propagate before slot or byte-budget ownership is acquired.
