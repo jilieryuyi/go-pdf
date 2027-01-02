@@ -1,3 +1,14 @@
+### #1321 — Fix page-tree cycle test subtest naming
+
+- The user-provided root `debug.log` at parent `193da50e8cc3525008447f552a354139cf0f02c0` shows that `go vet ./...`, the full test suite, and both focused ordinary/Race commands fail at compile time because `ParseMode` has no `String()` method.
+- Replaced the unsupported `mode.String()` subtest name with a numeric mode label using `fmt.Sprintf`. This preserves both StrictMode and CompatibilityMode test executions without adding an API method solely for test naming.
+- No production behavior changed. The new #1320 assertions remain unchanged.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s`
+- Validation status: compile fix committed for fresh user-side execution; no passing result is claimed.
+- Next: inspect both focused test results, then rerun `go vet ./...` and `go test ./... -timeout=300s`.
+
 ### #1320 — Cover duplicate and cyclic page-tree references
 
 - The page-tree walker already tracks visited indirect references and rejects both repeated children and ancestor cycles, but the public `OpenPDF` tests did not lock in either malformed-tree shape.

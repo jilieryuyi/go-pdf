@@ -635,7 +635,7 @@ func TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			data := minimalPDFForOpenTestWithKids(tt.kids)
 			for _, mode := range []ParseMode{StrictMode, CompatibilityMode} {
-				t.Run(mode.String(), func(t *testing.T) {
+				t.Run(fmt.Sprintf("mode_%d", mode), func(t *testing.T) {
 					_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: mode})
 					if !IsCode(err, ErrMalformedPDF) {
 						t.Fatalf("OpenPDF mode %v error = %v, want ErrMalformedPDF", mode, err)
