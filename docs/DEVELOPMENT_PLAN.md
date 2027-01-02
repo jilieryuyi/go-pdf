@@ -48487,3 +48487,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Corrected that fixture to use an actual newline, matching the adjacent eviction/Close test fixtures.
 - Added `TestObjectResolverLeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter`. It blocks the producer in ReaderAt until a second leased caller has joined, then makes `ReserveCachedBytes` panic. The test checks that the producer panic is preserved, the waiter is unblocked with an error and no lease, no cache entry is published, and all parser-allocation units are released exactly once before and after Close.
 - Source changes are committed for validation; no new test execution is claimed in this entry. Required fresh checks: focused Lease tests with `-count=1`, the same pattern under `-race`, then the full syntax package and its Race run.
+
+
+### #1216 — Cover caller-context panic during leased-result publication
+
+- Re-read all root `debug*.log` files at the complete remote tree for main HEAD `e43413aa2fb1b0cf5797dc8006bb1d14b9a3b016`. Only `debug.log` exists; it records fresh, uncached success for the Lease-focused tests, their Race run, the full `internal/syntax` package, and its Race run after commit `34dfaffd`.
+- The passing evidence validates the previous malformed-fixture correction and the cache-reservation panic test, but did not exercise a panic from the producer's caller-supplied `Context.Err` after parser and cache reservations had both been acquired.
+- Added `TestObjectResolverLeasedPublicationContextPanicReleasesProducerAndWaiterClaims`. It gates the cache-reservation callback until a leased waiter has joined, then makes the producer context panic at the publication checkpoint. The test checks the original panic, waiter wakeup without a lease, exactly-once cache reservation release, complete parser allocation release, empty cache state, and removal of the in-flight call, including after Close.
+- No new execution result is claimed for this change. Run the Lease-focused normal and Race tests first, followed by the full syntax package and Race run.

@@ -224,6 +224,18 @@ func (c *cancelAfterNestedLengthReadContext) Err() error {
 	return c.Context.Err()
 }
 
+type panicAfterCacheReservationContext struct {
+	context.Context
+	panicOnErr bool
+}
+
+func (c *panicAfterCacheReservationContext) Err() error {
+	if c.panicOnErr {
+		panic("resolver publication context panic")
+	}
+	return c.Context.Err()
+}
+
 type callbackReaderAt func([]byte, int64) (int, error)
 
 func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
@@ -23342,5 +23354,122 @@ func TestObjectResolverLeasedProducerPanicReleasesParserOwnerAndUnblocksWaiter(t
 	}
 	if admitted != released {
 		t.Fatalf("parser allocation accounting after Close: admitted=%d released=%d", admitted, released)
+	}
+}
+
+
+// TestObjectResolverLeasedPublicationContextPanicReleasesProducerAndWaiterClaims
+// verifies that a Context.Err panic at the publication boundary relinquishes
+// parser and cache reservations and wakes every leased waiter without handing
+// out a stale caller lease.
+func TestObjectResolverLeasedPublicationContextPanicReleasesProducerAndWaiterClaims(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reservationEntered := make(chan struct{})
+	allowReservation := make(chan struct{})
+	ctx := &panicAfterCacheReservationContext{Context: context.Background()}
+	var admitted, parserReleased uint64
+	var cacheReleases int
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { parserReleased += units }, nil
+		},
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowReservation
+			return func() { cacheReleases++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type resolveResult struct {
+		release func()
+		err     error
+	}
+	producerDone := make(chan any, 1)
+	go func() {
+		defer func() { producerDone <- recover() }()
+		_, release, resolveErr := resolver.ResolveContextWithLease(ctx, Reference{ObjectNumber: 1})
+		if resolveErr != nil {
+			panic(fmt.Sprintf("unexpected producer error: %v", resolveErr))
+		}
+		if release != nil {
+			release()
+		}
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("producer did not enter cache reservation callback")
+	}
+
+	waiterDone := make(chan resolveResult, 1)
+	go func() {
+		_, release, resolveErr := resolver.ResolveWithLease(Reference{ObjectNumber: 1})
+		waiterDone <- resolveResult{release: release, err: resolveErr}
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[Reference{ObjectNumber: 1}]
+		waiters := 0
+		if call != nil {
+			waiters = call.waiters
+		}
+		resolver.mu.Unlock()
+		if waiters == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			close(allowReservation)
+			t.Fatal("leased waiter did not join the producer before publication")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	// The producer has completed parsing and obtained both reservations.
+	// The next publication Context.Err call must panic after this callback.
+	ctx.panicOnErr = true
+	close(allowReservation)
+	select {
+	case recovered := <-producerDone:
+		if recovered != "resolver publication context panic" {
+			t.Fatalf("producer panic = %v, want publication context panic", recovered)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("producer did not propagate publication Context.Err panic")
+	}
+	waiter := <-waiterDone
+	if waiter.release != nil {
+		waiter.release()
+		t.Fatal("waiter received a lease after publication panic")
+	}
+	if waiter.err == nil || !strings.Contains(waiter.err.Error(), "resolver publication context panic") {
+		t.Fatalf("waiter error = %v, want publication panic diagnostic", waiter.err)
+	}
+	if admitted == 0 || admitted != parserReleased {
+		t.Fatalf("parser allocation accounting after publication panic: admitted=%d released=%d", admitted, parserReleased)
+	}
+	if cacheReleases != 1 {
+		t.Fatalf("cache reservation releases after publication panic = %d, want exactly 1", cacheReleases)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after publication panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight calls after publication panic = %d, want 0", inflight)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close after publication panic: %v", err)
+	}
+	if admitted != parserReleased || cacheReleases != 1 {
+		t.Fatalf("releases after Close: parser admitted=%d released=%d, cache releases=%d", admitted, parserReleased, cacheReleases)
 	}
 }
