@@ -973,3 +973,54 @@ func TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic(t
 		t.Fatalf("release calls after repeated cleanup = %d, want 1", got)
 	}
 }
+
+
+// parserAllocationPanicOnSecondErrContext makes the post-admission Context
+// checkpoint panic after the initial cancellation check succeeds.
+type parserAllocationPanicOnSecondErrContext struct {
+	context.Context
+	calls atomic.Int32
+}
+
+func (ctx *parserAllocationPanicOnSecondErrContext) Err() error {
+	if ctx.calls.Add(1) == 2 {
+		panic("post-admission context panic")
+	}
+	return nil
+}
+
+func TestParserAllocationTemporaryReservationRollsBackWhenPostAdmissionContextPanics(t *testing.T) {
+	ctx := &parserAllocationPanicOnSecondErrContext{Context: context.Background()}
+	var releases atomic.Int32
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		return func() {
+			releases.Add(1)
+			panic("pending reservation release panic")
+		}, nil
+	})
+
+	var release func()
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "post-admission context panic" {
+				t.Fatalf("panic = %v, want post-admission context panic", recovered)
+			}
+		}()
+		var err error
+		release, err = lease.acquireTemporary(ctx, 1)
+		if err != nil {
+			t.Fatalf("acquire error = %v, want nil before Context panic", err)
+		}
+	}()
+
+	if release != nil {
+		t.Fatal("panicking post-admission checkpoint returned a release handle")
+	}
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("pending reservation rollback calls = %d, want 1", got)
+	}
+	lease.Release()
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("reservation releases after repeated lease cleanup = %d, want 1", got)
+	}
+}
