@@ -1,3 +1,13 @@
+### #1213 — Reconcile caller-owned Resolver leases and fresh validation
+
+- Re-read the complete root validation log at main `4407a6c963da5b92b23f59f73065d6a081da06bc`. The root `debug*.log` set contains `debug.log`; the previously enumerated root tree and intervening commit diffs show no additional numbered log shards.
+- The log records a clean checkout and a fast-forward from `ddfb4bc0` to `4f4854c8`. The only subsequent commit, `4407a6c9`, changes `debug.log` only, so all four test results apply to the current main source tree.
+- Fresh focused Resolver lease tests pass in normal mode (8.865s) and Race mode (2.423s). Fresh complete `internal/syntax` tests pass in normal mode (12.462s) and Race mode (18.033s). All four commands exit 0 and are uncached.
+- Corrected the previous plan's stale implementation statement: current `resolver.go` already provides `ResolveWithLease` and `ResolveContextWithLease`; `resolveWaiter` tracks individual in-flight claims, and `parserAllocationOwner` independently reference-counts cache and caller ownership. Current tests cover cache-hit retention, uncached handoff, eviction/Close, concurrent producer/waiter delivery, cancellation, producer panic, and publication-context panic cleanup.
+- The current validation establishes the focused API and syntax-package normal/Race paths only. It does not establish fresh all-package or full-repository Race validation. No production behavior was changed in this reconciliation.
+- Updated the Resolver option comment and architecture documentation to distinguish legacy `Resolve`/`ResolveContext` from leased calls, and to document the parser-allocation versus cache-byte ownership lifetimes.
+- Next: audit remaining leased-resolution edge paths against the documented ownership contract, add only reproducible missing regressions, then request fresh package-wide and broader repository validation where the changed surface warrants it. Do not treat cached all-package results as fresh execution. No GitHub Actions/CI state was consulted.
+
 ### #1212 — Reconcile latest cached validation log before Resolver lease API work
 
 - Enumerated the complete, non-truncated tree at main `71aeb680bb2318255a96b4ef12e0a1871c147eb7`. The only repository-root path matching `debug*.log` is `debug.log` (891 bytes); no numbered shards or additional matching files exist.

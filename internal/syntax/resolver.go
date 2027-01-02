@@ -85,11 +85,13 @@ type ResolverOptions struct {
 	// ReserveParserAllocationUnits optionally accounts weighted Parser/Lexer
 	// allocations, including retained parsed object graphs. Admission must be
 	// non-blocking because it runs while a source-read or decoded-object-stream
-	// lease may be held. Successful parse leases remain attached to retained
-	// resolver cache entries until eviction or Close; failed parses and objects
-	// returned uncached release their lease before Resolve returns. Resolve
-	// results may outlive cache ownership, which this callback cannot track.
-	// Release callbacks run without resolver locks.
+	// lease may be held. Successful parser allocations are reference-counted
+	// independently between cache ownership and callers using ResolveWithLease
+	// or ResolveContextWithLease. Cache ownership ends on eviction or Close;
+	// a caller lease keeps parser allocations alive until its idempotent release
+	// function is called. Legacy Resolve and ResolveContext do not return caller
+	// leases, so callers retaining those results beyond cache ownership should
+	// use the leased variants. Release callbacks run without resolver locks.
 	ReserveParserAllocationUnits func(uint64) (func(), error)
 }
 

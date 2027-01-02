@@ -1,3 +1,35 @@
+### Resolver caller-owned parser-allocation leases
+
+`ObjectResolver.ResolveWithLease` and
+`ObjectResolver.ResolveContextWithLease` return an idempotent release
+function alongside each successful object. The handle owns an independent
+reference to parser-allocation accounting; it is not a cache pin and does not
+extend the cache entry's byte-budget reservation.
+
+A cache entry owns one parser-allocation reference while retained. A cache hit
+acquires the caller reference while holding the resolver state mutex. An
+in-flight waiter registers an individual claim before publication; publication
+creates that waiter's reference only if the claim has not been abandoned.
+The producer receives its own reference at publication. Cancellation and
+failed publication relinquish outstanding claims, while eviction and
+`Close` release only cache ownership. Therefore a caller lease remains valid
+after eviction or resolver shutdown and releases the final parser allocation
+only after the last owner is done.
+
+Uncached results transfer parser-allocation ownership directly to the caller
+when a leased API is used. The legacy `Resolve` and `ResolveContext`
+methods retain their existing signatures and do not expose a caller release
+handle; callers that need parser-allocation accounting to remain active after
+cache eviction or `Close` must use the leased variants. Successful leased
+calls return a non-nil release function even when no parser-allocation
+reservation was configured.
+
+The external `ReserveCachedBytes` reservation has a separate lifetime: it
+belongs only to a retained cache entry and is released on eviction or
+`Close`, regardless of outstanding caller parser leases. Parser-allocation
+release callbacks and cache reservation callbacks run outside resolver locks.
+Release handles are safe to invoke more than once.
+
 ### Inline-image scan budget accounting
 
 The mandatory whitespace separator immediately following the inline-image `ID` operator is consumed before scanning begins and is not charged against the bounded payload/`EI` search allowance. Optional leading whitespace accepted for ASCIIHex/ASCII85 encoded payloads is scanned within that allowance. This keeps exact `MaxInlineImageBytes` payloads valid with LF, CR, or CRLF after `ID` and before `EI` while retaining a finite bound on skipped encoded-payload whitespace.
