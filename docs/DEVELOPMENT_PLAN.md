@@ -1,3 +1,13 @@
+### #1296 — Cover task-slot release reentrancy from Context.Err
+
+- Added `TestBudgetAcquireTaskContextErrCanReleaseTaskReentrantly` for the post-grant `Context.Err()` callback path. Two task slots are held and two waiters are queued; granting the first waiter causes its second `Err()` call to release the other held slot, which must synchronously grant the second waiter.
+- The regression checks both waiters receive a non-nil release function exactly once, the active-slot count remains at the configured maximum during the reentrant transfer, and both the active count and FIFO queue return to zero after releases.
+- Test-only change; production synchronization is unchanged. The parent revision's supplied logs passed the preceding `Context.Done()` reentrancy test, but do not include this new `Context.Err()` test. This environment has no local repository checkout and Go 1.23.2, below the module's Go 1.26 requirement, so no runtime or Race result is claimed for this addition.
+- Focused validation required:
+  `go test . -run '^TestBudgetAcquireTaskContextErrCanReleaseTaskReentrantly$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskContextErrCanReleaseTaskReentrantly$' -count=1 -timeout=120s`
+- Next: inspect cancellation racing with reentrant `Context.Err()` after a waiter has been granted. Verify a callback-triggered release cannot double-transfer a slot when cancellation is concurrently observed, and extend coverage only for an uncovered ownership outcome.
+
 ### #1295 — Cover task-slot release reentrancy from Context.Done
 
 - Added `TestBudgetAcquireTaskContextDoneCanReleaseTaskReentrantly` to exercise a mutating callback path beyond read-only reentrancy. After the waiter is queued, its caller-provided `Context.Done()` callback releases the task slot already held by another caller; this synchronously grants the queued waiter while the callback is still executing.
