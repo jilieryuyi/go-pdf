@@ -1,3 +1,10 @@
+### #1272 — Release an immediately admitted task slot when Context.Err panics
+
+- Audited the public document-scoped Budget.AcquireTask admission path while continuing the resource-lifetime review. Unlike the source-read budget, its immediate-grant post-admission Context.Err call was not protected against caller code panicking after activeTasks had already been incremented.
+- Updated the immediate task-slot path to release the acquired slot before re-panicking, preserving the original panic. Added TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics; it injects the panic at the second Err checkpoint, asserts ActiveTasks() returns to zero, then proves a subsequent task can acquire and release the slot.
+- The supplied root debug.log confirms #1271 passes in ordinary mode (7.459s) and Race mode (2.272s), both exit 0. #1270 remains unverified because the log contains no execution record for it. #1272 has not yet been executed; run its focused test in ordinary and Race modes.
+- No GitHub Actions/CI state was consulted.
+
 ### #1271 — Unblock later budget waiters when canceled waiter final Context.Err panics
 
 - Audited the cancellation arm of sourceReadBudget.acquire. It removes a canceled queued waiter and grants any newly eligible followers before making the final caller-provided Context.Err call. That last call can panic; the important invariant is that queue ownership has already been settled and later waiters are not stranded.
