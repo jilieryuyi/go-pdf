@@ -338,7 +338,7 @@ func TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO
 
 	budget.taskMu.Lock()
 	head, queued, queueLength = budget.taskQueueHead, budget.taskWaiters, len(budget.taskQueue)
-	active := budget.activeTasks
+	active = budget.activeTasks
 	budget.taskMu.Unlock()
 	if head != 0 || queued != 0 || queueLength != 0 || active != 0 {
 		t.Fatalf("final task state = head:%d waiters:%d len:%d active:%d, want 0,0,0,0",
