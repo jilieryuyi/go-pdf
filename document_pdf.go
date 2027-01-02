@@ -301,6 +301,12 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 
 
 func classifyOpenPDFParseError(stage, op string, err error) error {
+	// Cancellation is a caller-controlled operational outcome, not evidence
+	// that the PDF structure is malformed. Page-tree traversal checks Context
+	// between nodes and can return either error during OpenPDF traversal.
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
 	if IsCode(err, ErrResourceLimit) {
 		return err
 	}

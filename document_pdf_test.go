@@ -1980,6 +1980,27 @@ func TestDocumentCloseDoesNotWaitForQueuedSingleStreamPageDecode(t *testing.T) {
 	}
 }
 
+func TestClassifyOpenPDFParseErrorPreservesContextErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		err  error
+	}{
+		{name: "canceled", err: context.Canceled},
+		{name: "deadline exceeded", err: context.DeadlineExceeded},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cause := fmt.Errorf("page tree traversal: %w", tc.err)
+			classified := classifyOpenPDFParseError("pages", "OpenPDF", cause)
+			if !errors.Is(classified, tc.err) {
+				t.Fatalf("classified error = %v, want errors.Is(_, %v)", classified, tc.err)
+			}
+			if IsCode(classified, ErrMalformedPDF) {
+				t.Fatalf("classified error = %v, must not be ErrMalformedPDF", classified)
+			}
+		})
+	}
+}
+
 func TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit(t *testing.T) {
 	cause := fmt.Errorf("resolve page content stream: %w", syntax.ErrResourceLimit)
 	for _, op := range []string{"PageContentStreamInfo", "PageContentStream", "DecodePageContentStream", "DecodePageContents"} {

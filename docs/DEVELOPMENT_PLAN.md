@@ -49545,3 +49545,15 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test . -run '^TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit$' -count=1 -timeout=120s`
   `go test -race . -run '^TestClassifyContentDecodeErrorPreservesSyntaxResourceLimit$' -count=1 -timeout=120s`
 - Validation status: implementation and regression are committed to `main`; fresh user-provided execution results are pending.
+
+
+### #1324 — Preserve cancellation during OpenPDF page-tree traversal
+
+- Reviewed the OpenPDF parse-error boundary after the page-content resolver classification fix. The page-tree walker checks the caller's Context between nodes and returns `context.Canceled` or `context.DeadlineExceeded` directly; `OpenPDF` then passed that error through `classifyOpenPDFParseError`, which classified every non-resource error as `ErrMalformedPDF`.
+- This misreported caller cancellation as corrupt PDF input and made error handling inconsistent with the page-content decode APIs, which already preserve both Context errors.
+- Updated `classifyOpenPDFParseError` to preserve wrapped cancellation and deadline errors unchanged before applying resource-limit or malformed-PDF classification.
+- Added `TestClassifyOpenPDFParseErrorPreservesContextErrors` for wrapped cancellation and deadline errors, including an assertion that neither becomes `ErrMalformedPDF`.
+- Focused validation:
+  `go test . -run '^TestClassifyOpenPDFParseErrorPreservesContextErrors$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestClassifyOpenPDFParseErrorPreservesContextErrors$' -count=1 -timeout=120s`
+- Validation status: source, regression, and plan update are committed to `main`; fresh user-provided test results are pending.
