@@ -6,36 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dc940954..3c8b9039  main       -> origin/main
-Updating dc940954..3c8b9039
+   e321947d..3808ec80  main       -> origin/main
+Updating e321947d..3808ec80
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  |  9 +++++
- internal/syntax/parser_allocation_test.go | 56 +++++++++++++++++++++++++++++++
- 2 files changed, 65 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.685s
+ docs/DEVELOPMENT_PLAN.md                  | 9 +++++++++
+ internal/syntax/parser_allocation_test.go | 6 +++++-
+ 2 files changed, 14 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.554s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.573s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.152s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.379s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.172s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.243s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.244s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.198s
 
 ===== exit 0 =====
