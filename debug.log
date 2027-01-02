@@ -6,19 +6,19 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   49db80a2..39b14a30  main       -> origin/main
-Updating 49db80a2..39b14a30
+   1d486247..12fc105c  main       -> origin/main
+Updating 1d486247..12fc105c
 Fast-forward
  docs/ARCHITECTURE.md     |  5 +++++
- docs/DEVELOPMENT_PLAN.md | 13 +++++++++++++
- document_pdf.go          |  5 +++++
- document_pdf_test.go     | 16 ++++++++++++++++
- 4 files changed, 39 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
+ document_pdf.go          |  3 +++
+ document_pdf_test.go     | 22 ++++++++++++++++++++++
+ 4 files changed, 40 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.564s
+ok  	github.com/jilieryuyi/go-pdf	11.057s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -32,12 +32,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsDirectCatalogPagesRoot$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.104s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsPageLeafAsCatalogPagesRoot$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.098s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsDirectCatalogPagesRoot$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.478s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsPageLeafAsCatalogPagesRoot$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.375s
 
 ===== exit 0 =====
