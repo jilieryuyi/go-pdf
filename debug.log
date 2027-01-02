@@ -6,49 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   41987018..f8af031e  main       -> origin/main
-Updating 41987018..f8af031e
+   e04b7836..0147fa2f  main       -> origin/main
+Updating e04b7836..0147fa2f
 Fast-forward
- docs/ARCHITECTURE.md     |  5 +++++
- docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
- document_pdf_test.go     | 22 ++++++++++++++++++++++
- 3 files changed, 37 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 11 +++++++++++
+ document_pdf_test.go     | 21 ++++++++++++---------
+ 2 files changed, 23 insertions(+), 9 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode (0.00s)
-    document_pdf_test.go:616: compatibility OpenPDF: pdf malformed_pdf stage=xref operation=OpenPDF: xref at offset 222: parse xref stream: invalid indirect object number at byte 0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	10.821s
+ok  	github.com/jilieryuyi/go-pdf	10.835s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s =====
---- FAIL: TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode (0.00s)
-    document_pdf_test.go:616: compatibility OpenPDF: pdf malformed_pdf stage=xref operation=OpenPDF: xref at offset 222: parse xref stream: invalid indirect object number at byte 0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	0.097s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	0.176s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s =====
---- FAIL: TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode (0.00s)
-    document_pdf_test.go:616: compatibility OpenPDF: pdf malformed_pdf stage=xref operation=OpenPDF: xref at offset 222: parse xref stream: invalid indirect object number at byte 0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	1.438s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	2.306s
 
-===== exit 1 =====
+===== exit 0 =====
