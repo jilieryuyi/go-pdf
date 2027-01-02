@@ -17,6 +17,8 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 	var admitted, released uint64
 	decodeEntered := make(chan struct{})
 	allowDecode := make(chan struct{})
+	var allowDecodeOnce sync.Once
+	unblockDecode := func() { allowDecodeOnce.Do(func() { close(allowDecode) }) }
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		10: {Kind: XRefInUse, Offset: 0, Generation: 0},
 		20: {Kind: XRefInUse, Offset: uint64(evictorOffset), Generation: 0},
@@ -43,6 +45,7 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 		t.Fatal(err)
 	}
 	defer resolver.Close()
+	defer unblockDecode()
 
 	type result struct {
 		object IndirectObject
@@ -69,7 +72,7 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 		t.Fatalf("parser allocation units released while compressed member still uses evicted container: released=%d admitted=%d", gotReleased, gotAdmitted)
 	}
 
-	close(allowDecode)
+	unblockDecode()
 	got := <-resolved
 	if got.err != nil {
 		t.Fatalf("resolve compressed member: %v", got.err)
