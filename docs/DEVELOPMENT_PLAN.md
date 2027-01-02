@@ -3,14 +3,14 @@
 - Re-audited the queued cancellation arm of `Budget.AcquireTask`. It removes an ungranted waiter (or returns a concurrently granted slot) before calling the final caller-provided `Context.Err()`; this ordering should remain safe even if that final callback panics.
 - Added `TestBudgetAcquireTaskCancellationErrPanicRemovesWaiterAndUnblocksFollower`. A closed Done channel deterministically selects cancellation while the sole task slot is held; the second Err checkpoint panics after cleanup. The test checks the original held slot and empty queue remain consistent, then proves a follower can queue, acquire after release, and return active-task accounting to zero.
 - Test-only coverage; no production defect was established. The root `debug.log` records the focused #1275 test passing in ordinary mode (2.689s) and Race mode (6.364s), both with exit code 0. #1275 is verified in both modes.
-- #1270 still has no execution record and remains unverified. Continue with its focused ordinary and Race tests. No GitHub Actions/CI state was consulted.
+- #1270 is now verified in ordinary and Race modes by the root debug.log (focused test: 0.180s ordinary, 1.193s Race). Continue with its focused ordinary and Race tests. No GitHub Actions/CI state was consulted.
 
 ### #1274 — Keep caller Context callbacks outside the task queue mutex
 
 - Audited the full-queue rejection path in `Budget.AcquireTask`. It called the caller-provided `Context.Err()` while holding `taskMu`; a panic left the mutex permanently locked, preventing `ActiveTasks`, releases, and later admissions from progressing.
 - Moved the queue-limit branch's unlock before its cancellation-preference `Context.Err()` check. The queue-full decision remains based on the locked snapshot, while caller code now runs without the budget mutex held.
 - Added `TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex`. It constructs a full bounded waiter queue, injects a panic on the second Context.Err checkpoint, and verifies both `ActiveTasks()` and the queue/accounting snapshot remain accessible and unchanged.
-- The supplied root `debug.log` confirms #1274 passes in ordinary mode (2.895s) and Race mode (2.691s), both exit 0. #1270 still has no execution record and remains unverified.
+- The supplied root `debug.log` confirms #1274 passes in ordinary mode (2.895s) and Race mode (2.691s), both exit 0. #1270 is now verified in ordinary and Race modes by the root debug.log (focused test: 0.180s ordinary, 1.193s Race).
 - No GitHub Actions/CI state was consulted.
 
 ### #1273 — Remove task waiter when Context.Done panics after queue admission
@@ -18,14 +18,14 @@
 - Audited `Budget.AcquireTask`'s queued path. After appending a waiter and releasing `taskMu`, the direct `ctx.Done()` call was evaluated by `select`; if caller-provided `Done` panicked, the waiter remained in `taskQueue` and `taskWaiters`, potentially blocking later work and consuming queue capacity indefinitely.
 - Added panic-safe waiter cleanup around `Context.Done` acquisition. Cleanup removes an ungranted waiter or returns a concurrently granted task slot before re-panicking. The cancellation arm now shares the same ownership cleanup, and the ready arm releases a granted slot if its final `Context.Err` panics.
 - Added `TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower`, which holds the only slot, injects a `Done` panic after queue admission, checks the queue is empty, then queues a follower and proves it receives the slot after the held task releases. The latest supplied root `debug.log` confirms #1273 passes in ordinary mode (2.549s) and Race mode (2.394s), both exit 0.
-- #1270 still has no execution record and remains unverified.
+- #1270 is now verified in ordinary and Race modes by the root debug.log (focused test: 0.180s ordinary, 1.193s Race).
 - No GitHub Actions/CI state was consulted.
 
 ### #1272 — Release an immediately admitted task slot when Context.Err panics
 
 - Audited the public document-scoped Budget.AcquireTask admission path while continuing the resource-lifetime review. Unlike the source-read budget, its immediate-grant post-admission Context.Err call was not protected against caller code panicking after activeTasks had already been incremented.
 - Updated the immediate task-slot path to release the acquired slot before re-panicking, preserving the original panic. Added TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics; it injects the panic at the second Err checkpoint, asserts ActiveTasks() returns to zero, then proves a subsequent task can acquire and release the slot.
-- The supplied root debug.log confirms #1271 passes in ordinary mode (7.459s) and Race mode (2.272s), both exit 0. #1270 remains unverified because the log contains no execution record for it. #1272 has not yet been executed; run its focused test in ordinary and Race modes.
+- The supplied root debug.log confirms #1271 passes in ordinary mode (7.459s) and Race mode (2.272s), both exit 0. #1270 is verified in ordinary and Race modes by the latest root debug.log. #1272 has not yet been executed; run its focused test in ordinary and Race modes.
 - No GitHub Actions/CI state was consulted.
 
 ### #1271 — Unblock later budget waiters when canceled waiter final Context.Err panics
@@ -39,7 +39,7 @@
 
 - Audited the queued sourceReadBudget.acquire path separately from the immediate-grant path covered by #1269. After a queued waiter is granted, the waiter.ready branch performs a final caller-provided Context.Err checkpoint and has its own panic rollback.
 - Added TestSourceReadBudgetAcquireQueuedGrantErrPanicReleasesReservation. It holds the full budget, queues a waiter, blocks its Done method, grants the waiter, then allows the ready branch to reach an injected third-call Err panic. The regression requires the panic to propagate, the granted bytes and waiter queue to return to zero, and a follow-up acquisition to succeed.
-- The latest supplied root debug.log does not contain an execution result for #1270; it validates #1269 only. #1270 remains unverified in ordinary and Race modes.
+- The latest supplied root debug.log confirms the focused #1270 test passes in ordinary mode (0.180s) and Race mode (1.193s), both exit 0. #1270 is verified in both modes.
 - No GitHub Actions/CI state was consulted.
 
 ### #1269 — Release read-window capacity when budget post-grant Context.Err panics
