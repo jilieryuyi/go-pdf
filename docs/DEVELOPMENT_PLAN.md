@@ -3,7 +3,7 @@
 - Re-audited the queued cancellation arm of `Budget.AcquireTask`. It removes an ungranted waiter (or returns a concurrently granted slot) before calling the final caller-provided `Context.Err()`; this ordering should remain safe even if that final callback panics.
 - Added `TestBudgetAcquireTaskCancellationErrPanicRemovesWaiterAndUnblocksFollower`. A closed Done channel deterministically selects cancellation while the sole task slot is held; the second Err checkpoint panics after cleanup. The test checks the original held slot and empty queue remain consistent, then proves a follower can queue, acquire after release, and return active-task accounting to zero.
 - Test-only coverage; no production defect was established. The root `debug.log` records the focused #1275 test passing in ordinary mode (2.689s) and Race mode (6.364s), both with exit code 0. #1275 is verified in both modes.
-- #1270 is now verified in ordinary and Race modes by the root debug.log (focused test: 0.180s ordinary, 1.193s Race). Next, execute #1271's focused ordinary and Race tests. No GitHub Actions/CI state was consulted.
+- #1270 is verified in ordinary and Race modes (0.152s ordinary in the latest log; earlier Race result 1.193s). #1271 is now verified in ordinary mode (0.146s) and Race mode (1.147s). Next, execute #1272's focused ordinary and Race tests.
 
 ### #1274 — Keep caller Context callbacks outside the task queue mutex
 
@@ -18,21 +18,21 @@
 - Audited `Budget.AcquireTask`'s queued path. After appending a waiter and releasing `taskMu`, the direct `ctx.Done()` call was evaluated by `select`; if caller-provided `Done` panicked, the waiter remained in `taskQueue` and `taskWaiters`, potentially blocking later work and consuming queue capacity indefinitely.
 - Added panic-safe waiter cleanup around `Context.Done` acquisition. Cleanup removes an ungranted waiter or returns a concurrently granted task slot before re-panicking. The cancellation arm now shares the same ownership cleanup, and the ready arm releases a granted slot if its final `Context.Err` panics.
 - Added `TestBudgetAcquireTaskContextDonePanicRemovesWaiterAndUnblocksFollower`, which holds the only slot, injects a `Done` panic after queue admission, checks the queue is empty, then queues a follower and proves it receives the slot after the held task releases. The latest supplied root `debug.log` confirms #1273 passes in ordinary mode (2.549s) and Race mode (2.394s), both exit 0.
-- #1270 is now verified in ordinary and Race modes by the root debug.log (focused test: 0.180s ordinary, 1.193s Race).
+- #1270 is verified in ordinary and Race modes by the supplied root debug.log.
 - No GitHub Actions/CI state was consulted.
 
 ### #1272 — Release an immediately admitted task slot when Context.Err panics
 
 - Audited the public document-scoped Budget.AcquireTask admission path while continuing the resource-lifetime review. Unlike the source-read budget, its immediate-grant post-admission Context.Err call was not protected against caller code panicking after activeTasks had already been incremented.
 - Updated the immediate task-slot path to release the acquired slot before re-panicking, preserving the original panic. Added TestBudgetAcquireTaskReleasesSlotWhenPostAdmissionContextPanics; it injects the panic at the second Err checkpoint, asserts ActiveTasks() returns to zero, then proves a subsequent task can acquire and release the slot.
-- The supplied root debug.log confirms #1271 passes in ordinary mode (7.459s) and Race mode (2.272s), both exit 0. #1270 is verified in ordinary and Race modes by the latest root debug.log. #1272 has not yet been executed; run its focused test in ordinary and Race modes.
+- #1271 is verified in ordinary mode (0.146s) and Race mode (1.147s), both exit 0. #1272 has not yet been executed; run its focused test in ordinary and Race modes.
 - No GitHub Actions/CI state was consulted.
 
 ### #1271 — Unblock later budget waiters when canceled waiter final Context.Err panics
 
 - Audited the cancellation arm of sourceReadBudget.acquire. It removes a canceled queued waiter and grants any newly eligible followers before making the final caller-provided Context.Err call. That last call can panic; the important invariant is that queue ownership has already been settled and later waiters are not stranded.
 - Added TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter. It holds the full budget, queues a cancelable head waiter and a follower, cancels the head, injects a panic at the cancellation arm's final Err check, then releases the held budget and requires the follower to acquire and release successfully. It also checks exact remaining queue ownership and final zero accounting.
-- Test-only coverage; no production defect has been established and no test execution is claimed yet. Run this exact test in ordinary and Race modes.
+- Test-only coverage; no production defect was established. The supplied root debug.log confirms the focused test passes in ordinary mode (0.146s) and Race mode (1.147s), both exit 0. #1271 is verified in both modes.
 - No GitHub Actions/CI state was consulted.
 
 ### #1270 — Release queued read-budget grant when the post-grant Context.Err checkpoint panics
