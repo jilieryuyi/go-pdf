@@ -1,9 +1,15 @@
+### #1259 — Verify cache reservation ownership across concurrent Close and partial reservation rejection
+
+- Audited cache-byte reservation admission and publication against `Close`. The callback executes outside resolver locks; publication rechecks `closed` under `r.mu`, so a reservation acquired after a concurrent `Close` must be returned rather than inserted into the cache. A callback that returns both a release function and an error must likewise roll back that partial reservation while leaving object resolution successful and uncached.
+- Added focused regressions for a cache reservation callback held open while another goroutine calls `Close`, and for a callback returning a release function together with an error. Both require the returned reservation to be released exactly once, the successful caller lease to remain valid until explicitly released, and the cache/in-flight state to remain empty.
+- These tests have been committed to `main` but have not yet been executed. Run the two focused tests in ordinary and Race modes before treating #1259 as verified. No GitHub Actions/CI information was consulted.
+
 ### #1258 — Preserve decoded-release panic while compressed-member parser leases also panic during cleanup
 
 - Audited the #1257 return-boundary regression and `readCompressedObject` defer order. The decoded-stream release runs before the outer parser-lease cleanup. The latter intentionally suppresses its own panic to preserve the decoded-release panic, while `parserAllocationLease.Release` must still attempt every accumulated reservation callback.
 - Added `TestObjectResolverCompressedMemberReturnPreservesDecodedReleasePanicWhenParserLeaseReleasePanics`. Parser reservation callbacks remain non-panicking during parsing and buffer-growth release; after the decoded parent release begins unwinding, every remaining parser reservation release deliberately panics. The test requires the original decoded-release panic to remain observable, every parser reservation callback/unit to be released, decoded/header budgets and in-flight entries to return to zero, and the cached container owner to remain live until `Close`.
-- This is a combined cleanup-panic regression; source inspection indicates the existing panic-preserving defer and parser lease cleanup should satisfy it, so no production change is made without execution evidence. The new test has not been executed in this session. The available root `debug.log` validates #1256 only; #1257 and #1258 still require focused ordinary and Race execution. No GitHub Actions/CI information was consulted.
-- Run #1257 and #1258 individually in ordinary and Race modes, then run the related compressed-member panic regressions together in Race mode.
+- The complete root `debug*.log` set contains only `debug.log` (2,450 bytes). It records successful #1257 and #1258 focused ordinary tests (7.382s and 0.238s), focused Race tests (2.360s and 1.219s), and the four-test related compressed-member panic Race group (1.238s). All commands exited 0. The log's checkout was updated to commit `50819abc`; the current main tip at the start of this round was the later log-only commit `198d84d4`.
+- The new combined cleanup-panic regression is verified by the supplied local test log. No production change was needed. No GitHub Actions/CI information was consulted.
 
 ### #1257 — Release compressed-member parser lease when return is interrupted by cleanup panic
 
