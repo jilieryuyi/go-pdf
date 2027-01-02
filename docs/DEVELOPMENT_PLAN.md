@@ -1,3 +1,14 @@
+### #1320 — Cover duplicate and cyclic page-tree references
+
+- The page-tree walker already tracks visited indirect references and rejects both repeated children and ancestor cycles, but the public `OpenPDF` tests did not lock in either malformed-tree shape.
+- Added end-to-end cases for a repeated Page reference in `/Kids` and a child reference back to its containing Pages node. Both are required to return `ErrMalformedPDF` in StrictMode and CompatibilityMode.
+- No production behavior changed; this adds regression coverage for the existing traversal-wide `seen` invariant.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences$' -count=1 -timeout=120s`
+- Validation status: committed for fresh user-side execution; no passing result is claimed.
+- Next: inspect focused ordinary and Race results, then run the package suite after both pass.
+
 ### #1319 — Rebuild the XRef table for direct page-tree child fixture
 
 - The user-provided `debug.log` at parent `e04b7836f9700786a5cec26508b8786f0545fe15` shows the #1318 regression failing in both ordinary and Race modes before the CompatibilityMode assertion: replacing the longer inline dictionary into the original PDF shifted all following byte offsets, leaving the classic XRef entries and `startxref` stale. `go vet ./...` passed, but `go test ./...` failed because of this malformed test fixture.

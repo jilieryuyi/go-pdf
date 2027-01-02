@@ -3906,3 +3906,9 @@ In strict parsing mode, the Catalog's indirect `/Pages` target must be a root `/
 ### Strict page-tree child identity
 
 In strict mode, each entry in a Pages node's /Kids array must identify an indirect Page or Pages object. Inline dictionaries in /Kids are rejected; the parent relationship is validated against the containing Pages object's indirect reference. Compatibility mode retains its permissive handling of direct child dictionaries.
+
+
+### Page-tree duplicate and cycle rejection
+
+The page-tree walker tracks indirect node references across the entire traversal. Reusing a Page or Pages reference in another `/Kids` position, or pointing a descendant back to an already visited ancestor, is rejected as malformed in every parse mode. This prevents duplicate logical pages and recursive page-tree traversal; `TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences` covers both shapes in StrictMode and CompatibilityMode.
+

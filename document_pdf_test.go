@@ -623,6 +623,29 @@ func TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode(t *testing.T) {
 	}
 }
 
+func TestOpenPDFRejectsDuplicateAndCyclicPageTreeReferences(t *testing.T) {
+	tests := []struct {
+		name string
+		kids string
+	}{
+		{name: "duplicate child reference", kids: "3 0 R 3 0 R"},
+		{name: "cycle to containing Pages node", kids: "2 0 R"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data := minimalPDFForOpenTestWithKids(tt.kids)
+			for _, mode := range []ParseMode{StrictMode, CompatibilityMode} {
+				t.Run(mode.String(), func(t *testing.T) {
+					_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: mode})
+					if !IsCode(err, ErrMalformedPDF) {
+						t.Fatalf("OpenPDF mode %v error = %v, want ErrMalformedPDF", mode, err)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestOpenPDFBuildsCatalogAndInheritedPageGeometry(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
