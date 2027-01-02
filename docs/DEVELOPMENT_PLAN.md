@@ -49447,3 +49447,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Focused validation: `go test . -run '^TestOpenPDFRejectsEncryptedTrailer$' -count=1 -timeout=120s`.
 - Next: audit whether `/Info` and `/ID` need validation for current public APIs or can remain opaque trailer metadata until document metadata/security support is implemented.
 
+
+
+### #1309 — Keep unused trailer /Info and /ID metadata opaque at the OpenPDF boundary
+
+- Audited the effective trailer handling after the explicit /Root and /Encrypt checks. The current public OpenPDF APIs expose page geometry and encoded page-content access, but do not expose document information metadata, file identifiers, encryption identity, or save/update operations.
+- /Info and /ID are parsed as ordinary trailer PDF values by the XRef parser, but no current OpenPDF behavior consumes them. Resolving /Info would introduce extra object reads and resource-budget/cache ownership for data that no public API returns; interpreting /ID would likewise add validation without an observable consumer.
+- Decision: retain both entries as opaque parsed trailer metadata for now. Do not silently normalize, resolve, or reject their structure in OpenPDF solely as a side effect of opening pages. When metadata or security APIs are introduced, validate /Info as an indirect information-dictionary reference and /ID according to the applicable PDF version/security requirements at that feature boundary, with dedicated compatibility tests.
+- This is a scope/validation-boundary decision; no production code change is needed. Existing /Root indirect-reference validation and early /Encrypt rejection remain unchanged.
+- Verification context: the latest supplied root debug.log records the compressed hybrid Page Tree + Page leaf regression passing in ordinary mode and Race mode with -count=25, the full `go test ./... -timeout=300s` passing, and `go vet ./...` passing. These results validate the prior fixture correction, not this documentation-only audit.
+- Next: continue the PDF initialization audit at another trailer/catalog boundary that directly affects current page/content APIs; avoid speculative validation of metadata that the library does not yet expose.
