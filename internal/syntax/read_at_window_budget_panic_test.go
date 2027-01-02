@@ -163,3 +163,51 @@ func TestReadAtWindowDoesNotLeakResourcesWhenReadSlotContextDonePanics(t *testin
 		t.Fatalf("resources after follow-up read = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(resolver.readSlots))
 	}
 }
+
+func TestReadAtWindowDoesNotAcquireSlotWhenNestedContextDonePanics(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("data")), 4, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       4,
+		MaxObjectBytes:         4,
+		MaxConcurrentReadBytes: 4,
+		MaxConcurrentReads:     1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		_, _, _, _ = resolver.readAtWindowContext(panicReadSlotContext{Context: context.Background()}, 4, 0, false)
+	}()
+	select {
+	case recovered := <-result:
+		if recovered != "read-slot wait Context.Done panic" {
+			t.Fatalf("nested read-slot admission panic = %v, want injected Context.Done panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("nested read-slot admission did not return after Context.Done panic")
+	}
+
+	resolver.readBudget.mu.Lock()
+	used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("budget after nested read-slot Context.Done panic = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if slots := len(resolver.readSlots); slots != 0 {
+		t.Fatalf("read slots after nested Context.Done panic = %d, want 0", slots)
+	}
+
+	_, n, readErr, release := resolver.readAtWindowContext(context.Background(), 4, 0, false)
+	if readErr != nil || n != 4 || release == nil {
+		t.Fatalf("follow-up nested read = (%d, %v, release nil: %t), want (4, nil, false)", n, readErr, release == nil)
+	}
+	release()
+	resolver.readBudget.mu.Lock()
+	used, waiters = resolver.readBudget.used, len(resolver.readBudget.waiters)
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("resources after follow-up nested read = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(resolver.readSlots))
+	}
+}
