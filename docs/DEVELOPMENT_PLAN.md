@@ -1,3 +1,11 @@
+### #1237 — Preserve leased oversized waiter retry across Close
+
+- The complete root `debug*.log` set at main `bc90bc574fc6ace75a0a1790defb50acfcb21a8c` contains only `debug.log` (1,034 bytes). It confirms the #1236 publication-window regression, the complete `internal/syntax` package, and its Race run passed after updating to `6ef876f`.
+- Extended the Resolver ownership/Close audit with a deterministic combined interleaving: an oversized-object producer finishes parsing while publication is gated; an active waiter has already joined with `ResolveContextWithLease`; Close runs before publication; then the producer is canceled. The admitted waiter must retry despite Close, receive an independent parser-allocation lease, and release it exactly once even when the release handle is called twice.
+- The regression also asserts that oversized objects do not invoke the external cache reservation callback or repopulate the closed cache, that both source reads occur, and that the in-flight table drains.
+- Test and plan changes are committed directly to main. No test or Race run for this new regression has been performed in this session. Validate the focused test, then the complete syntax package and its Race variant.
+- Next: continue checking compressed object-stream decoded/header lease ownership during Close and cancellation. No GitHub Actions/CI information was consulted.
+
 ### #1236 — Regress oversized producer cancellation at publication
 
 - Read the complete root `debug*.log` set at main `3ae85fe877217c32ed7a9abc9e09c9c0a49ae93f`. The recursive tree is complete and contains exactly one root match, `debug.log` (771 bytes). It records uncached `go test ./internal/syntax -count=1 -timeout=60s` and `go test -race ./internal/syntax -count=1 -timeout=60s` passing for parent commit `e2aad351`; the current main tip only changes the log, so those runs do not cover the log-only tip as a distinct source revision.
