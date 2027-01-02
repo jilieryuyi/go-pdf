@@ -3,6 +3,7 @@ package syntax
 import (
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestParserAllocationOwnerRejectsRetainDuringFinalReleasePanic(t *testing.T) {
