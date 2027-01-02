@@ -61,10 +61,6 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 	}()
 
 	<-decodeEntered
-	if _, err := resolver.Resolve(Reference{ObjectNumber: 20}); err != nil {
-		t.Fatalf("resolve cache-evicting object: %v", err)
-	}
-
 	mu.Lock()
 	containerReservations := make([]uint64, 0, len(reservations))
 	for id, released := range reservations {
@@ -76,6 +72,18 @@ func TestObjectResolverCompressedMemberRetainsContainerParserLeaseDuringEviction
 	if len(containerReservations) == 0 {
 		t.Fatal("container parsing left no retained parser-allocation reservations")
 	}
+
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 20}); err != nil {
+		t.Fatalf("resolve cache-evicting object: %v", err)
+	}
+	mu.Lock()
+	for _, id := range containerReservations {
+		if reservations[id] {
+			mu.Unlock()
+			t.Fatalf("container parser reservation %d was released by cache eviction while compressed member was still using it", id)
+		}
+	}
+	mu.Unlock()
 
 	unblockDecode()
 	got := <-resolved
