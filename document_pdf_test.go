@@ -598,6 +598,28 @@ func TestOpenPDFRejectsPageLeafAsCatalogPagesRoot(t *testing.T) {
 	}
 }
 
+func TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode(t *testing.T) {
+	data := bytes.Replace(
+		minimalPDFForOpenTest(),
+		[]byte("/Kids [3 0 R]"),
+		[]byte("/Kids [<< /Type /Page /Parent 2 0 R >>]"),
+		1,
+	)
+	if bytes.Contains(data, []byte("/Kids [3 0 R]")) || !bytes.Contains(data, []byte("/Kids [<< /Type /Page /Parent 2 0 R >>]")) {
+		t.Fatal("test fixture did not replace the indirect /Kids entry")
+	}
+	if _, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: StrictMode}); !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("strict OpenPDF error = %v, want ErrMalformedPDF for a direct /Kids entry", err)
+	}
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: CompatibilityMode})
+	if err != nil {
+		t.Fatalf("compatibility OpenPDF: %v", err)
+	}
+	if err := doc.Close(); err != nil {
+		t.Fatalf("compatibility document Close: %v", err)
+	}
+}
+
 func TestOpenPDFBuildsCatalogAndInheritedPageGeometry(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})

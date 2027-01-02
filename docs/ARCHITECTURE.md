@@ -3901,3 +3901,8 @@ In StrictMode, the Catalog's required `/Pages` entry must be an indirect referen
 ### Strict page-tree root type
 
 In strict parsing mode, the Catalog's indirect `/Pages` target must be a root `/Type /Pages` node. A `/Type /Page` leaf cannot serve as the page-tree root even if it has otherwise valid page geometry; leaf pages must occur below a Pages node through a parent's `/Kids` array. Compatibility and repair modes retain their existing tolerance policy.
+
+
+### Strict page-tree child identity
+
+In strict mode, each entry in a Pages node's /Kids array must identify an indirect Page or Pages object. Inline dictionaries in /Kids are rejected; the parent relationship is validated against the containing Pages object's indirect reference. Compatibility mode retains its permissive handling of direct child dictionaries.

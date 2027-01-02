@@ -1,3 +1,13 @@
+### #1318 — Protect indirect identity of strict page-tree children
+
+- Audited the strict page-tree walker after validating the Catalog root's indirect identity and /Type /Pages requirement. The implementation already rejects direct dictionaries in /Kids, but that branch lacked a focused regression proving strict rejection while preserving compatibility-mode tolerance.
+- Added an end-to-end fixture with an inline /Type /Page dictionary in /Kids; strict mode must return ErrMalformedPDF, while CompatibilityMode continues to open the same document.
+- No production behavior changed; this is a regression-coverage improvement for the existing child-reference invariant.
+- Focused validation required:
+  `go test . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestOpenPDFRejectsDirectPageTreeKidsEntryInStrictMode$' -count=1 -timeout=120s`
+- Validation status: committed for user-side execution; no result for this new test is claimed yet.
+
 ### #1317 — Require a Pages node at the strict page-tree root
 
 - Audited the page-tree walk after enforcing an indirect Catalog `/Pages` reference. Found that a direct root target resolving to `/Type /Page` was accepted as a one-page document, although the Catalog entry identifies the page-tree root and that root must be a `/Type /Pages` node.
