@@ -6,8 +6,8 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   32a92733..16dd33d9  main       -> origin/main
-Updating 32a92733..16dd33d9
+   195126a3..e24c585c  main       -> origin/main
+Updating 195126a3..e24c585c
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |  8 +++++
  internal/syntax/resolver_test.go | 70 ++++++++++++++++++++++++++++++++++++++++
@@ -16,16 +16,16 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.201s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberCallerLeaseSurvivesClose$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.267s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.751s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.676s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.406s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMemberAdmissionFailureCancellationReleasesObjectStreamLeases$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.292s
 
 ===== exit 0 =====
