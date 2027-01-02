@@ -48807,3 +48807,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Extended `TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership` to make the target object's final parser-allocation release callback panic after the earlier eviction cache-release callback has already panicked. The test checks that the original eviction panic is still propagated by the producer, the waiter lease remains valid through Close, the final parser callback panic reaches the final waiter release, and repeated release does not invoke it again. The seed object's parser release callback is deliberately non-panicking so it does not mask the eviction panic under test.
 - This new combined panic-path regression is committed to `main` but has not been executed. Run the focused test in normal and Race modes, then the complete `internal/syntax` Race suite. No production code change was justified by the audit.
 - No GitHub Actions/CI state was consulted.
+
+
+### #1248 — Preserve late parser-admission release panics after concurrent finalization
+
+- The supplied root `debug.log` confirms #1247's concurrent parser-owner panic regression passes in normal and Race modes, and the complete `internal/syntax` Race suite passes against the exact `f9e044a8` checkout.
+- Continued the parser-allocation lease audit at `acquireTemporary`. The existing deterministic `TestParserAllocationLeaseReleaseDuringAdmission` covers a successful late reservation after concurrent `Release`, but did not exercise a late reservation whose release callback panics.
+- Added `TestParserAllocationLeaseReleaseDuringAdmissionPropagatesLateReleasePanic`: admission blocks, the owning lease is finalized, and admission then returns a release callback that panics. The test requires the acquire goroutine to observe that panic, verifies the callback executes exactly once, and checks repeated lease release does not retry it.
+- This is test-only coverage of the existing direct late-release path; no production behavior was changed. The new test has not yet been executed.
+- Next: run the exact new test in normal and Race modes, then the parser-allocation lease test group and the full `internal/syntax` Race suite. No GitHub Actions/CI state was consulted.
