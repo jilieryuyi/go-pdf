@@ -49784,3 +49784,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   go test ./internal/syntax -run '^TestObjectResolverIndirectLengthReaderAtPanicReleasesNestedAndOuterLeases$' -count=20 -timeout=120s
   go test -race ./internal/syntax -run '^TestObjectResolverIndirectLengthReaderAtPanicReleasesNestedAndOuterLeases$' -count=10 -timeout=120s
 - Next: 检查新测试普通/Race 日志；再将外部 ReserveReadBytes release callback panic 纳入同一间接 /Length 路径，确认原始 ReaderAt panic 优先级与所有释放回调的执行边界。
+
+### #1346 — 间接 /Length ReaderAt panic 与外部读释放回调 panic 的优先级
+
+- 本轮读取根目录全部 debug*.log：只有 debug.log。日志确认 #1345 定向普通测试 -count=20 通过（0.122s）、Race -count=10 通过（6.590s）；全量 go test ./... -timeout=300s 退出 0，internal/syntax 新鲜执行 19.238s，其余包 cached。
+- 审查 readAtWindowContext 的 panic defer 与 releaseReadPreservingPanic：ReaderAt panic 时会尝试释放当前 read-window；若外部 ReserveReadBytes release callback 同时 panic，内部 cleanup 会吞掉清理 panic 并重抛原始 ReaderAt panic。外层 read-window 和 readObject parser lease 也各自有清理边界。
+- 新增 TestObjectResolverIndirectLengthReaderAtPanicPreservesPanicWhenReadReleasePanics：嵌套 /Length ReaderAt 注入原始 panic，外层和嵌套 ReserveReadBytes release callback 都注入 panic；断言原始 ReaderAt panic 保持优先级、两次外部释放回调均尝试执行、parser allocations 全部归还，且读预算/等待队列/slot 清零。
+- 本次只增加专项回归测试，未发现需修改生产实现的确定性缺陷。新测试尚未执行。
+- Focused validation:
+  go test ./internal/syntax -run '^TestObjectResolverIndirectLengthReaderAtPanicPreservesPanicWhenReadReleasePanics$' -count=20 -timeout=120s
+  go test -race ./internal/syntax -run '^TestObjectResolverIndirectLengthReaderAtPanicPreservesPanicWhenReadReleasePanics$' -count=10 -timeout=120s
+- Next: 检查该测试的普通/Race 日志；再覆盖正常 ReaderAt 返回后 release callback panic 的路径，确认 panic 传播时外层 parser allocation lease 同样准确释放。
