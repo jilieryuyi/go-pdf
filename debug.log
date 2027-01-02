@@ -6,26 +6,38 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b3641563..11b67cd3  main       -> origin/main
-Updating b3641563..11b67cd3
+   457d21fe..fffe1227  main       -> origin/main
+Updating 457d21fe..fffe1227
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
- internal/syntax/resolver_test.go | 42 ++++++++++++++++++++++++++++++++++++----
- 2 files changed, 46 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 +++++++++
+ internal/syntax/resolver_test.go | 18 +++++++++++++++---
+ 2 files changed, 24 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.598s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership$' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership (0.00s)
+    resolver_test.go:24477: producer panic = final parser allocation release panic, want eviction release panic
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.839s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesCanceledLeaseWaiterOnly$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.144s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership$' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership (0.00s)
+    resolver_test.go:24477: producer panic = final parser allocation release panic, want eviction release panic
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.365s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.774s
+--- FAIL: TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnership (0.00s)
+    resolver_test.go:24477: producer panic = final parser allocation release panic, want eviction release panic
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	17.237s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
