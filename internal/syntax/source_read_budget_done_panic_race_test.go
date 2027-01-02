@@ -141,3 +141,88 @@ func TestSourceReadBudgetAcquireQueuedGrantErrPanicReleasesReservation(t *testin
 	}
 	budget.release(4)
 }
+
+type panicErrOnCanceledQueuedBudgetContext struct {
+	context.Context
+	checks        int
+	doneRequested chan struct{}
+	canceled      chan struct{}
+}
+
+func (c *panicErrOnCanceledQueuedBudgetContext) Err() error {
+	c.checks++
+	if c.checks == 3 {
+		panic("source-read budget canceled waiter final Context.Err panic")
+	}
+	return nil
+}
+
+func (c *panicErrOnCanceledQueuedBudgetContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	return c.canceled
+}
+
+func TestSourceReadBudgetCanceledWaiterFinalErrPanicUnblocksFollowingWaiter(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &panicErrOnCanceledQueuedBudgetContext{
+		Context:       context.Background(),
+		doneRequested: make(chan struct{}),
+		canceled:      make(chan struct{}),
+	}
+	canceledResult := make(chan any, 1)
+	go func() {
+		defer func() { canceledResult <- recover() }()
+		_ = budget.acquire(ctx, 8)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+	select {
+	case <-ctx.doneRequested:
+	case <-time.After(time.Second):
+		t.Fatal("canceled waiter did not obtain Context.Done")
+	}
+
+	followingResult := make(chan error, 1)
+	go func() { followingResult <- budget.acquire(context.Background(), 4) }()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+	close(ctx.canceled)
+
+	select {
+	case recovered := <-canceledResult:
+		if recovered != "source-read budget canceled waiter final Context.Err panic" {
+			t.Fatalf("canceled waiter panic = %v, want injected final Err panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled waiter did not return after final Context.Err panic")
+	}
+
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	remainingIsFollowing := waiters == 1 && budget.waiters[0].size == 4
+	budget.mu.Unlock()
+	if used != 8 || waiters != 1 || !remainingIsFollowing {
+		t.Fatalf("budget after canceled waiter panic = (%d bytes, %d waiters, following retained %t), want (8, 1, true)", used, waiters, remainingIsFollowing)
+	}
+
+	budget.release(8)
+	select {
+	case err := <-followingResult:
+		if err != nil {
+			t.Fatalf("following waiter acquire = %v, want nil", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("following waiter remained blocked after canceled head was removed")
+	}
+	budget.release(4)
+
+	budget.mu.Lock()
+	used, waiters = budget.used, len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 || !queueNil {
+		t.Fatalf("budget after following waiter release = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, waiters, queueNil)
+	}
+}
