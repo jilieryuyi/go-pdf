@@ -6,27 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7d642fda..b7e3cf31  main       -> origin/main
-Updating 7d642fda..b7e3cf31
+   3e93252d..b7182e21  main       -> origin/main
+Updating 3e93252d..b7182e21
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  13 ++-
- .../syntax/resolver_cache_hit_lease_panic_test.go  | 106 +++++++++++++++++++++
- 2 files changed, 116 insertions(+), 3 deletions(-)
- create mode 100644 internal/syntax/resolver_cache_hit_lease_panic_test.go
+ docs/DEVELOPMENT_PLAN.md                           |   8 ++
+ internal/syntax/resolver.go                        |   4 +-
+ .../syntax/resolver_waiter_lease_panic_test.go     | 147 +++++++++++++++++++++
+ 3 files changed, 158 insertions(+), 1 deletion(-)
+ create mode 100644 internal/syntax/resolver_waiter_lease_panic_test.go
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheHitLeaseCleanupPreservesContextPanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.437s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheHitLeaseCleanupPreservesContextPanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.253s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.110s
-
-===== exit 0 =====
+===== exit 1 =====
