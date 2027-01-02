@@ -1,3 +1,11 @@
+### #1251 — Preserve waiter Context panic while releasing its parser lease
+
+- The supplied root `debug.log` contains the #1250 cache-hit regression's ordinary run (7.437s), focused Race run (2.253s), and complete `internal/syntax` Race suite (17.110s), all passing against checkout `b7e3cf31`. The current main tip at review was `3e93252d`, a later log-only commit; the log does not validate the current tip.
+- Audited the in-flight waiter abandonment defer in `resolveContextAttempt`. When a waiter panics in its post-publication `Context.Err` checkpoint, the defer detaches its independently provisioned parser lease and directly invokes its release callback. If that final parser-allocation callback also panics, the cleanup panic replaces the original Context panic.
+- Added `TestObjectResolverWaiterContextPanicSurvivesFinalParserLeaseReleasePanic`. It blocks a producer read until a leased waiter has joined, gates the waiter's post-publication Context checkpoint, closes the resolver and releases the producer lease so the waiter owns the final parser reference, then injects both the Context panic and a parser-allocation release panic. It requires the original Context panic to remain observable and the final release callback to be attempted.
+- Updated the waiter-abandonment defer to use the existing panic-preserving release helper. This settles the waiter claim while retaining the primary Context panic. The new regression has not been executed in this session; local validation remains unavailable because this session has no repository checkout and the available Go toolchain is 1.23.2 while `go.mod` requires Go 1.26.
+- Run the focused test in ordinary and Race modes, then the related waiter/lease tests and the complete `internal/syntax` Race suite. No GitHub Actions/CI information was consulted.
+
 ### #1250 — Preserve context panic while releasing a cache-hit parser lease
 
 - Audited the cached-result branch of `resolveContextAttempt`. It retains a caller lease while holding `r.mu`, then performs the final caller-context check after unlocking. Its deferred cleanup must relinquish that lease if `Context.Err` panics; if a concurrent/re-entrant `Close` has already dropped the cache reference, this cleanup also becomes the final parser-owner release.
