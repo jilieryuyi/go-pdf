@@ -49121,3 +49121,9 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - The #1286 user-provided debug log showed both focused normal and Race builds failing at compile time: the final Fatalf call passed the integer capacity before the boolean order-preservation value, mismatching the %t and %d verbs.
 - Corrected the argument order only; test behavior and production code are unchanged.
 - Re-run gofmt and the focused normal/Race tests. Results remain pending until a new debug*.log is provided. No GitHub Actions/CI state was consulted.
+
+### #1288 — Assert waiter identities through cancellation-triggered compaction grants
+
+- Strengthened TestBudgetAcquireTaskCancellationTriggersQueueCompactionPreservesFIFO so each successful AcquireTask result carries its original waiter index.
+- Assert the first 63 grants are delivered to waiter indices 0–62, then after canceling waiter 80 and triggering compaction, assert the remaining grants arrive in exact FIFO order (63–79, 81–128). This verifies the observable grant sequence, not only the compacted slice contents and final drain count.
+- Test-only coverage; production code is unchanged. Run gofmt and the focused ordinary/Race tests. No GitHub Actions/CI state was consulted.
