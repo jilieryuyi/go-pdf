@@ -11,8 +11,8 @@
 - Audited the full-queue rejection path in `Budget.AcquireTask`. It called the caller-provided `Context.Err()` while holding `taskMu`; a panic left the mutex permanently locked, preventing `ActiveTasks`, releases, and later admissions from progressing.
 - Moved the queue-limit branch's unlock before its cancellation-preference `Context.Err()` check. The queue-full decision remains based on the locked snapshot, while caller code now runs without the budget mutex held.
 - Added `TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex`. It constructs a full bounded waiter queue, injects a panic on the second Context.Err checkpoint, and verifies both `ActiveTasks()` and the queue/accounting snapshot remain accessible and unchanged.
-- The latest supplied root `debug.log` confirms #1273 passes in ordinary mode (2.549s) and Race mode (2.394s), both exit 0. #1270 still has no execution record and remains unverified; #1274 has not yet been executed.
-- Run the focused #1274 test in ordinary and Race modes. No GitHub Actions/CI state was consulted.
+- The supplied root `debug.log` confirms #1274 passes in ordinary mode (2.895s) and Race mode (2.691s), both exit 0. #1270 still has no execution record and remains unverified.
+- No GitHub Actions/CI state was consulted.
 
 ### #1273 — Remove task waiter when Context.Done panics after queue admission
 
