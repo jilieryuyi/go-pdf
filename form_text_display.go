@@ -213,7 +213,7 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 				continue
 			}
 
-			childRef, err := resolveFormXObjectReference(d.pdfState.objects, form.resources, item.invocation.ResourceName)
+			childRef, err := resolveFormXObjectReferenceContext(ctx, d.pdfState.objects, form.resources, item.invocation.ResourceName)
 			if err != nil { return err }
 			indirect, err := d.pdfState.objects.ResolveContext(ctx, childRef)
 			if err != nil { return classifyOpenPDFParseError("form-object", "BuildPageFormTextDisplayList", err) }
@@ -250,7 +250,7 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 
 	for _, root := range roots {
 		if err := ctx.Err(); err != nil { return nil, err }
-		ref, err := resolveFormXObjectReference(d.pdfState.objects, d.pdfState.pageResources[pageIndex], root.ResourceName)
+		ref, err := resolveFormXObjectReferenceContext(ctx, d.pdfState.objects, d.pdfState.pageResources[pageIndex], root.ResourceName)
 		if err != nil { return nil, err }
 		indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
 		if err != nil { return nil, classifyOpenPDFParseError("form-object", "BuildPageFormTextDisplayList", err) }

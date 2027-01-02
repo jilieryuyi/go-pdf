@@ -172,7 +172,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.C
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			childRef, err := resolveFormXObjectReference(d.pdfState.objects, form.resources, invocation.ResourceName)
+			childRef, err := resolveFormXObjectReferenceContext(ctx, d.pdfState.objects, form.resources, invocation.ResourceName)
 			if err != nil {
 				return err
 			}
@@ -286,7 +286,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.C
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		ref, err := resolveFormXObjectReference(d.pdfState.objects, d.pdfState.pageResources[pageIndex], root.ResourceName)
+		ref, err := resolveFormXObjectReferenceContext(ctx, d.pdfState.objects, d.pdfState.pageResources[pageIndex], root.ResourceName)
 		if err != nil {
 			return nil, err
 		}

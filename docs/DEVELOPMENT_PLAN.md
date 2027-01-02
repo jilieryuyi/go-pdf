@@ -1,3 +1,15 @@
+### #1330 — Propagate Context through recursive Form resource lookup
+
+- A follow-up audit of the new resolveFormXObjectReferenceContext helper found that the page-level Form tree walker and the recursive path, image, and text DisplayList builders still called the legacy background-context wrapper when resolving their /Resources /XObject category.
+- Updated all seven recursive/page-level lookup sites across form_tree.go, form_recursive_display.go, form_image_display.go, and form_text_display.go to pass the active caller Context. This ensures cancellation also applies while an indirect /XObject category dictionary is waiting on a shared in-flight resolver request.
+- Kept resolveFormXObjectReference as a synchronous compatibility wrapper for callers that do not expose Context.
+- The deterministic helper-level cancellation regression added in #1329 remains the focused regression for cancellation while waiting on an in-flight indirect category resolution. Fresh call-site and full-suite validation is required.
+- Focused validation:
+  `go test . -run '^TestResolveFormXObjectReferenceContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
+  `go test -race . -run '^TestResolveFormXObjectReferenceContextPropagatesCancellationWhileWaitingForResolution$' -count=1 -timeout=120s`
+  `go test ./... -timeout=300s`
+- Validation status: implementation prepared for fresh local execution; no test result is claimed in this commit.
+
 ### #1329 — Propagate Context through Form XObject resource and geometry references
 
 - Follow-up audit found that Form XObject parsing still resolved `/BBox`, `/Matrix`, `/Resources`, their array elements, and the `/Resources /XObject` category with non-contextual `resolvePDFValue`. This left indirect metadata resolution cancellable only at the outer Form stream, not while parsing its metadata.

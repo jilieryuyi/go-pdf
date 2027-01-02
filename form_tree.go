@@ -194,7 +194,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		if objectCount > maxObjects {
 			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree object count exceeds limit %d", maxObjects))
 		}
-		ref, err := resolveFormXObjectReference(d.pdfState.objects, scope, name)
+		ref, err := resolveFormXObjectReferenceContext(ctx, d.pdfState.objects, scope, name)
 		if err != nil {
 			return err
 		}
