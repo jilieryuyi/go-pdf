@@ -6,26 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6cf58362..1ff7f1f2  main       -> origin/main
-Updating 6cf58362..1ff7f1f2
+   96c78d00..6a0dbcdd  main       -> origin/main
+Updating 96c78d00..6a0dbcdd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |   9 ++-
- limits_budget_concurrency_test.go | 126 ++++++++++++++++++++++++++++++++++++++
- 2 files changed, 134 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |   9 +++-
+ limits_budget_concurrency_test.go | 103 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 111 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.561s
+ok  	github.com/jilieryuyi/go-pdf	10.875s
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskGrantedCancellationErrPanicTransfersSlotToFollower$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.705s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower|TestBudgetAcquireTaskCanceledGrantTransfersSlotToFollower|TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.173s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetAcquireTaskDonePanicAfterGrantUnblocksFollower|TestBudgetAcquireTaskCanceledGrantTransfersSlotToFollower|TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.432s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskGrantedCancellationErrPanicTransfersSlotToFollower$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.373s
 
 ===== exit 0 =====
