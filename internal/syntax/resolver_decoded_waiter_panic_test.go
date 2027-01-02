@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"bytes"
 	"context"
 	"sync/atomic"
 	"testing"
@@ -25,8 +26,9 @@ func (c *decodedWaiterReleasePanicContext) Err() error {
 }
 
 func TestWaitDecodedObjectStreamContextPanicSurvivesFinalLeaseReleasePanic(t *testing.T) {
+	var releaseCalls atomic.Int32
 	resolver, err := NewObjectResolver(
-		emptyResolverReaderAt{},
+		bytes.NewReader([]byte("x")),
 		1,
 		XRefTable{},
 		ResolverOptions{
@@ -34,6 +36,7 @@ func TestWaitDecodedObjectStreamContextPanicSurvivesFinalLeaseReleasePanic(t *te
 			MaxConcurrentDecodedObjectStreamBytes: 64,
 			ReserveDecodedBytes: func(int64) (func(), error) {
 				return func() {
+					releaseCalls.Add(1)
 					panic("decoded payload release panic")
 				}, nil
 			},
@@ -92,6 +95,9 @@ func TestWaitDecodedObjectStreamContextPanicSurvivesFinalLeaseReleasePanic(t *te
 	used := resolver.decodedObjectStreamBudget.used
 	waiters := len(resolver.decodedObjectStreamBudget.waiters)
 	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if calls := releaseCalls.Load(); calls != 1 {
+		t.Fatalf("decoded payload release callback calls = %d, want exactly one", calls)
+	}
 	if used != 0 || waiters != 0 {
 		t.Fatalf("decoded payload budget after panicking waiter cleanup = %d/%d, want 0/0", used, waiters)
 	}
