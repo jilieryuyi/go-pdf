@@ -1,11 +1,12 @@
-### #1293 — Fix multi-slot FIFO regression compile failure
+### #1293 — Fix and verify multi-slot FIFO regression compile failure
 
-- The supplied root `debug.log` at log commit `cbc4c7b7231310d3a81f094f11041da31f74f3bd` records failures in `go vet ./...`, `go test ./... -timeout=300s`, and both focused ordinary/Race commands. All four failures share the compile error at `limits_task_queue_test.go:341`: `active` was redeclared with `:=` although it had already been declared earlier in the test.
+- The supplied root `debug.log` at log commit `cbc4c7b7231310d3a81f094f11041da31f74f3bd` recorded failures in `go vet ./...`, `go test ./... -timeout=300s`, and both focused ordinary/Race commands. All four shared the compile error at `limits_task_queue_test.go:341`: `active` was redeclared with `:=` although it had already been declared earlier in the test.
 - Changed the final task-state snapshot to assign to the existing `active` variable. No production code or test behavior changed.
-- The fix is committed to `main`, but no test result for the fixed commit is present yet. Re-run the focused ordinary and Race commands below; then run `go vet ./...` and `go test ./... -timeout=300s` if the focused checks pass.
-- Focused commands:
-  `go test . -run '^TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO$' -count=1 -timeout=120s`
-  `go test -race . -run '^TestBudgetAcquireTaskMultiSlotCancellationAfterQueueCompactionPreservesFIFO$' -count=1 -timeout=120s`
+- Validation: the complete root `debug*.log` set at log commit `3366f47f54f27c0ea3740a3ed8783ea1281be5dc` contains only `debug.log`. It records a successful pull through `f43fab8e2e8535900a84e711c218839b855bbd01`, followed by exit 0 for `go vet ./...`, the focused ordinary test, the focused Race test, and `go test ./... -timeout=300s`. These results validate the fix and the #1292 assertions at the pulled `f43fab8e` checkout.
+- Follow-up static review covered all three task-queue compaction triggers (grant, cancellation, enqueue), retained backing-array clearing, multi-slot FIFO identity/order, queue-full cancellation/refill, and grant/cancellation plus caller-Context panic ownership handoffs. Existing tests cover these interleavings; this review found no additional production defect and did not justify duplicating coverage.
+- Status: #1293 fix and the #1292 multi-slot regression are validated by user-supplied ordinary, Race, Vet, and full-suite logs. Static audit complete; no local execution is claimed.
+- Next: audit task-queue growth and memory retention at the configured waiter ceiling, including repeated cancel/refill cycles and slice capacity after complete drain. Add a regression or production change only if a concrete gap is found.
+
 
 ### #1292 — Assert multi-slot ownership and backing-array cleanup across FIFO compaction
 
