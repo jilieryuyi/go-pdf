@@ -244,6 +244,107 @@ func TestBudgetAcquireTaskQueueLimitContextErrPanicDoesNotLockTaskMutex(t *testi
 }
 
 
+type panicAfterTaskGrantContext struct {
+	context.Context
+	checks        int
+	done          chan struct{}
+	doneRequested chan struct{}
+	allowDone     chan struct{}
+}
+
+func (c *panicAfterTaskGrantContext) Err() error {
+	c.checks++
+	if c.checks == 2 {
+		panic("task budget granted cancellation Context.Err panic")
+	}
+	return nil
+}
+
+func (c *panicAfterTaskGrantContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	<-c.allowDone
+	return c.done
+}
+
+// Cancellation and grant can become ready together. Whichever select arm wins
+// must relinquish the already-granted slot before a final Context.Err panic.
+func TestBudgetAcquireTaskGrantedCancellationErrPanicReleasesSlot(t *testing.T) {
+	for i := 0; i < 64; i++ {
+		t.Run(fmt.Sprintf("iteration_%02d", i), func(t *testing.T) {
+			budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+			held, err := budget.AcquireTask(context.Background())
+			if err != nil {
+				t.Fatalf("initial AcquireTask() error = %v", err)
+			}
+
+			ctx := &panicAfterTaskGrantContext{
+				Context:       context.Background(),
+				done:          make(chan struct{}),
+				doneRequested: make(chan struct{}),
+				allowDone:     make(chan struct{}),
+			}
+			result := make(chan any, 1)
+			go func() {
+				defer func() { result <- recover() }()
+				_, _ = budget.AcquireTask(ctx)
+			}()
+
+			deadline := time.Now().Add(2 * time.Second)
+			for {
+				budget.taskMu.Lock()
+				queued := budget.taskWaiters
+				budget.taskMu.Unlock()
+				if queued == 1 {
+					break
+				}
+				if time.Now().After(deadline) {
+					held()
+					t.Fatal("waiter did not enter the task queue")
+				}
+				runtime.Gosched()
+			}
+			select {
+			case <-ctx.doneRequested:
+			case <-time.After(2 * time.Second):
+				held()
+				t.Fatal("AcquireTask did not call Context.Done")
+			}
+
+			// Transfer the held slot to the waiter, then make cancellation
+			// observable before allowing the select to choose an arm.
+			held()
+			close(ctx.done)
+			close(ctx.allowDone)
+
+			select {
+			case recovered := <-result:
+				if recovered != "task budget granted cancellation Context.Err panic" {
+					t.Fatalf("AcquireTask panic = %v, want injected Context.Err panic", recovered)
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatal("AcquireTask did not return after the final Context.Err panic")
+			}
+
+			if got := budget.ActiveTasks(); got != 0 {
+				t.Fatalf("active task slots after granted cancellation panic = %d, want 0", got)
+			}
+			budget.taskMu.Lock()
+			waiters := budget.taskWaiters
+			queueLen := len(budget.taskQueue) - budget.taskQueueHead
+			budget.taskMu.Unlock()
+			if waiters != 0 || queueLen != 0 {
+				t.Fatalf("task queue after granted cancellation panic = waiters:%d queue:%d, want 0,0", waiters, queueLen)
+			}
+
+			release, err := budget.AcquireTask(context.Background())
+			if err != nil {
+				t.Fatalf("follow-up AcquireTask() error = %v", err)
+			}
+			release()
+		})
+	}
+}
+
 type panicOnCanceledTaskErrContext struct {
 	context.Context
 	done chan struct{}
