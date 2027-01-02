@@ -25,7 +25,7 @@ func (r *resolverPublicationReleasePanicReader) ReadAt(p []byte, off int64) (int
 }
 
 func TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic(t *testing.T) {
-	data := []byte("7 0 obj null endobj")
+	data := []byte("1 0 obj null endobj\n7 0 obj null endobj")
 	source := &resolverPublicationReleasePanicReader{
 		data:    data,
 		entered: make(chan struct{}),
@@ -35,9 +35,11 @@ func TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic(t *
 	var releasedUnits atomic.Int64
 	var cacheReservationCount atomic.Int32
 	var cacheReleaseCalls atomic.Int32
-	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
-		7: {Kind: XRefInUse, Offset: 0},
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(bytes.Index(data, []byte("1 0 obj")))},
+		7: {Kind: XRefInUse, Offset: uint64(bytes.Index(data, []byte("7 0 obj")))},
 	}}, ResolverOptions{
+		MaxCachedObjects: 1,
 		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
 			admittedUnits.Add(int64(units))
 			return func() {
@@ -45,15 +47,25 @@ func TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic(t *
 			}, nil
 		},
 		ReserveCachedBytes: func(int64) (func(), error) {
+			reservation := cacheReservationCount.Add(1)
 			return func() {
-				cacheReleaseCalls.Add(1)
-				panic("published cache reservation release panic")
+				call := cacheReleaseCalls.Add(1)
+				if reservation == 1 && call == 1 {
+					panic("published cache reservation release panic")
+				}
 			}, nil
 		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	// Seed the one-entry cache. Its external reservation is released only when
+	// object 7 is published and evicts this entry.
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("seed cache: %v", err)
+	}
+	resolver.source = source
 
 	type producerResult struct {
 		panicValue any
@@ -138,14 +150,20 @@ func TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic(t *
 		t.Fatalf("waiter object value = %T, want Null", waiter.object.Value)
 	}
 	if got := cacheReleaseCalls.Load(); got != 1 {
-		t.Fatalf("cache reservation release calls = %d, want exactly 1", got)
+		t.Fatalf("cache reservation release calls after eviction = %d, want exactly 1", got)
 	}
 
 	if err := resolver.Close(); err != nil {
+		waiter.release()
 		t.Fatalf("Close while waiter owns parser lease: %v", err)
 	}
 	if outstanding := admittedUnits.Load() - releasedUnits.Load(); outstanding <= 0 {
+		waiter.release()
 		t.Fatalf("parser allocation units after Close = %d, want caller lease to retain allocations", outstanding)
+	}
+	if got := cacheReleaseCalls.Load(); got != 2 {
+		waiter.release()
+		t.Fatalf("cache reservation release calls after Close = %d, want 2", got)
 	}
 
 	waiter.release()
@@ -155,7 +173,7 @@ func TestObjectResolverPublishedWaiterLeaseSurvivesProducerCacheReleasePanic(t *
 	if err := resolver.Close(); err != nil {
 		t.Fatalf("repeated Close: %v", err)
 	}
-	if got := cacheReleaseCalls.Load(); got != 1 {
-		t.Fatalf("cache reservation release calls after repeated Close = %d, want exactly 1", got)
+	if got := cacheReleaseCalls.Load(); got != 2 {
+		t.Fatalf("cache reservation release calls after repeated Close = %d, want exactly 2", got)
 	}
 }
