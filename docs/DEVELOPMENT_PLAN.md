@@ -49742,3 +49742,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - 本轮读取的根目录 debug*.log 只有 debug.log；日志 checkout 为 596d0623。普通和 Race 测试命令均退出 0，但报告为 `[no tests to run]`，因此并未验证任何 ownership 用例。全量测试各包均为 `(cached)`，不能作为新鲜验证。
 - 新增测试已提交 main，待用户在 Go 1.26 环境运行普通与 Race 定向测试。当前无本轮新鲜测试结果，不宣称测试通过。
 - 下一步：检查新增测试在 Go 1.26 下的实际日志；若通过，再继续审计缓存 lease 与 Resolver Close/eviction 竞争时 Stream 数据的保留语义。
+
+### #1342 — 验证 Resolver Close 后 Stream 调用者租约仍保留数据
+
+- 本轮完整读取根目录 debug*.log；仅有 debug.log。日志 checkout 经 pull 到 c1802320，包含 #1341 的两项所有权测试：普通模式 -count=20 通过（0.072s），Race 模式 -count=10 通过（3.022s）。go test ./... -timeout=300s 退出 0，internal/syntax 新鲜执行 19.115s，其余包显示缓存。
+- 审计 parserAllocationOwner、ResolveContextWithLease、缓存命中 lease retain、LRU eviction 与 Close：缓存 owner 引用和 caller lease 独立计数；Close/eviction 在锁外释放 cache owner，caller lease 直到显式 release 才归还最后的 parser-allocation reservation。已有测试覆盖通用对象，但未直接以 Stream.Data 的实际解析分配验证该 API 契约。
+- 新增 TestObjectResolverStreamDataLeaseSurvivesClose：通过真实 ReaderAt 解析 Stream，取得 ResolveWithLease 返回值，Close resolver 后断言 parser allocation accounting 仍被 lease 持有、Stream.Data 仍可读；重复 release 后断言所有 allocation units 恰好归还。
+- 本轮未发现生产实现缺陷；新增回归测试已提交 main，尚待用户新一轮日志中的普通/Race 实际执行结果。
+- 下一步：检查 #1342 定向测试结果；再审查 leased waiter 在 Close/eviction 并发交接期间，对真实 Stream 对象图的引用计数与最终释放。
