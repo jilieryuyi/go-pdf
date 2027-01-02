@@ -106,9 +106,21 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 			b.activeTasks++
 			b.taskMu.Unlock()
 			// Do not hand out a slot if cancellation raced with admission.
-			if err := ctx.Err(); err != nil {
+			// Context is caller-provided code and may panic; return the slot
+			// before allowing that panic to escape.
+			var postAdmissionErr error
+			func() {
+				defer func() {
+					if recovered := recover(); recovered != nil {
+						b.releaseTask()
+						panic(recovered)
+					}
+				}()
+				postAdmissionErr = ctx.Err()
+			}()
+			if postAdmissionErr != nil {
 				b.releaseTask()
-				return nil, err
+				return nil, postAdmissionErr
 			}
 			return taskReleaseFunc(b.releaseTask), nil
 		}
