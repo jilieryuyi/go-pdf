@@ -175,14 +175,20 @@ func (o *parserAllocationOwner) releaseReference() {
 	}
 }
 
+type resolveWaiter struct {
+	wantsLease bool
+	release    func()
+	abandoned  bool
+	delivered  bool
+}
+
 type resolveCall struct {
 	done             chan struct{}
 	object           IndirectObject
 	err              error
 	producerCanceled bool
-	// waiters counts callers that joined this in-flight result and have not yet
-	// delivered or abandoned it. Claims are made under ObjectResolver.mu.
-	waiters int
+	waiters          int
+	claims           []*resolveWaiter
 }
 
 type decodedObjectStreamCall struct {
@@ -316,6 +322,13 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	return r.ResolveContext(context.Background(), ref)
 }
 
+// ResolveWithLease resolves an object and returns an idempotent release
+// function that keeps parser-owned allocations alive independently of
+// cache eviction and resolver shutdown. On error the release function is nil.
+func (r *ObjectResolver) ResolveWithLease(ref Reference) (IndirectObject, func(), error) {
+	return r.ResolveContextWithLease(context.Background(), ref)
+}
+
 // ResolveContext resolves one indirect object and observes cancellation while
 // waiting for concurrent work and between bounded read/parse attempts. A
 // synchronous ReaderAt call already in progress cannot be interrupted. The
@@ -328,7 +341,15 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 // admission and publication, and such re-entry can deadlock on the admission
 // gate.
 func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (IndirectObject, error) {
-	return r.resolveContext(ctx, ref, false)
+	object, _, err := r.resolveContext(ctx, ref, false, false)
+	return object, err
+}
+
+// ResolveContextWithLease resolves an object and returns an idempotent
+// release function for its parser-owned allocations. The release function is
+// non-nil on success, including objects without parser-owned allocations.
+func (r *ObjectResolver) ResolveContextWithLease(ctx context.Context, ref Reference) (IndirectObject, func(), error) {
+	return r.resolveContext(ctx, ref, false, true)
 }
 
 // resolveContext admits nested work on behalf of an operation that was already
@@ -336,11 +357,11 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 // prevents it from starting a new top-level operation.
 var errRetryObjectResolution = errors.New("retry object resolution")
 
-func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admitted bool) (IndirectObject, error) {
+func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admitted, wantsLease bool) (IndirectObject, func(), error) {
 	for {
-		object, err := r.resolveContextAttempt(ctx, ref, admitted)
+		object, release, err := r.resolveContextAttempt(ctx, ref, admitted, wantsLease)
 		if err != errRetryObjectResolution {
-			return object, err
+			return object, release, err
 		}
 		// The previous producer's context was canceled before cache
 		// reservation began. Retry iteratively under this caller's context;
@@ -349,32 +370,45 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	}
 }
 
-// releaseResolveWaiter drops one claim registered while joining an in-flight
-// resolution. A waiter may be canceled before or after the producer closes done.
-func (r *ObjectResolver) releaseResolveWaiter(call *resolveCall) {
+// releaseResolveWaiter settles one independently tracked in-flight claim.
+func (r *ObjectResolver) releaseResolveWaiter(call *resolveCall, claim *resolveWaiter, delivered bool) func() {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	if call.waiters <= 0 {
-		panic("object resolver in-flight waiter released without a claim")
+	if call.waiters <= 0 || claim == nil || claim.abandoned || claim.delivered {
+		r.mu.Unlock()
+		panic("object resolver in-flight waiter released without a live claim")
 	}
 	call.waiters--
+	var release func()
+	if delivered {
+		claim.delivered = true
+		release = claim.release
+		claim.release = nil
+	} else {
+		claim.abandoned = true
+		release = claim.release
+		claim.release = nil
+	}
+	r.mu.Unlock()
+	return release
 }
 
-func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Reference, admitted bool) (IndirectObject, error) {
+func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Reference, admitted, wantsLease bool) (IndirectObject, func(), error) {
 	if ctx == nil {
-		return IndirectObject{}, fmt.Errorf("nil context")
+		return IndirectObject{}, nil, fmt.Errorf("nil context")
 	}
 	if err := ctx.Err(); err != nil {
-		return IndirectObject{}, err
+		return IndirectObject{}, nil, err
 	}
 
 	var (
-		admissionErr error
-		closed       bool
-		cached       bool
-		cachedValue  IndirectObject
-		waitCall     *resolveCall
-		call         *resolveCall
+		admissionErr  error
+		closed        bool
+		cached        bool
+		cachedValue   IndirectObject
+		cachedRelease func()
+		waitCall      *resolveCall
+		waitClaim     *resolveWaiter
+		call          *resolveCall
 	)
 	// Serialize the caller-context admission checkpoint with publication, but
 	// never execute caller code while holding the resolver state mutex. This
@@ -400,13 +434,19 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 			return
 		}
 		if element, ok := r.cache[ref]; ok {
-			cachedValue = element.Value.(cachedObject).object
+			item := element.Value.(cachedObject)
+			cachedValue = item.object
+			if wantsLease && item.owner != nil {
+				cachedRelease, _ = item.owner.lease()
+			}
 			r.lru.MoveToFront(element)
 			cached = true
 			return
 		}
 		if existing, ok := r.inflight[ref]; ok {
 			existing.waiters++
+			waitClaim = &resolveWaiter{wantsLease: wantsLease}
+			existing.claims = append(existing.claims, waitClaim)
 			waitCall = existing
 			return
 		}
@@ -414,50 +454,62 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		r.inflight[ref] = call
 	}()
 	if admissionErr != nil {
-		return IndirectObject{}, admissionErr
+		return IndirectObject{}, nil, admissionErr
 	}
 	if closed {
 		// Cancellation may arrive after the admission checkpoint but before
 		// the closed-state diagnostic is returned. Preserve cancellation
 		// priority at this terminal admission boundary.
 		if err := ctx.Err(); err != nil {
-			return IndirectObject{}, err
+			return IndirectObject{}, nil, err
 		}
-		return IndirectObject{}, ErrObjectResolverClosed
+		return IndirectObject{}, nil, ErrObjectResolverClosed
 	}
 	if cached {
 		// Context is caller-provided code; invoke it only after releasing the
-		// resolver mutex so a panic cannot strand the lock.
-		if err := ctx.Err(); err != nil {
-			return IndirectObject{}, err
+		// resolver mutex so a panic cannot strand the lock. If it panics, the
+		// deferred cleanup relinquishes the lease without masking that panic.
+		if cachedRelease != nil {
+			defer func() {
+				if cachedRelease != nil {
+					releaseReadPreservingPanic(cachedRelease)
+				}
+			}()
 		}
-		return cachedValue, nil
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, nil, err
+		}
+		if wantsLease && cachedRelease == nil {
+			return cachedValue, func() {}, nil
+		}
+		release := cachedRelease
+		cachedRelease = nil
+		return cachedValue, release, nil
 	}
 	if waitCall != nil {
 		// Keep the in-flight result claimed until this waiter has either
 		// received it or abandoned the wait. Deferred cleanup covers every
 		// return and panic path.
-		defer r.releaseResolveWaiter(waitCall)
+		defer func() {
+			if waitClaim != nil {
+				if release := r.releaseResolveWaiter(waitCall, waitClaim, false); release != nil { release() }
+			}
+		}()
 		select {
 		case <-ctx.Done():
-			return IndirectObject{}, ctx.Err()
+			return IndirectObject{}, nil, ctx.Err()
 		case <-waitCall.done:
-			if err := ctx.Err(); err != nil {
-				return IndirectObject{}, err
+			if err := ctx.Err(); err != nil { return IndirectObject{}, nil, err }
+			if waitCall.producerCanceled { return IndirectObject{}, nil, errRetryObjectResolution }
+			if err := ctx.Err(); err != nil { return IndirectObject{}, nil, err }
+			release := r.releaseResolveWaiter(waitCall, waitClaim, true)
+			waitClaim = nil
+			if waitCall.err != nil {
+				if release != nil { release() }
+				return IndirectObject{}, nil, waitCall.err
 			}
-			if waitCall.producerCanceled {
-				// A producer's canceled context must not poison a waiter whose
-				// own context is still active. The canceled producer publishes no
-				// cache entry, so retry resolution under the waiter's context.
-				return IndirectObject{}, errRetryObjectResolution
-			}
-			// The shared call may have completed while this waiter was being
-			// scheduled. Recheck immediately before handing its result to the
-			// caller so cancellation observed at delivery takes precedence.
-			if err := ctx.Err(); err != nil {
-				return IndirectObject{}, err
-			}
-			return waitCall.object, waitCall.err
+			if wantsLease && release == nil { release = func() {} }
+			return waitCall.object, release, nil
 		}
 	}
 
@@ -465,6 +517,8 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	var objectLease *parserAllocationLease
 	var parserRelease func()
 	var cacheRelease func()
+	var parserOwner *parserAllocationOwner
+	var producerRelease func()
 	completed := false
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -491,6 +545,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 					defer func() { _ = recover() }()
 					parserRelease()
 				}()
+			}
+			if parserOwner != nil {
+				func() { defer func() { _ = recover() }(); parserOwner.releaseReference() }()
+			}
+			if producerRelease != nil {
+				func() { defer func() { _ = recover() }(); producerRelease() }()
 			}
 			if objectLease != nil {
 				func() {
@@ -544,6 +604,10 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		parserRelease = func() { leaseToRelease.Release() }
 		objectLease = nil
 	}
+	if parserRelease != nil {
+		parserOwner = newParserAllocationOwner(parserRelease)
+		parserRelease = nil
+	}
 
 	var releases []func()
 	// Serialize publication with admission while keeping caller Context methods
@@ -571,21 +635,36 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 			// the established shared-call cancellation result for its waiters.
 			call.producerCanceled = !cacheReservationStarted
 		}
-		if resolveErr == nil && cacheReserveErr == nil {
+		var publishedOwner *parserAllocationOwner
+		if resolveErr == nil {
 			if element, ok := r.cache[ref]; ok {
+				item := element.Value.(cachedObject)
 				r.lru.MoveToFront(element)
-				object = element.Value.(cachedObject).object
-			} else if r.closed {
-				// Close won the race; this result remains caller-owned and uncached.
-			} else {
-				releases = r.cacheObjectLocked(ref, object, parserRelease, cacheRelease)
-				parserRelease = nil
+				object = item.object
+				publishedOwner = item.owner
+			} else if !r.closed && cacheReserveErr == nil {
+				releases = append(releases, r.cacheObjectLocked(ref, object, parserOwner, cacheRelease)...)
 				cacheRelease = nil
+				publishedOwner = parserOwner
+			} else {
+				publishedOwner = parserOwner
 			}
 		}
-		if parserRelease != nil {
-			releases = append(releases, parserRelease)
-			parserRelease = nil
+		if parserOwner != nil && publishedOwner != parserOwner {
+			releases = append(releases, parserOwner.releaseReference)
+			parserOwner = nil
+		}
+		if resolveErr == nil && wantsLease && publishedOwner != nil {
+			producerRelease, _ = publishedOwner.lease()
+		}
+		for _, claim := range call.claims {
+			if claim.wantsLease && !claim.abandoned && resolveErr == nil && publishedOwner != nil {
+				claim.release, _ = publishedOwner.lease()
+			}
+		}
+		if parserOwner != nil {
+			releases = append(releases, parserOwner.releaseReference)
+			parserOwner = nil
 		}
 		if cacheRelease != nil {
 			releases = append(releases, cacheRelease)
@@ -598,7 +677,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		completed = true
 	}()
 	runCacheReservationReleases(releases)
-	return object, resolveErr
+	if resolveErr != nil {
+		if producerRelease != nil { producerRelease() }
+		return IndirectObject{}, nil, resolveErr
+	}
+	if wantsLease && producerRelease == nil { producerRelease = func() {} }
+	return object, producerRelease, nil
 }
 
 // readAtWindowContext reserves aggregate read memory before allocating the buffer.
@@ -1346,42 +1430,25 @@ func runCacheReservationReleases(releases []func()) {
 
 // cacheObjectLocked inserts an object while r.mu is held. It returns
 // reservation releases for the caller to invoke only after dropping r.mu.
-func (r *ObjectResolver) cacheObjectLocked(ref Reference, object IndirectObject, parserRelease, cacheRelease func()) []func() {
+func (r *ObjectResolver) cacheObjectLocked(ref Reference, object IndirectObject, owner *parserAllocationOwner, cacheRelease func()) []func() {
 	retained := estimateIndirectObjectSize(object)
 	var releases []func()
-	// An entry larger than the entire cache budget is returned uncached. Both
-	// resources are detached independently; parser ownership must not absorb
-	// the parent cache-byte reservation.
 	if retained > r.opts.MaxCachedBytes {
-		if parserRelease != nil {
-			releases = append(releases, parserRelease)
-		}
-		if cacheRelease != nil {
-			releases = append(releases, cacheRelease)
-		}
+		if cacheRelease != nil { releases = append(releases, cacheRelease) }
 		return releases
 	}
-	// The owner reference belongs to the cache entry. Caller leases will
-	// retain parser allocations; cache-byte accounting ends at eviction/Close.
-	var owner *parserAllocationOwner
-	if parserRelease != nil {
-		owner = newParserAllocationOwner(parserRelease)
+	if owner != nil && !owner.retain() {
+		panic("parser allocation owner could not be retained for cache")
 	}
 	for len(r.cache) >= r.opts.MaxCachedObjects || r.cacheBytes > r.opts.MaxCachedBytes-retained {
 		oldest := r.lru.Back()
-		if oldest == nil {
-			break
-		}
+		if oldest == nil { break }
 		cached := oldest.Value.(cachedObject)
 		delete(r.cache, cached.ref)
 		r.cacheBytes -= cached.size
 		r.lru.Remove(oldest)
-		if cached.owner != nil {
-			releases = append(releases, cached.owner.releaseReference)
-		}
-		if cached.cacheRelease != nil {
-			releases = append(releases, cached.cacheRelease)
-		}
+		if cached.owner != nil { releases = append(releases, cached.owner.releaseReference) }
+		if cached.cacheRelease != nil { releases = append(releases, cached.cacheRelease) }
 	}
 	item := cachedObject{ref: ref, object: object, size: retained, owner: owner, cacheRelease: cacheRelease}
 	r.cache[ref] = r.lru.PushFront(item)
@@ -2032,7 +2099,7 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		}
 		return IndirectObject{}, nil, fmt.Errorf("object stream %d must have generation zero, got %d", entry.ObjectStream, streamEntry.Generation)
 	}
-	streamObject, err := r.resolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, true)
+	streamObject, _, err := r.resolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, true, false)
 	if err != nil {
 		// The nested resolver may return a structural lookup/read error just
 		// before caller cancellation becomes observable. Recheck at this

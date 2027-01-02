@@ -48468,3 +48468,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added focused regression coverage asserting eviction releases both callbacks exactly once, `Close` releases the remaining pair exactly once, and repeated `Close` does not repeat either callback.
 - This is a preparatory production change, not the public caller-owned Lease API. Existing `Resolve` / `ResolveContext` signatures and caller-lifetime semantics remain unchanged. No test or build result is claimed for this round.
 - Next: attach parser-owner leases atomically to cache hits, producer results, and individually tracked in-flight waiters; preserve independent cache-byte release on eviction/Close; add cancellation and panic handoff tests before exposing the public API.
+
+
+### #1214 — Add caller-owned ObjectResolver parser-allocation leases
+
+- Added `ResolveWithLease` and `ResolveContextWithLease`. Successful leased calls return an idempotent release callback (including a no-op for objects without parser-owned allocations); failures return nil.
+- Cache hits retain the cached parser owner while holding the resolver state lock. Producers retain a producer reference until publication; cache residency retains a separate reference; leased producers and each in-flight waiter acquire their own independent references during publication. Waiter claims now track abandonment and delivery individually, and cancellation releases any already-provisioned lease outside the resolver mutex.
+- Cache-byte reservation remains tied only to cache residency and is released on eviction/Close independently from parser allocation ownership.
+- Added tests for producer handoff surviving eviction and Close, cache-hit lease survival after Close, uncached object handoff, and concurrent in-flight waiter delivery with cancellation of an individual waiter.
+- Validation for this source change is pending; the repository-root `debug.log` inspected at parent `e847468258b81e4578c312a5a8f0f3c2d4a427d3` still contains only cached full-suite results from an earlier commit.
+- Next: add focused panic-cleanup coverage for the leased producer path, run the targeted normal and Race tests, then address any failures before broadening validation.

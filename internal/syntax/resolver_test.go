@@ -3940,7 +3940,7 @@ func TestObjectResolverDoesNotRetainOversizedBackingArray(t *testing.T) {
 	}
 	value := make(Name, 1, 1024)
 	resolver.mu.Lock()
-	releases := resolver.cacheObjectLocked(Reference{ObjectNumber: 99}, IndirectObject{Value: value}, nil)
+	releases := resolver.cacheObjectLocked(Reference{ObjectNumber: 99}, IndirectObject{Value: value}, nil, nil)
 	resolver.mu.Unlock()
 	for _, release := range releases {
 		release()
@@ -23031,26 +23031,36 @@ func TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases(t *testing.T
 	}
 	var parserReleases, cacheReleases int
 	resolver.mu.Lock()
+	owner1 := newParserAllocationOwner(func() { parserReleases++ })
 	releases := resolver.cacheObjectLocked(
 		Reference{ObjectNumber: 1},
 		IndirectObject{ObjectNumber: 1, Value: String("first")},
-		func() { parserReleases++ },
+		owner1,
 		func() { cacheReleases++ },
 	)
+	callerRelease, ok := owner1.lease()
+	if !ok { t.Fatal("failed to retain caller parser lease") }
+	owner1.releaseReference()
 	resolver.mu.Unlock()
 	runCacheReservationReleases(releases)
 
 	resolver.mu.Lock()
+	owner2 := newParserAllocationOwner(func() { parserReleases++ })
 	releases = resolver.cacheObjectLocked(
 		Reference{ObjectNumber: 2},
 		IndirectObject{ObjectNumber: 2, Value: String("second")},
-		func() { parserReleases++ },
+		owner2,
 		func() { cacheReleases++ },
 	)
+	owner2.releaseReference()
 	resolver.mu.Unlock()
 	runCacheReservationReleases(releases)
+	if parserReleases != 0 || cacheReleases != 1 {
+		t.Fatalf("eviction releases = parser %d, cache %d; want parser held by caller and cache released", parserReleases, cacheReleases)
+	}
+	callerRelease()
 	if parserReleases != 1 || cacheReleases != 1 {
-		t.Fatalf("eviction releases = parser %d, cache %d; want 1 each", parserReleases, cacheReleases)
+		t.Fatalf("caller release counts = parser %d, cache %d; want 1 each", parserReleases, cacheReleases)
 	}
 	if err := resolver.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
@@ -23063,5 +23073,173 @@ func TestObjectResolverCacheEvictionSeparatesParserAndCacheReleases(t *testing.T
 	}
 	if parserReleases != 2 || cacheReleases != 2 {
 		t.Fatalf("second Close repeated releases = parser %d, cache %d", parserReleases, cacheReleases)
+	}
+}
+
+
+func TestObjectResolverResolveWithLeaseSurvivesEvictionAndClose(t *testing.T) {
+	first := []byte("1 0 obj null endobj\\n")
+	second := []byte("2 0 obj null endobj")
+	data := append(append([]byte(nil), first...), second...)
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		2: {Kind: XRefInUse, Offset: uint64(len(first)), Generation: 0},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil { t.Fatal(err) }
+	_, release, err := resolver.ResolveWithLease(Reference{ObjectNumber: 1})
+	if err != nil { t.Fatalf("ResolveWithLease: %v", err) }
+	if release == nil { t.Fatal("successful leased resolve returned nil release") }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil {
+		release()
+		t.Fatalf("resolve second object: %v", err)
+	}
+	want := uint64(parserPAUObjectNode + parserPAUByte*parserAllocationUnits(len("null")))
+	if active := admitted - released; active != 2*want {
+		t.Fatalf("active PAU after eviction = %d, want %d", active, 2*want)
+	}
+	if err := resolver.Close(); err != nil { release(); t.Fatal(err) }
+	if active := admitted - released; active != want {
+		t.Fatalf("active PAU after Close = %d, want caller lease %d", active, want)
+	}
+	release()
+	release()
+	if admitted != released { t.Fatalf("PAU after idempotent release: admitted=%d released=%d", admitted, released) }
+}
+
+func TestObjectResolverResolveWithLeaseOnCacheHit(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0, Generation: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil { t.Fatal(err) }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil { t.Fatal(err) }
+	_, release, err := resolver.ResolveWithLease(Reference{ObjectNumber: 1})
+	if err != nil { t.Fatal(err) }
+	if release == nil { t.Fatal("cache-hit lease is nil") }
+	if err := resolver.Close(); err != nil { release(); t.Fatal(err) }
+	if admitted == released { t.Fatal("cache hit lease did not retain parser allocation after Close") }
+	release()
+	if admitted != released { t.Fatalf("PAU after cache-hit release: admitted=%d released=%d", admitted, released) }
+}
+
+func TestObjectResolverResolveWithLeaseForUncachedObject(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0, Generation: 0},
+	}}, ResolverOptions{
+		MaxCachedBytes: 1,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil { t.Fatal(err) }
+	_, release, err := resolver.ResolveWithLease(Reference{ObjectNumber: 1})
+	if err != nil { t.Fatal(err) }
+	if release == nil { t.Fatal("uncached lease is nil") }
+	if admitted == released { t.Fatal("uncached parser allocation was released before caller release") }
+	release()
+	if admitted != released { t.Fatalf("PAU after uncached release: admitted=%d released=%d", admitted, released) }
+}
+
+
+func TestObjectResolverConcurrentLeaseWaitersAndCancellation(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	started := make(chan struct{})
+	unblock := make(chan struct{})
+	var startOnce sync.Once
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		startOnce.Do(func() {
+			close(started)
+			<-unblock
+		})
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0, Generation: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil { t.Fatal(err) }
+
+	type result struct {
+		release func()
+		err error
+	}
+	producerResult := make(chan result, 1)
+	go func() {
+		_, release, resolveErr := resolver.ResolveWithLease(Reference{ObjectNumber: 1})
+		producerResult <- result{release: release, err: resolveErr}
+	}()
+	<-started
+
+	cancelBase, cancel := context.WithCancel(context.Background())
+	canceledContext := &resolverWaiterContext{Context: cancelBase, secondErr: make(chan struct{})}
+	activeContext := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	canceledResult := make(chan result, 1)
+	activeResult := make(chan result, 1)
+	go func() {
+		_, release, resolveErr := resolver.ResolveContextWithLease(canceledContext, Reference{ObjectNumber: 1})
+		canceledResult <- result{release: release, err: resolveErr}
+	}()
+	go func() {
+		_, release, resolveErr := resolver.ResolveContextWithLease(activeContext, Reference{ObjectNumber: 1})
+		activeResult <- result{release: release, err: resolveErr}
+	}()
+	<-canceledContext.secondErr
+	<-activeContext.secondErr
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.inflight[Reference{ObjectNumber: 1}]
+		waiters := 0
+		if call != nil { waiters = call.waiters }
+		resolver.mu.Unlock()
+		if waiters == 2 { break }
+		if time.Now().After(deadline) { t.Fatal("waiters did not join the in-flight producer") }
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	canceled := <-canceledResult
+	if !errors.Is(canceled.err, context.Canceled) {
+		t.Fatalf("canceled waiter error = %v, want context.Canceled", canceled.err)
+	}
+	if canceled.release != nil { t.Fatal("canceled waiter received a lease") }
+
+	close(unblock)
+	producer := <-producerResult
+	active := <-activeResult
+	if producer.err != nil || producer.release == nil {
+		t.Fatalf("producer result: release=%v err=%v", producer.release != nil, producer.err)
+	}
+	if active.err != nil || active.release == nil {
+		t.Fatalf("active waiter result: release=%v err=%v", active.release != nil, active.err)
+	}
+	producer.release()
+	if err := resolver.Close(); err != nil { t.Fatal(err) }
+	if admitted == released { t.Fatal("active waiter lease did not survive producer release and Close") }
+	active.release()
+	active.release()
+	if admitted != released {
+		t.Fatalf("parser allocation leaked after waiter release: admitted=%d released=%d", admitted, released)
 	}
 }
