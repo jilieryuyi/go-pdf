@@ -137,7 +137,12 @@ func (l *parserAllocationLease) acquireTemporary(ctx context.Context, units pars
 	l.mu.Lock()
 	if l.released {
 		l.mu.Unlock()
-		release()
+		// The owning lease has already completed its final Release, so this
+		// reservation was never registered with it. Return it directly rather
+		// than through the temporary handle, which defers callback panics to a
+		// finalizer that has already run.
+		pendingRelease = nil
+		admittedRelease()
 		return nil, fmt.Errorf("parser allocation lease released during admission")
 	}
 	l.releases = append(l.releases, release)

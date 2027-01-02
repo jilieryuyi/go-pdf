@@ -534,6 +534,38 @@ func TestParserAllocationTemporaryReleaseDefersPanicUntilLeaseCleanup(t *testing
 	}
 }
 
+func TestParserAllocationTemporaryAdmissionReleaseRacePreservesReleasePanic(t *testing.T) {
+	entered := make(chan struct{})
+	resume := make(chan struct{})
+	var releases atomic.Int32
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		close(entered)
+		<-resume
+		return func() {
+			releases.Add(1)
+			panic("late reservation release panic")
+		}, nil
+	})
+
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		_, _ = lease.acquireTemporary(context.Background(), 1)
+	}()
+
+	<-entered
+	// Complete the lease while the admission callback is still in flight.
+	lease.Release()
+	close(resume)
+
+	if recovered := <-result; recovered != "late reservation release panic" {
+		t.Fatalf("late release panic = %v, want late reservation release panic", recovered)
+	}
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("late reservation release count = %d, want 1", got)
+	}
+}
+
 func TestParserAllocationTemporaryReservationRollbackAfterReleasePanic(t *testing.T) {
 	var releases atomic.Int32
 	calls := 0

@@ -1,3 +1,12 @@
+### #1229 — Preserve panic from admission racing with lease finalization
+
+- Latest main before this change: `b9342b43c504c737ad6855e29aee0bbfcbe921e3`. Re-read the complete root `debug*.log` set: only `debug.log` exists. Its latest run passes the temporary-release panic regression, compressed-member panic-precedence regression, all `TestParserAllocation` tests, the complete `internal/syntax` package, and its Race run.
+- Continued the PAU lifecycle audit and found a missing interleaving: an admission callback can be in flight while another goroutine completes the owning lease's final `Release`. If admission then returns a reservation, the lease rejects registration and must release that unowned reservation. Routing it through the ordinary temporary handle incorrectly records its panic on a lease whose finalizer has already completed, swallowing the panic.
+- In the already-released branch, clear the pending rollback marker and invoke the just-admitted release callback directly. The admission stack's panic recovery still preserves that callback panic, and the callback runs exactly once. Registered temporary reservations retain deferred panic reporting at owner finalization.
+- Added `TestParserAllocationTemporaryAdmissionReleaseRacePreservesReleasePanic`, using channels to force final lease release between admission entry and successful reservation return; it asserts the late release panic remains observable and the callback runs once.
+- Source/test changes are on main; tests for this new change have not yet been run in this session. Validate the focused regression, all `TestParserAllocation` cases, the complete syntax package, and the syntax Race package from fresh root logs.
+- Next: continue auditing PAU reservation admission versus lease finalization and cross-check the resolver's compressed-member cleanup ordering. No GitHub Actions/CI information was consulted.
+
 ### #1228 — Defer temporary PAU release panics to lease finalization
 
 - Re-read the complete root `debug*.log` set at main `cfebd0a8dc0a760cd28964ad5f1c9ea5aee03e52`; only `debug.log` exists. The nested stream-length ReaderAt panic regression now passes. Normal and Race package runs each report only `TestObjectResolverCompressedMemberReleasePanicsPreservePrimaryPanicAndSettleLeases`, where parser allocation release panic masks decoded payload release panic.
