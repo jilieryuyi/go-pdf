@@ -6,35 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   54055478..1499f693  main       -> origin/main
-Updating 54055478..1499f693
+   631ea53f..390207fe  main       -> origin/main
+Updating 631ea53f..390207fe
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  |  9 +++++++
- internal/syntax/parser_allocation.go      | 13 +++++++--
- internal/syntax/parser_allocation_test.go | 45 +++++++++++++++++++++++++++++++
- 3 files changed, 65 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md    | 8 ++++++++
+ internal/syntax/resolver.go | 6 ++++++
+ 2 files changed, 14 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.138s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.563s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.793s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.763s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationPartialAdmissionReleasePanicPreservesPrimaryPanic$' -count=1 -v -timeout=60s =====
-=== RUN   TestParserAllocationPartialAdmissionReleasePanicPreservesPrimaryPanic
---- PASS: TestParserAllocationPartialAdmissionReleasePanicPreservesPrimaryPanic (0.00s)
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.201s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*Stream|TestObjectResolver.*Context' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.789s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.247s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.701s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.126s
 
 ===== exit 0 =====
