@@ -49295,3 +49295,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - `go vet ./...` and `go test ./... -timeout=300s` also exit successfully in the log; all package test results are cached, so these commands do not represent fresh full-suite execution in this run.
 - Reviewed the current `AcquireTask` source and the two regressions. The reentrant Err path releases the current waiter's grant after cancellation while preserving the next FIFO waiter; the Done path handles both ready and cancellation signals becoming available after the callback re-enters and releases the held slot. No production defect was established.
 - Next: continue only with a distinct, demonstrable task-slot ownership transition not already covered by the existing cancellation, callback-panic, reentrant-release, and FIFO transfer tests.
+
+### #1302 — Verify FIFO handoff when post-grant Context.Err panics
+
+- Audited the `waiter.ready` branch separately from the already-covered `Context.Done()` panic path. Once a queued waiter is granted, `AcquireTask` invokes caller-provided `Context.Err()`; its panic handler calls `releaseTask()`. Existing Err-panic coverage checked slot cleanup with no follower, while the Done-panic regression checked FIFO transfer through a different callback cleanup path.
+- Added `TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO`. It queues a head waiter and a follower behind a held slot, pauses the head's second `Err()` call after grant, then allows the callback to panic. The test requires panic propagation and verifies that the granted slot is handed to the FIFO follower exactly once, with no residual waiters and a final active count of zero.
+- This is test-only coverage; static review still does not establish a production defect. The new test has not yet been executed. No local Go test is claimed.
+- Focused validation:
+  `go test . -run '^TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO$' -count=25 -timeout=120s`
+  `go test -race . -run '^TestBudgetAcquireTaskErrPanicAfterGrantTransfersSlotFIFO$' -count=25 -timeout=120s`
+- Next: inspect fresh ordinary and Race results for this specific Err-panic/FIFO transition, then continue only if another distinct ownership edge remains uncovered.
