@@ -24340,6 +24340,7 @@ func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnersh
 	cacheReservations := 0
 	cacheReleases := [2]int{}
 	var parserAdmitted, parserReleased uint64
+	parserReleaseCalls := 0
 	releaseEntered := make(chan struct{})
 	allowReleasePanic := make(chan struct{})
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
@@ -24354,8 +24355,12 @@ func TestObjectResolverEvictionReleasePanicPreservesLeasedWaiterAndParserOwnersh
 			return func() {
 				mu.Lock()
 				parserReleased += units
+				parserReleaseCalls++
+				call := parserReleaseCalls
 				mu.Unlock()
-				panic("final parser allocation release panic")
+				if call == 2 {
+					panic("final parser allocation release panic")
+				}
 			}, nil
 		},
 		ReserveCachedBytes: func(int64) (func(), error) {
