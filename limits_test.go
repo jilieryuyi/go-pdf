@@ -2796,6 +2796,75 @@ func TestBudgetAcquireTaskErrPanicAfterCancellationCleanupRemovesWaiter(t *testi
 }
 
 
+func TestBudgetAcquireTaskContextDoneCanReleaseTaskReentrantly(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("initial AcquireTask: %v", err)
+	}
+	defer heldRelease()
+
+	doneCalls := 0
+	errCalls := 0
+	ctx := &taskCallbackPanicContext{
+		Context: context.Background(),
+		done: func() <-chan struct{} {
+			doneCalls++
+			// Done runs after the waiter is queued. Releasing the current owner
+			// must be safe even though it grants this waiter synchronously.
+			heldRelease()
+			if got := budget.ActiveTasks(); got != 1 {
+				t.Errorf("active tasks from reentrant Context.Done = %d, want 1", got)
+			}
+			return nil
+		},
+		err: func() error {
+			errCalls++
+			if got := budget.ActiveTasks(); got != 1 {
+				t.Errorf("active tasks from Context.Err call %d = %d, want 1", errCalls, got)
+			}
+			return nil
+		},
+	}
+
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	result := make(chan acquireResult, 1)
+	go func() {
+		release, acquireErr := budget.AcquireTask(ctx)
+		result <- acquireResult{release: release, err: acquireErr}
+	}()
+
+	select {
+	case got := <-result:
+		if got.err != nil {
+			t.Fatalf("AcquireTask with reentrant release callback: %v", got.err)
+		}
+		if got.release == nil {
+			t.Fatal("AcquireTask returned a nil release function")
+		}
+		got.release()
+	case <-time.After(time.Second):
+		t.Fatal("AcquireTask deadlocked while Context.Done re-entered Budget.releaseTask")
+	}
+
+	if doneCalls != 1 || errCalls != 2 {
+		t.Fatalf("callback calls = Done:%d Err:%d, want 1/2", doneCalls, errCalls)
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after reentrant grant and release = %d, want 0", got)
+	}
+	budget.taskMu.Lock()
+	waiters := budget.taskWaiters
+	queueLength := len(budget.taskQueue) - budget.taskQueueHead
+	budget.taskMu.Unlock()
+	if waiters != 0 || queueLength != 0 {
+		t.Fatalf("queue after reentrant grant = waiters:%d len:%d, want 0/0", waiters, queueLength)
+	}
+}
+
 func TestBudgetAcquireTaskContextCallbacksCanReenterBudget(t *testing.T) {
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
 	heldRelease, err := budget.AcquireTask(context.Background())
