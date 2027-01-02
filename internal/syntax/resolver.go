@@ -2101,7 +2101,7 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		}
 		return IndirectObject{}, nil, fmt.Errorf("object stream %d must have generation zero, got %d", entry.ObjectStream, streamEntry.Generation)
 	}
-	streamObject, _, err := r.resolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, true, false)
+	streamObject, releaseStream, err := r.resolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, true, true)
 	if err != nil {
 		// The nested resolver may return a structural lookup/read error just
 		// before caller cancellation becomes observable. Recheck at this
@@ -2111,6 +2111,10 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		}
 		return IndirectObject{}, nil, fmt.Errorf("resolve object stream %d: %w", entry.ObjectStream, err)
 	}
+	// The container remains live while its decoded payload and member are
+	// consumed. Cache eviction or Close may detach cache ownership meanwhile,
+	// so keep an independent parser-allocation lease for this local use.
+	defer releaseStream()
 	stream, ok := streamObject.Value.(Stream)
 	// Resolving the container is a publication boundary even when its value
 	// has the wrong type. Prefer cancellation observed during resolution over
