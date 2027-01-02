@@ -49677,3 +49677,16 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
   `go test -race ./internal/syntax -run '^TestDecodedObjectStreamHeaderLeaseSurvivesResolverCloseUntilLastConsumer$' -count=10 -timeout=120s`
 - Validation status: the new regression has not been executed in the available environment. Await fresh ordinary and Race logs before treating this additional lifecycle edge as verified.
 - Next: inspect header-budget admission failure and cancellation retry semantics under competing object streams, especially ensuring a transient admission failure cannot poison an otherwise reusable decoded-call header cache.
+
+
+### #1336 — Retry object-stream header indexing after competing-budget cancellation
+
+- The latest complete root `debug*.log` set contains only `debug.log`. It confirms #1335's 48-consumer resolver-close/header-lease regression passed in ordinary mode with `-count=20` and Race mode with `-count=10`. The full `go test ./...` exited 0; `internal/syntax` ran freshly in 18.868s while the other package results were cached.
+- Continued the independent object-stream header-budget audit with two distinct decoded calls competing for a one-header-sized aggregate reservation. The second builder must queue behind the first; cancellation must remove only its waiter, leave no cached header error or partial reservation, and permit a later retry after the first call releases its header lease.
+- Added `TestObjectStreamHeaderBudgetCancellationCanRetryAfterCompetingLeaseRelease` to verify the queued cancellation and retry lifecycle, including exact external decoded-reservation release counts and zero final local budgets.
+- Test-only coverage; the reviewed implementation already distinguishes cancellation from cacheable structural header errors. No production defect or behavior change is asserted.
+- Focused validation:
+  `go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationCanRetryAfterCompetingLeaseRelease$' -count=20 -timeout=120s`
+  `go test -race ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationCanRetryAfterCompetingLeaseRelease$' -count=10 -timeout=120s`
+- Validation status: new test not executed here; obtain fresh ordinary and Race results before treating this competing-budget retry edge as verified.
+- Next: inspect permanent oversized-header admission and header parse-error caching separately from transient queued cancellation, ensuring each failure class has intentional retry/cache semantics.
