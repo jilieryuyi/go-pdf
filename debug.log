@@ -6,32 +6,34 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   91893f39..655ff3ce  main       -> origin/main
-Updating 91893f39..655ff3ce
+   385d9c4e..8e07d62b  main       -> origin/main
+Updating 385d9c4e..8e07d62b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  11 +++
- form_tree_test.go        | 179 +++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 190 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                           | 11 ++++
+ internal/syntax/resolver.go                        | 12 +++++
+ internal/syntax/resolver_counter_invariant_test.go | 62 ++++++++++++++++++++++
+ 3 files changed, 85 insertions(+)
+ create mode 100644 internal/syntax/resolver_counter_invariant_test.go
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.403s
+ok  	github.com/jilieryuyi/go-pdf	10.180s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.714s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormTraversalBuildersPropagateCancellationWhileResolvingIndirectLocalResources$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.074s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^Test(ObjectResolverRejectsInFlightWaiterCountOverflow|DecodedObjectStreamRejectsConsumerCountOverflow|DecodedObjectStreamRejectsConsumerReleaseUnderflow)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.068s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestFormTraversalBuildersPropagateCancellationWhileResolvingIndirectLocalResources$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.537s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^Test(ObjectResolverRejectsInFlightWaiterCountOverflow|DecodedObjectStreamRejectsConsumerCountOverflow|DecodedObjectStreamRejectsConsumerReleaseUnderflow)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.106s
 
 ===== exit 0 =====
