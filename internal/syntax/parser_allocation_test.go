@@ -495,8 +495,10 @@ func TestParserAllocationTemporaryReservationCanReleaseEarly(t *testing.T) {
 
 func TestParserAllocationTemporaryReleaseDefersPanicUntilLeaseCleanup(t *testing.T) {
 	var releases []int
+	nextID := 0
 	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
-		id := len(releases) + 1
+		nextID++
+		id := nextID
 		return func() {
 			releases = append(releases, id)
 			if id == 2 {
